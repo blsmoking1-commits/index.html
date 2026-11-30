@@ -606,7 +606,67 @@ html {
       border-radius: 16px;
       padding: 18px 14px;
       text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+      user-select: none;
     
+}
+#bhPortalRoot .company-pill-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold-bright);
+      box-shadow: 0 10px 25px rgba(212, 175, 55, 0.22);
+      background: linear-gradient(145deg, #1a2642, #111a2e);
+}
+#bhPortalRoot .company-pill-card.active-company {
+      border: 2px solid var(--gold-bright);
+      background: linear-gradient(145deg, #223052, #131d33);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2), 0 12px 28px rgba(0,0,0,0.45);
+}
+#bhPortalRoot .company-pill-card .company-click-hint {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+}
+#bhPortalRoot .price-tag {
+      margin-top: 10px;
+      display: inline-block;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(245, 215, 110, 0.1));
+      border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 800;
+}
+#bhPortalRoot .company-showcase-panel {
+      background: linear-gradient(160deg, #11192c, #0a0f1d);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 24px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      animation: fadeInShowcase 0.28s ease;
+}
+@keyframes fadeInShowcase {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+}
+#bhPortalRoot .company-showcase-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
 }
 #bhPortalRoot .company-pill-card h4 {
 
@@ -1180,24 +1240,37 @@ html {
 @keyframes slideDown {
  from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } 
 }
-@media print {
-
+@page {
+            margin: 0mm !important;
+        }
+        @media print {
             body * { visibility: hidden; }
-            #thermalPrintArea, #thermalPrintArea * { visibility: visible; }
+            #thermalPrintArea, #thermalPrintArea * { visibility: visible; color: #000 !important; }
             #thermalPrintArea {
+                box-sizing: border-box;
                 position: absolute;
                 left: 0;
                 top: 0;
-                width: 78mm;
-                margin: 0;
-                padding: 4px;
-                color: #000;
-                background: #fff;
-                font-family: 'Courier New', Courier, monospace;
+                width: 72mm !important;
+                max-width: 72mm !important;
+                margin: 0 !important;
+                padding: 2mm 2mm 2mm 4.5mm !important;
+                color: #000 !important;
+                background: #fff !important;
+                font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
                 font-size: 12px;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
-        
-}
+            #thermalPrintArea table {
+                width: 100% !important;
+                table-layout: fixed;
+            }
+            #thermalPrintArea th, #thermalPrintArea td {
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+            }
+        }
 #bhErpRoot .client-autocomplete-wrap {
  position: relative; flex: 2; 
 }
@@ -1468,38 +1541,60 @@ html {
           <p>الشركات التي نتعامل معها ومنتجاتها مع عرض صور العلب</p>
         </div>
 
-        <div class="companies-strip">
-          <div class="company-pill-card">
+        <div class="companies-strip" id="publicCompaniesStrip">
+          <div class="company-pill-card" data-company="الشركة الشرقية" onclick="openCompanyCatalog('الشركة الشرقية')">
             <h4>الشركة الشرقية</h4>
             <span>منتجات التبغ والسجائر</span>
+            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
-          <div class="company-pill-card">
+          <div class="company-pill-card" data-company="شركة منصور" onclick="openCompanyCatalog('شركة منصور')">
             <h4>شركة منصور</h4>
             <span>تارجت • كابتن بلاك • ديفيدوف إيفولف</span>
+            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
-          <div class="company-pill-card">
+          <div class="company-pill-card" data-company="ترانس بيزنس" onclick="openCompanyCatalog('ترانس بيزنس')">
             <h4>ترانس بيزنس</h4>
             <span>منتجات التبغ والتوزيع</span>
+            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
-          <div class="company-pill-card">
+          <div class="company-pill-card" data-company="جي تي آي" onclick="openCompanyCatalog('جي تي آي')">
             <h4>جي تي آي</h4>
             <span>منتجات التبغ المعتمدة</span>
+            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
-          <div class="company-pill-card">
+          <div class="company-pill-card" data-company="ادخنه الورده" onclick="openCompanyCatalog('ادخنه الورده')">
             <h4>ادخنه الورده</h4>
             <span>التابعة لها: <strong>قص البرج </strong></span>
+            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
         </div>
 
-        <div class="gallery-bar">
+        <!-- لوحة عرض منتجات وأسعار الشركة المختارة -->
+        <div id="companyShowcasePanel" class="company-showcase-panel hidden">
+          <div class="company-showcase-header">
+            <div>
+              <span class="section-tag" style="margin-bottom:6px; display:inline-block;">كتالوج الشركة</span>
+              <h3 id="selectedCompanyTitle" style="color: var(--gold-bright); margin: 0; font-size: 22px;"></h3>
+              <p id="selectedCompanySub" style="color: var(--text-secondary); font-size: 13px; margin: 4px 0 0 0;"></p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-outline" onclick="closeCompanyCatalog()">
+                ← عرض كل الشركات
+              </button>
+            </div>
+          </div>
+          <div class="grid-3" id="companyProductsGrid"></div>
+        </div>
+
+        <div class="gallery-bar" id="allProductsGalleryBar">
           <div>
             <strong>معرض صور العلب والمنتجات</strong>
             <span style="color: var(--text-secondary); font-size: 13px; margin-right: 8px;">
-              تشكيلة المنتجات المتوفرة لدى الشركة
+              اضغط على أي شركة بالأعلى للدخول لصفحة منتجاتها وأسعارها، أو تصفح التشكيلة الكاملة هنا
             </span>
           </div>
           <button id="togglePricesBtn" class="btn btn-outline" onclick="togglePublicPrices()">
-            إظهار الأسعار
+            إخفاء الأسعار
           </button>
         </div>
 
@@ -1720,7 +1815,8 @@ html {
             <div id="tabSettings" class="tab-btn" onclick="switchTab('settings')">⚙️ الإعدادات والتحكم</div>
             <div id="tabWhatsappQuotas" class="tab-btn" onclick="switchTab('whatsappQuotas')" style="display:none; background:#dcfce7; color:#166534;">💬 إشعارات الحصص (واتساب)</div>
             <div id="tabSecretPayment" class="tab-btn" onclick="switchTab('secretPayment')" style="display:none; background:#e0f2fe; color:#0369a1; border:1px dashed #0284c7;">💳 روابط الدفع</div>
-            <div id="tabEgyptianTaxes" class="tab-btn" onclick="switchTab('egyptianTaxes')" style="display:none; background:#fef2f2; color:#991b1b; border:1px solid #fca5a5;">🏛️ الضرائب المصرية</div>
+            <div id="tabEtaPrep" class="tab-btn" onclick="switchTab('etaPrep')" style="display:none; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;">📤 تجهيز ومتابعة المنظومة</div>
+            <div id="tabTaxAudit" class="tab-btn" onclick="switchTab('taxAudit')" style="display:none; background:#fef2f2; color:#991b1b; border:1px solid #fca5a5;">🔒 حسبة ومراجعة الضرائب (خاص)</div>
         </div>
 
         <!-- أ) فاتورة جديدة -->
@@ -2659,6 +2755,44 @@ html {
                 <button class="btn btn-primary" onclick="saveSystemSettingsDirect()">💾 حفظ وتحديث إعدادات النظام بالكامل</button>
             </div>
 
+            <!-- لوحة إعدادات الضرائب والأكواد والربط الديناميكية -->
+            <div id="adminTaxSettingsBox" style="display:none; background:#fefce8; border:1.5px solid #eab308; padding:14px; border-radius:10px; margin-bottom:14px;">
+                <h4 style="margin-top:0; font-size:14px; color:#854d0e;">🏛️ إعدادات الضرائب والأكواد والربط (تُحفظ ديناميكياً في Firebase):</h4>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-bottom:8px;">
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">نسبة القيمة المضافة للسلع العامة (%):</label>
+                        <input type="number" step="0.1" id="taxSetVatRate" value="14" style="background:#fff; font-weight:bold;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">نسبة الخصم والتحصيل - نموذج 41 (%):</label>
+                        <input type="number" step="0.1" id="taxSetWhtRate" value="1" style="background:#fff; font-weight:bold;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">حد الرقم القومي للمستهلك B2C (ج.م):</label>
+                        <input type="number" id="taxSetB2cLimit" value="25000" style="background:#fff; font-weight:bold;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">رمز قفل صفحة حسبة الضرائب (PIN):</label>
+                        <input type="text" id="taxSetAdminPin" value="1234" style="background:#fff; font-weight:bold; text-align:center;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:10px;">
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">الرقم الضريبي للمنشأة:</label>
+                        <input type="text" id="taxSetRin" value="474386335" style="background:#fff; font-weight:bold;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">كود النشاط الضريبي:</label>
+                        <input type="text" id="taxSetActivityCode" value="4630" style="background:#fff; font-weight:bold;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">كود الصنف الافتراضي (EGS / GS1):</label>
+                        <input type="text" id="taxSetDefaultItemCode" value="EG-474386335-1001" style="background:#fff; font-weight:bold;">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-warning" style="margin:0; font-weight:bold;" onclick="saveDynamicTaxSettings()">💾 حفظ إعدادات الضرائب والأكواد في Firebase</button>
+            </div>
+
             <!-- لوحة تحكم المدير في محتوى وصور وتواصل البوابة التعريفية -->
             <div id="portalSiteControlPanel" style="display:none; background:#0f172a; color:#f8fafc; border:1.5px solid #d4af37; padding:14px; border-radius:10px; margin-bottom:14px;">
                 <h4 style="margin-top:0; font-size:14px; color:#f5d76e;">🌐 إدارة البوابة التعريفية الخارجية (للإدارة فقط):</h4>
@@ -2675,8 +2809,49 @@ html {
                 </div>
 
                 <div style="background:#162035; border:1px solid rgba(212,175,55,0.25); padding:10px; border-radius:8px; margin-bottom:12px;">
-                    <h5 style="margin:0 0 8px 0; color:#f5d76e; font-size:13px;">2. إدارة صور علب المنتجات في المعرض الخارجي</h5>
-                    <div id="adminProductsList" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:8px;"></div>
+                    <h5 style="margin:0 0 8px 0; color:#f5d76e; font-size:13px;">2. إدارة منتجات وصور وأسعار الشركات في الواجهة الخارجية</h5>
+                    <div style="background:#0f172a; border:1px solid rgba(212,175,55,0.2); padding:10px; border-radius:8px; margin-bottom:10px;">
+                        <div style="font-size:12px; color:#f5d76e; font-weight:bold; margin-bottom:6px;">+ إضافة صنف جديد داخل شركة:</div>
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:6px; margin-bottom:6px;">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label style="color:#cbd5e1; font-size:11px;">الشركة التابعة:</label>
+                                <select id="newPubProdCompany">
+                                    <option value="الشركة الشرقية">الشركة الشرقية</option>
+                                    <option value="شركة منصور">شركة منصور (تارجت / كابتن بلاك / ديفيدوف)</option>
+                                    <option value="ترانس بيزنس">ترانس بيزنس</option>
+                                    <option value="جي تي آي">جي تي آي</option>
+                                    <option value="ادخنه الورده">ادخنه الورده (قص البرج)</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label style="color:#cbd5e1; font-size:11px;">اسم الصنف / العلبة:</label>
+                                <input type="text" id="newPubProdName" placeholder="مثال: تارجت أحمر / كليوباترا بوكس...">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label style="color:#cbd5e1; font-size:11px;">السعر للعميل:</label>
+                                <input type="text" id="newPubProdPrice" placeholder="مثال: 440 ج.م / القاروصة">
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr auto; gap:6px; align-items:end;">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label style="color:#cbd5e1; font-size:11px;">وصف مختصر (اختياري):</label>
+                                <input type="text" id="newPubProdDesc" placeholder="تفاصيل العبوة أو المواصفات...">
+                            </div>
+                            <button type="button" class="btn btn-warning" style="color:#070b14; margin:0; padding:8px 14px;" onclick="addPublicProductItem()">+ إضافة الصنف</button>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:8px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        <span style="font-size:11.5px; color:#cbd5e1;">تصفية حسب الشركة:</span>
+                        <select id="adminProdCompanyFilter" onchange="renderAdminProducts()" style="width:auto; padding:4px 8px; font-size:12px;">
+                            <option value="ALL">كل الشركات</option>
+                            <option value="الشركة الشرقية">الشركة الشرقية</option>
+                            <option value="شركة منصور">شركة منصور</option>
+                            <option value="ترانس بيزنس">ترانس بيزنس</option>
+                            <option value="جي تي آي">جي تي آي</option>
+                            <option value="ادخنه الورده">ادخنه الورده</option>
+                        </select>
+                    </div>
+                    <div id="adminProductsList" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px;"></div>
                 </div>
 
                 <div style="background:#162035; border:1px solid rgba(212,175,55,0.25); padding:10px; border-radius:8px; margin-bottom:12px;">
@@ -2867,143 +3042,315 @@ html {
             </div>
         </div>
 
-        <!-- تبويب الضرائب المصرية (إقرارات القيمة المضافة والخصم والتحصيل والفاتورة الإلكترونية) -->
-        <div id="sectionEgyptianTaxes" style="display: none;">
-            <div style="background:#0f172a; color:#fff; padding:14px; border-radius:10px; margin-bottom:14px; border-right:5px solid #ef4444;">
+        <!-- تبويب الضرائب المصرية والربط مع منظومة الفاتورة الإلكترونية -->
+        <!-- ==================== الصفحة 1: تجهيز ومتابعة المنظومة ==================== -->
+        <div id="sectionEtaPrep" style="display: none;">
+            <div style="background:#0f172a; color:#fff; padding:14px; border-radius:10px; margin-bottom:14px; border-right:5px solid #0284c7;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <div>
-                        <h3 style="margin:0; font-size:16px; color:#f8fafc;">🏛️ منظومة الضرائب المصرية (ETA / eDariba)</h3>
-                        <div style="font-size:11.5px; color:#94a3b8; margin-top:3px;">متابعة القيمة المضافة، الخصم والتحصيل تحت حساب الضريبة، رصيد الفواتير، والبيانات الضريبية لشركة بلاك هورس</div>
+                        <h3 style="margin:0; font-size:16px; color:#f8fafc;">📤 تجهيز ومتابعة منظومة الفاتورة الإلكترونية (ETA / المحاسب)</h3>
+                        <div style="font-size:11px; color:#94a3b8; margin-top:2px;">مراجعة استيفاء الأكواد والرقم الضريبي/القومي وتصدير ملفات الرفع دون التأثير على فواتير المناديب</div>
+                        <div id="etaConnectionStatusLine" style="font-size:11.5px; color:#fbbf24; margin-top:4px; font-weight:bold;">
+                            ⚪ حالة الربط المباشر: بانتظار إضافة روابط المنظومة من الأدمن (التصدير للمحاسب متاح دائماً)
+                        </div>
                     </div>
-                    <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 14px; font-size:12px;" onclick="exportEgyptianTaxesExcel()">📥 تصدير التقرير الضريبي (Excel)</button>
-                </div>
-            </div>
-
-            <div class="filter-box" style="background:#f8fafc; border:1.5px solid #cbd5e1; margin-bottom:14px;">
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap:8px; align-items:flex-end;">
-                    <div>
-                        <label style="font-size:11.5px; font-weight:bold; color:#0f172a;">📅 شهر الفترة الضريبية:</label>
-                        <input type="month" id="taxMonthFilter" onchange="onTaxMonthChange()" style="font-weight:bold; background:#fff;">
-                    </div>
-                    <div>
-                        <label style="font-size:11.5px; font-weight:bold; color:#0f172a;">من تاريخ:</label>
-                        <input type="date" id="taxFromDate" onchange="renderEgyptianTaxesDashboard()" style="background:#fff;">
-                    </div>
-                    <div>
-                        <label style="font-size:11.5px; font-weight:bold; color:#0f172a;">إلى تاريخ:</label>
-                        <input type="date" id="taxToDate" onchange="renderEgyptianTaxesDashboard()" style="background:#fff;">
-                    </div>
-                    <div>
-                        <label style="font-size:11.5px; font-weight:bold; color:#0f172a;">نسبة القيمة المضافة (VAT %):</label>
-                        <input type="number" id="taxVatRateInput" value="14" min="0" max="100" step="0.5" oninput="renderEgyptianTaxesDashboard()" style="font-weight:bold; background:#fff;">
-                    </div>
-                    <div>
-                        <label style="font-size:11.5px; font-weight:bold; color:#0f172a;">نسبة الخصم والتحصيل (%):</label>
-                        <input type="number" id="taxWithholdingRateInput" value="1" min="0" max="50" step="0.5" oninput="renderEgyptianTaxesDashboard()" style="font-weight:bold; background:#fff;">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" id="btnBulkEtaInvoiceAll" class="btn btn-warning" style="width:auto; margin:0; padding:8px 12px; font-size:12px; display:none; font-weight:bold;" onclick="submitAllReadyInvoicesToEta()">🧾 فوترة الكل (API)</button>
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="exportEtaAccountantExcel()">📥 تصدير Excel للمحاسب</button>
+                        <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="exportEtaJsonFile()">📄 تصدير JSON للمنظومة</button>
                     </div>
                 </div>
             </div>
 
-            <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); margin-bottom:14px;">
-                <div class="stat-card" style="background:#eff6ff; border-color:#93c5fd;">
-                    <div class="title" style="color:#1e40af;">إجمالي المبيعات الخاضعة (الفترة)</div>
-                    <div class="val" id="taxGrossSalesVal" style="color:#1d4ed8; font-size:15px;">0.00 ج.م</div>
-                    <div style="font-size:10.5px; color:#475569; margin-top:2px;">عدد الفواتير النشطة: <b id="taxActiveInvoicesCount">0</b></div>
+            <!-- لوحة إعداد روابط الربط المباشر (للأدمن فقط) -->
+            <div id="adminEtaLinksConfigBox" class="filter-box" style="display:none; background:#f0f9ff; border:2px solid #0284c7; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <h4 style="margin:0; color:#0369a1; font-size:13.5px;">🔗 إعداد روابط الربط المباشر مع المنظومة (اختياري عند التوقيع الإلكتروني المباشر):</h4>
+                    <span id="etaActivatedDateBadge" style="font-size:11px; background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:6px; font-weight:bold;">لم يتم التفعيل بعد</span>
                 </div>
-                <div class="stat-card" style="background:#fef2f2; border-color:#fca5a5;">
-                    <div class="title" style="color:#991b1b;">ضريبة القيمة المضافة المحسوبة (VAT)</div>
-                    <div class="val" id="taxVatAmountVal" style="color:#dc2626; font-size:15px;">0.00 ج.م</div>
-                    <div style="font-size:10.5px; color:#475569; margin-top:2px;">الصافي بدون VAT: <b id="taxNetBeforeVatVal">0.00</b> ج.م</div>
-                </div>
-                <div class="stat-card" style="background:#fffbeb; border-color:#fcd34d;">
-                    <div class="title" style="color:#92400e;">الخصم والتحصيل تحت حساب الضريبة</div>
-                    <div class="val" id="taxWithholdingAmountVal" style="color:#b45309; font-size:15px;">0.00 ج.م</div>
-                    <div style="font-size:10.5px; color:#475569; margin-top:2px;">مشتريات/شحنات الفترة: <b id="taxPeriodPurchasesVal">0.00</b> ج.م</div>
-                </div>
-                <div class="stat-card" style="background:#f0fdf4; border-color:#86efac;">
-                    <div class="title" style="color:#166534;">الرصيد التراكمي لكافة الفواتير</div>
-                    <div class="val" id="taxCumulativeSalesVal" style="color:#15803d; font-size:15px;">0.00 ج.م</div>
-                    <div style="font-size:10.5px; color:#475569; margin-top:2px;">إجمالي فواتير النظام: <b id="taxTotalInvoicesCount">0</b></div>
-                </div>
-            </div>
-
-            <div class="filter-box" style="background:#fff; border:1.5px solid #0284c7; margin-bottom:14px;">
-                <h4 style="margin:0 0 10px 0; color:#0369a1; font-size:14px;">🧾 بيانات التسجيل الضريبي والختم / التوقيع الإلكتروني:</h4>
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px; font-size:12.5px;">
-                    <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
-                        <div style="color:#64748b; font-size:11px;">الكيان والنشاط المعتمد</div>
-                        <div id="taxEntityInfoText" style="font-weight:bold; color:#0f172a; margin-top:4px;">--</div>
-                    </div>
-                    <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
-                        <div style="color:#64748b; font-size:11px;">البطاقة الضريبية / السجل / النشاط</div>
-                        <div id="taxRegistrationDetailsText" style="font-weight:bold; color:#991b1b; margin-top:4px;">--</div>
-                    </div>
-                    <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
-                        <div style="color:#64748b; font-size:11px;">البريد الرسمي والمراسلات الضريبية</div>
-                        <div id="taxEmailsInfoText" style="font-weight:bold; color:#0369a1; margin-top:4px;">--</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="filter-box" style="background:#fffbeb; border:1.5px solid #f59e0b; margin-bottom:14px;">
-                <h4 style="margin:0 0 8px 0; color:#92400e; font-size:13.5px;">📝 تسجيل قيد / دفعة سداد ضريبي للفترة:</h4>
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px; margin-bottom:8px;">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin-bottom:8px;">
                     <div>
-                        <label style="font-size:11px; font-weight:bold;">نوع الإقرار / السداد:</label>
-                        <select id="taxPaymentTypeSelect" style="background:#fff; font-weight:bold;">
-                            <option value="القيمة المضافة (VAT)">إقرار / سداد القيمة المضافة (VAT)</option>
-                            <option value="الخصم والتحصيل">إقرار / سداد الخصم والتحصيل</option>
-                            <option value="دفعة مقدمة / تسوية">دفعة مقدمة / تسوية ضريبية</option>
+                        <label style="font-size:11px; font-weight:bold;">بيئة التشغيل:</label>
+                        <select id="etaEnvSelect" style="background:#fff; font-weight:bold;">
+                            <option value="preprod">بيئة الاختبار (Pre-Production)</option>
+                            <option value="prod">البيئة الفعلية (Production)</option>
                         </select>
                     </div>
                     <div>
-                        <label style="font-size:11px; font-weight:bold;">التاريخ:</label>
-                        <input type="date" id="taxPaymentDateInput" style="background:#fff;">
+                        <label style="font-size:11px; font-weight:bold;">رابط رفع الفواتير / وسيط التوقيع (API URL):</label>
+                        <input type="url" id="etaApiSubmitUrlInput" placeholder="http://localhost:5000/api/eta/submit" style="background:#fff;">
                     </div>
                     <div>
-                        <label style="font-size:11px; font-weight:bold;">المبلغ المسدد (ج.م):</label>
-                        <input type="number" id="taxPaymentAmountInput" placeholder="0.00" min="0" step="0.01" style="background:#fff; font-weight:bold;">
+                        <label style="font-size:11px; font-weight:bold;">رابط المصادقة (Token URL):</label>
+                        <input type="url" id="etaAuthUrlInput" placeholder="https://id.eta.gov.eg/connect/token" style="background:#fff;">
                     </div>
                     <div>
-                        <label style="font-size:11px; font-weight:bold;">رقم الإيصال / المرجع:</label>
-                        <input type="text" id="taxPaymentRefInput" placeholder="مثال: ETA-2026-11" style="background:#fff;">
+                        <label style="font-size:11px; font-weight:bold;">Client ID:</label>
+                        <input type="text" id="etaClientIdInput" placeholder="Client ID" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">Client Secret:</label>
+                        <input type="password" id="etaClientSecretInput" placeholder="Client Secret" style="background:#fff;">
                     </div>
                 </div>
-                <button type="button" class="btn btn-warning" style="margin:0;" onclick="saveEgyptianTaxPayment()">💾 حفظ سجل السداد الضريبي</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary" style="flex:2; margin:0; padding:8px;" onclick="saveAndActivateEtaLinks()">🔗 حفظ وتفعيل الربط المباشر</button>
+                    <button type="button" class="btn btn-danger" style="flex:1; margin:0; padding:8px; background:#64748b;" onclick="deactivateEtaLinks()">⏸️ إيقاف مؤقت</button>
+                </div>
             </div>
 
-            <h4 style="margin:0 0 6px 0; color:#0f172a; font-size:13.5px;">📋 سجل السدادات والإقرارات الضريبية المسجلة:</h4>
-            <div style="overflow-x:auto; margin-bottom:16px;">
-                <table class="report-table" style="background:#fff;">
-                    <thead>
-                        <tr style="background:#0f172a; color:#fff;">
-                            <th>التاريخ</th>
-                            <th>النوع</th>
-                            <th>رقم المرجع / الإيصال</th>
-                            <th>المبلغ المسدد (ج.م)</th>
-                            <th>إجراء</th>
-                        </tr>
-                    </thead>
-                    <tbody id="egyptianTaxPaymentsBody"></tbody>
-                </table>
+            <!-- بطاقات متابعة الموقف -->
+            <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); margin-bottom:14px;">
+                <div class="stat-card" style="background:#f8fafc; border-color:#cbd5e1;">
+                    <div class="title">إجمالي فواتير الفترة</div>
+                    <div class="val" id="prepKpiTotalCount" style="color:#0f172a; font-size:16px;">0</div>
+                    <div style="font-size:10.5px; color:#475569;" id="prepKpiTotalAmount">0.00 ج.م</div>
+                </div>
+                <div class="stat-card" style="background:#eff6ff; border-color:#93c5fd;">
+                    <div class="title" style="color:#1e40af;">جاهزة للرفع للمحاسب</div>
+                    <div class="val" id="prepKpiReadyCount" style="color:#1d4ed8; font-size:16px;">0</div>
+                    <div style="font-size:10.5px; color:#475569;">مستوفاة الأكواد والبيانات</div>
+                </div>
+                <div class="stat-card" style="background:#f0fdf4; border-color:#86efac;">
+                    <div class="title" style="color:#166534;">تم الرفع على المنظومة</div>
+                    <div class="val" id="prepKpiUploadedCount" style="color:#15803d; font-size:16px;">0</div>
+                    <div style="font-size:10.5px; color:#475569;">مسجل لها رقم UUID</div>
+                </div>
+                <div class="stat-card" style="background:#fef2f2; border-color:#fca5a5;">
+                    <div class="title" style="color:#991b1b;">تحتاج مراجعة / ناقصة</div>
+                    <div class="val" id="prepKpiIssueCount" style="color:#dc2626; font-size:16px;">0</div>
+                    <div style="font-size:10.5px; color:#475569;">نقص رقم ضريبي/قومي أو رفض</div>
+                </div>
             </div>
 
-            <h4 style="margin:0 0 6px 0; color:#0f172a; font-size:13.5px;">🧾 كشف الفواتير الخاضعة في الفترة المحددة:</h4>
+            <!-- فلاتر البحث -->
+            <div class="filter-box" style="background:#f8fafc; border:1.5px solid #cbd5e1; margin-bottom:14px;">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px; align-items:flex-end;">
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">من تاريخ:</label>
+                        <input type="date" id="prepFromDate" onchange="renderEtaPrepDashboard()" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">إلى تاريخ:</label>
+                        <input type="date" id="prepToDate" onchange="renderEtaPrepDashboard()" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">حالة المنظومة:</label>
+                        <select id="prepStatusFilter" onchange="renderEtaPrepDashboard()" style="background:#fff; font-weight:bold;">
+                            <option value="ALL">📋 كل الفواتير</option>
+                            <option value="READY">⏳ جاهزة للرفع</option>
+                            <option value="SUBMITTED">✅ تم الرفع (UUID)</option>
+                            <option value="INCOMPLETE">⚠️ بيانات ناقصة (تحتاج مراجعة)</option>
+                            <option value="REJECTED">❌ مرفوضة</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">بحث برقم الفاتورة أو العميل:</label>
+                        <input type="text" id="prepSearchInput" placeholder="ابحث هنا..." oninput="renderEtaPrepDashboard()" style="background:#fff;">
+                    </div>
+                </div>
+            </div>
+
             <div style="overflow-x:auto;">
                 <table class="report-table" style="background:#fff;">
                     <thead>
                         <tr style="background:#1e293b; color:#fff;">
                             <th>رقم الفاتورة</th>
                             <th>التاريخ</th>
-                            <th>العميل</th>
-                            <th>المندوب</th>
-                            <th>إجمالي الفاتورة</th>
-                            <th>القيمة المضافة التقديرية</th>
-                            <th>الخصم والتحصيل التقديري</th>
+                            <th>العميل / المندوب</th>
+                            <th>الرقم الضريبي / القومي</th>
+                            <th>الإجمالي</th>
+                            <th>جاهزية البيانات</th>
+                            <th>حالة المنظومة / UUID</th>
+                            <th>إجراء</th>
                         </tr>
                     </thead>
-                    <tbody id="egyptianTaxInvoicesBody"></tbody>
+                    <tbody id="etaPrepInvoicesBody"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- ==================== الصفحة 2: حسبة ومراجعة الضرائب (خاص) ==================== -->
+        <div id="sectionTaxAudit" style="display: none;">
+            <!-- بوابة القفل برمز PIN -->
+            <div id="taxAuditPinGate" style="max-width:420px; margin:30px auto; background:#0f172a; color:#f8fafc; padding:24px; border-radius:12px; border:2px solid #eab308; text-align:center;">
+                <div style="font-size:32px; margin-bottom:8px;">🔒</div>
+                <h3 style="margin:0 0 6px 0; color:#facc15; font-size:16px;">شاشة حسبة ومراجعة الضرائب (للإدارة فقط)</h3>
+                <p style="font-size:12px; color:#94a3b8; margin-bottom:14px;">أدخل رمز المرور لعرض صافي الضرائب وميزان مراجعة المحاسب القانوني</p>
+                <input type="password" id="taxAuditPinInput" placeholder="••••" style="text-align:center; font-size:18px; letter-spacing:6px; background:#1e293b; color:#fff; border:1px solid #475569; margin-bottom:12px;" onkeydown="if(event.key==='Enter') unlockTaxAuditPage()">
+                <button type="button" class="btn btn-warning" style="font-weight:bold;" onclick="unlockTaxAuditPage()">🔓 فتح شاشة المراجعة الضريبية</button>
+            </div>
+
+            <!-- محتوى المراجعة الضريبية بعد الفتح -->
+            <div id="taxAuditUnlockedContent" style="display:none;">
+                <div style="background:#0f172a; color:#fff; padding:14px; border-radius:10px; margin-bottom:14px; border-right:5px solid #22c55e;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <h3 style="margin:0; font-size:16px; color:#f8fafc;">⚖️ حسبة ومراجعة الضرائب الداخلية وميزان المحاسب</h3>
+                            <div style="font-size:11px; color:#94a3b8; margin-top:2px;">فصل آلي بين أصناف ضريبة الجدول (سجائر ومعسل) والأصناف الخاضعة لـ VAT والخصم والتحصيل</div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="window.print()">🖨️ طباعة تقرير المراجعة</button>
+                            <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:8px 12px; font-size:12px; background:#475569;" onclick="lockTaxAuditPage()">🔒 قفل الشاشة</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- فلاتر الفترة الضريبية -->
+                <div class="filter-box" style="background:#f8fafc; border:1.5px solid #cbd5e1; margin-bottom:14px;">
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:8px; align-items:flex-end;">
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">📅 شهر الإقرار الضريبي:</label>
+                            <input type="month" id="taxMonthFilter" onchange="onTaxMonthChange()" style="font-weight:bold; background:#fff;">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">من تاريخ:</label>
+                            <input type="date" id="taxFromDate" onchange="renderTaxAuditDashboard()" style="background:#fff;">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">إلى تاريخ:</label>
+                            <input type="date" id="taxToDate" onchange="renderTaxAuditDashboard()" style="background:#fff;">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">تطبيق الخصم والتحصيل (نموذج 41):</label>
+                            <select id="taxWithholdingModeSelect" onchange="renderTaxAuditDashboard()" style="font-weight:bold; background:#fff;">
+                                <option value="B2B_ONLY" selected>تلقائي على فواتير الشركات B2B (&gt; 300 ج.م)</option>
+                                <option value="ALL">تطبيق على كل فواتير الفترة (&gt; 300 ج.م)</option>
+                                <option value="NONE">0% (نقدي / تجزئة بدون خصم)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقات الحسبة الضريبية -->
+                <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); margin-bottom:14px;">
+                    <div class="stat-card" style="background:#eff6ff; border-color:#93c5fd;">
+                        <div class="title" style="color:#1e40af;">مبيعات ضريبة الجدول (سجائر/معسل)</div>
+                        <div class="val" id="auditTableSalesVal" style="color:#1d4ed8; font-size:15px;">0.00 ج.م</div>
+                        <div style="font-size:10.5px; color:#475569;">مسددة من المنبع (VAT = 0)</div>
+                    </div>
+                    <div class="stat-card" style="background:#f8fafc; border-color:#cbd5e1;">
+                        <div class="title" style="color:#334155;">مبيعات خاضعة لـ VAT (<span id="auditVatRateLbl">14</span>%)</div>
+                        <div class="val" id="auditVatSalesVal" style="color:#0f172a; font-size:15px;">0.00 ج.م</div>
+                        <div style="font-size:10.5px; color:#475569;">ضريبة مخرجات: <b id="auditOutputVatVal">0.00</b> ج.م</div>
+                    </div>
+                    <div class="stat-card" style="background:#fffbeb; border-color:#fcd34d;">
+                        <div class="title" style="color:#92400e;">الخصم والتحصيل (<span id="auditWhtRateLbl">1</span>% - نموذج 41)</div>
+                        <div class="val" id="auditWhtVal" style="color:#b45309; font-size:15px;">0.00 ج.م</div>
+                        <div style="font-size:10.5px; color:#475569;">شحنات/مشتريات الفترة: <b id="auditPeriodPurchasesVal">0.00</b> ج.م</div>
+                    </div>
+                    <div class="stat-card" style="background:#f0fdf4; border-color:#86efac;">
+                        <div class="title" style="color:#166534;">صافي ضريبة القيمة المضافة المستحقة</div>
+                        <div class="val" id="auditNetVatDueVal" style="color:#15803d; font-size:15px;">0.00 ج.م</div>
+                        <div style="font-size:10.5px; color:#475569;">بعد خصم ضريبة مدخلات المشتريات</div>
+                    </div>
+                </div>
+
+                <!-- حاسبة ضريبة الدخل المعتمدة لتجار وموزعي السجائر (قانون 6 لسنة 2025 / قانون 7 لسنة 2024) -->
+                <div class="filter-box" style="background:#f8fafc; border:2px solid #16a34a; margin-bottom:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <h4 style="margin:0; color:#15803d; font-size:14px;">🚬 حاسبة ضريبة الدخل المعتمدة لتجار وموزعي السجائر (القانون 6 لسنة 2025 والنظام العام):</h4>
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:5px 10px; font-size:11.5px;" onclick="syncTobaccoTaxInputsFromSystem(true)">🔄 سحب مبيعات ومشتريات الفترة من السيستم</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:10px;">
+                        <div>
+                            <label style="font-size:11.5px; font-weight:bold;">نظام المحاسبة الضريبية:</label>
+                            <select id="tobaccoTaxRegime" onchange="calculateTobaccoTaxes()" style="background:#fff; font-weight:bold;">
+                                <option value="simplified">النظام المبسط (قانون 6 لسنة 2025 - حتى 20 مليون)</option>
+                                <option value="general">النظام العام (صافي الربح الفعلي - منشأة فردية)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:11.5px; font-weight:bold;">إجمالي مبيعات السجائر والمعسل (ج.م):</label>
+                            <input type="number" step="0.01" id="tobaccoTotalSales" value="0" oninput="calculateTobaccoTaxes()" style="background:#fff; font-weight:bold;">
+                        </div>
+                        <div>
+                            <label style="font-size:11.5px; font-weight:bold;">تكلفة المشتريات + المصروفات المعتمدة (ج.م):</label>
+                            <input type="number" step="0.01" id="tobaccoTotalCost" value="0" oninput="calculateTobaccoTaxes()" style="background:#fff; font-weight:bold;">
+                        </div>
+                    </div>
+                    <div id="tobaccoTaxResult" style="background:#fff; border:1px solid #bbf7d0; border-right:4px solid #16a34a; padding:12px; border-radius:8px; font-size:12.5px; color:#0f172a; line-height:1.7;">
+                        أدخل حجم المبيعات أو اضغط «سحب مبيعات ومشتريات الفترة» لحساب ضريبة الدخل وضريبة الجدول فوراً...
+                    </div>
+                </div>
+
+                <!-- ميزان مراجعة المحاسب القانوني -->
+                <div class="filter-box" style="background:#fff; border:2px solid #0284c7; margin-bottom:14px;">
+                    <h4 style="margin:0 0 8px 0; color:#0369a1; font-size:14px;">🧮 ميزان مراجعة المحاسب القانوني (مطابقة الإقرار الشهري):</h4>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; align-items:center;">
+                        <div>
+                            <label style="font-size:11.5px; font-weight:bold;">أدخل صافي الضريبة المُبلّغ من المحاسب (ج.م):</label>
+                            <input type="number" step="0.01" id="accountantClaimInput" placeholder="مثال: 0.00 أو قيمة الإقرار..." oninput="compareAccountantClaim()" style="background:#f8fafc; font-weight:bold;">
+                        </div>
+                        <div id="accountantCompareResultBox" style="background:#f1f5f9; padding:12px; border-radius:8px; font-size:12.5px; font-weight:bold; color:#334155;">
+                            اكتب رقم المحاسب للمقارنة الفورية مع حسبة السيستم...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بيانات التسجيل الضريبي والختم الإلكتروني -->
+                <div class="filter-box" style="background:#fff; border:1.5px solid #cbd5e1; margin-bottom:14px;">
+                    <h4 style="margin:0 0 10px 0; color:#0369a1; font-size:14px;">🧾 بيانات التسجيل الضريبي المعتمدة:</h4>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px; font-size:12.5px;">
+                        <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+                            <div style="color:#64748b; font-size:11px;">الكيان والنشاط المعتمد</div>
+                            <div id="taxEntityInfoText" style="font-weight:bold; color:#0f172a; margin-top:4px;">--</div>
+                        </div>
+                        <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+                            <div style="color:#64748b; font-size:11px;">البطاقة الضريبية / السجل / النشاط</div>
+                            <div id="taxRegistrationDetailsText" style="font-weight:bold; color:#991b1b; margin-top:4px;">--</div>
+                        </div>
+                        <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+                            <div style="color:#64748b; font-size:11px;">البريد الرسمي والمراسلات الضريبية</div>
+                            <div id="taxEmailsInfoText" style="font-weight:bold; color:#0369a1; margin-top:4px;">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تسجيل السدادات الضريبية -->
+                <div class="filter-box" style="background:#fffbeb; border:1.5px solid #f59e0b; margin-bottom:14px;">
+                    <h4 style="margin:0 0 8px 0; color:#92400e; font-size:13.5px;">📝 تسجيل قيد / دفعة سداد ضريبي (ضريبة دخل / نموذج 41 / تسوية):</h4>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px; margin-bottom:8px;">
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">نوع الإقرار / السداد:</label>
+                            <select id="taxPaymentTypeSelect" style="background:#fff; font-weight:bold;">
+                                <option value="ضريبة الدخل السنوية">ضريبة الدخل السنوية (إقرار عام)</option>
+                                <option value="الخصم والتحصيل (نموذج 41)">إقرار / سداد الخصم والتحصيل (نموذج 41)</option>
+                                <option value="ضريبة القيمة المضافة (مدخلات/مخرجات)">ضريبة القيمة المضافة (تسوية شهرية)</option>
+                                <option value="دفعة مقدمة / تسوية ضريبية">دفعة مقدمة / تسوية ضريبية</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">التاريخ:</label>
+                            <input type="date" id="taxPaymentDateInput" style="background:#fff;">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">المبلغ المسدد (ج.م):</label>
+                            <input type="number" id="taxPaymentAmountInput" placeholder="0.00" min="0" step="0.01" style="background:#fff; font-weight:bold;">
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">رقم الإيصال / المرجع:</label>
+                            <input type="text" id="taxPaymentRefInput" placeholder="مثال: ETA-2026-11" style="background:#fff;">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-warning" style="margin:0;" onclick="saveEgyptianTaxPayment()">💾 حفظ سجل السداد الضريبي</button>
+                </div>
+
+                <h4 style="margin:0 0 6px 0; color:#0f172a; font-size:13.5px;">📋 سجل السدادات والإقرارات الضريبية المسجلة:</h4>
+                <div style="overflow-x:auto;">
+                    <table class="report-table" style="background:#fff;">
+                        <thead>
+                            <tr style="background:#0f172a; color:#fff;">
+                                <th>التاريخ</th>
+                                <th>النوع</th>
+                                <th>رقم المرجع / الإيصال</th>
+                                <th>المبلغ المسدد (ج.م)</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="egyptianTaxPaymentsBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -4223,12 +4570,98 @@ html {
             });
         }
 
+        // ==================== طباعة حرارية معزولة (Iframe 72mm + مسافة أمان) ====================
+        function executeThermalIframePrint(receiptsHtmlContent) {
+            const oldFrame = document.getElementById('hiddenThermalPrintFrame');
+            if (oldFrame) oldFrame.remove();
+
+            const iframe = document.createElement('iframe');
+            iframe.id = 'hiddenThermalPrintFrame';
+            iframe.style.position = 'fixed';
+            iframe.style.right = '0';
+            iframe.style.bottom = '0';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(`
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                  <meta charset="UTF-8" />
+                  <title>طباعة ريسيت</title>
+                  <style>
+                    @page {
+                      margin: 0mm !important;
+                    }
+                    * {
+                      box-sizing: border-box;
+                      margin: 0;
+                      padding: 0;
+                      color: #000 !important;
+                    }
+                    html, body {
+                      width: 72mm !important;
+                      max-width: 72mm !important;
+                      margin: 0 !important;
+                      /* مسافة أمان 4.5 مم من الشمال و 2 مم من اليمين لمنع قص الحروف */
+                      padding: 2mm 2mm 2mm 4.5mm !important;
+                      background: #fff !important;
+                      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+                      -webkit-print-color-adjust: exact;
+                      print-color-adjust: exact;
+                    }
+                    table {
+                      width: 100% !important;
+                      table-layout: fixed;
+                    }
+                    th, td {
+                      word-wrap: break-word;
+                      overflow-wrap: break-word;
+                    }
+                    .receipt-page {
+                      width: 100% !important;
+                      page-break-after: always;
+                      break-after: page;
+                      padding-bottom: 5mm;
+                      margin-bottom: 4mm;
+                      border-bottom: 1px dashed #000;
+                    }
+                    .receipt-page:last-child {
+                      page-break-after: auto;
+                      break-after: auto;
+                      border-bottom: none;
+                      margin-bottom: 0;
+                      padding-bottom: 2mm;
+                    }
+                  </style>
+                </head>
+                <body>
+                  ${receiptsHtmlContent}
+                </body>
+                </html>
+            `);
+            doc.close();
+
+            iframe.onload = function () {
+                setTimeout(() => {
+                    iframe.contentWindow.focus();
+                    iframe.contentWindow.print();
+                    setTimeout(() => {
+                        if (iframe && iframe.parentNode) iframe.remove();
+                    }, 2000);
+                }, 150);
+            };
+        }
+
         // ==================== طباعة حرارية لسطح المكتب ====================
         function printDirectThermalDesktop(specificInv = null) {
             const rec = specificInv;
             if (!rec) return;
 
-            const printArea = document.getElementById('thermalPrintArea');
             let cName = systemSettings.companyName || "BLACK HORSE";
             let cTax = systemSettings.taxInfo || "ت.ض: 474386335 | س.ت: 76027";
 
@@ -4236,35 +4669,35 @@ html {
             rec.items.forEach(it => {
                 itemsRows += `
                     <tr>
-                        <td style="text-align:right; font-weight:bold;">${it.name}</td>
-                        <td style="text-align:center;">${it.qty}</td>
-                        <td style="text-align:center;">${it.price}</td>
-                        <td style="text-align:left;">${it.total.toFixed(2)}</td>
+                        <td style="text-align:right; font-weight:bold; width:42%; padding:2px 0;">${it.name}</td>
+                        <td style="text-align:center; width:16%; padding:2px 0;">${it.qty}</td>
+                        <td style="text-align:center; width:18%; padding:2px 0;">${it.price}</td>
+                        <td style="text-align:left; width:24%; padding:2px 0;">${it.total.toFixed(2)}</td>
                     </tr>
                 `;
             });
 
-            printArea.innerHTML = `
-                <div style="text-align:center; font-family:'Courier New', monospace; width:75mm; margin:auto; direction:rtl;">
-                    <h2 style="margin:0; font-size:18px;">${cName}</h2>
-                    <p style="margin:2px 0; font-size:11px;">${systemSettings.companySubtitle || 'موزع معتمد'}</p>
-                    <div style="font-size:9.5px; border-bottom:1px dashed #000; padding-bottom:4px;">${cTax}${systemSettings.invoiceEmail ? `<br>Email: ${systemSettings.invoiceEmail}` : ''}</div>
+            const receiptHtml = `
+                <div class="receipt-page" style="text-align:center; width:100%; direction:rtl;">
+                    <h2 style="margin:0; font-size:17px; font-weight:900;">${cName}</h2>
+                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">${systemSettings.companySubtitle || 'موزع معتمد'}</p>
+                    <div style="font-size:9.5px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">${cTax}${systemSettings.invoiceEmail ? `<br>Email: ${systemSettings.invoiceEmail}` : ''}</div>
                     
                     <table style="width:100%; font-size:11px; margin:4px 0;">
-                        <tr><td>التاريخ: ${rec.date}</td><td style="text-align:left;">فاتورة: #${rec.invNo}</td></tr>
-                        <tr><td>السيارة: ${rec.vehicleName || 'عام'}</td><td style="text-align:left;">عداد: ${rec.odometer || '-'} كم</td></tr>
-                        <tr><td>العميل: ${rec.client}</td><td style="text-align:left;">المندوب: ${rec.delegateName || ''}</td></tr>
-                        ${rec.phone ? `<tr><td colspan="2">موبايل: ${rec.phone}</td></tr>` : ''}
-                        ${rec.route ? `<tr><td colspan="2">الخط: ${rec.route}</td></tr>` : ''}
+                        <tr><td style="text-align:right;">التاريخ: ${rec.date}</td><td style="text-align:left;">فاتورة: #${rec.invNo}</td></tr>
+                        <tr><td style="text-align:right;">السيارة: ${rec.vehicleName || 'عام'}</td><td style="text-align:left;">عداد: ${rec.odometer || '-'} كم</td></tr>
+                        <tr><td style="text-align:right;">العميل: <b>${rec.client}</b></td><td style="text-align:left;">المندوب: ${rec.delegateName || ''}</td></tr>
+                        ${rec.phone ? `<tr><td colspan="2" style="text-align:right;">موبايل: ${rec.phone}</td></tr>` : ''}
+                        ${rec.route ? `<tr><td colspan="2" style="text-align:right;">الخط: ${rec.route}</td></tr>` : ''}
                     </table>
 
-                    <table style="width:100%; font-size:11px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:4px 0;">
+                    <table style="width:100%; font-size:11px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:4px 0; border-collapse:collapse;">
                         <thead>
                             <tr style="border-bottom:1px solid #000;">
-                                <th style="text-align:right;">الصنف</th>
-                                <th>كمية</th>
-                                <th>سعر</th>
-                                <th style="text-align:left;">إجمالي</th>
+                                <th style="text-align:right; width:42%; padding:3px 0;">الصنف</th>
+                                <th style="text-align:center; width:16%; padding:3px 0;">كمية</th>
+                                <th style="text-align:center; width:18%; padding:3px 0;">سعر</th>
+                                <th style="text-align:left; width:24%; padding:3px 0;">إجمالي</th>
                             </tr>
                         </thead>
                         <tbody>${itemsRows}</tbody>
@@ -4280,9 +4713,7 @@ html {
                 </div>
             `;
 
-            printArea.style.display = 'block';
-            window.print();
-            setTimeout(() => { printArea.style.display = 'none'; }, 1000);
+            executeThermalIframePrint(receiptHtml);
         }
 
         // ==================== مزامنة Firebase ====================
@@ -6104,7 +6535,7 @@ async function handleLogin() {
 
                 let recordId = String(Date.now());
                 const salesRecord = {
-                    id: recordId, invNo: invNo, date: invDate, delegateCode: targetDelCode,
+                    id: recordId, createdAtMs: Date.now(), invNo: invNo, date: invDate, delegateCode: targetDelCode,
                     delegateName: cloudDelegates[targetDelCode] ? cloudDelegates[targetDelCode].name : currentDelegate.name, 
                     client: client, phone: finalPhone, village: village, route: (route !== 'ALL' ? route : (cloudClientsRoutes[client] || '')), clientCode: clientCode,
                     vehicleKey: vehicleKey, vehicleName: vehicleName, odometer: odometerReading,
@@ -6762,90 +7193,192 @@ async function handleLogin() {
         `;
     }).join('');
         }
+// ==================== تصدير مسحوبات العملاء مجمعة من تاريخ إلى تاريخ (Excel) ====================
+function exportClientWithdrawalsExcel() {
+    if (typeof XLSX === 'undefined') {
+        showToast("❌ مكتبة الإكسيل غير محملة، تأكد من الاتصال بالإنترنت.", "error");
+        return;
+    }
 
-        function exportClientWithdrawalsExcel() {
-            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin' || currentDelegate.role === 'fleet'));
-            const selDel = isAdm ? document.getElementById('reportDelegateSelect')?.value : (currentDelegate ? currentDelegate.code : '');
-            const selRoute = document.getElementById('reportRouteSelect')?.value || 'ALL';
-            const selClient = document.getElementById('reportClientSelect')?.value || 'ALL';
-            const fromDate = document.getElementById('filterFromDate')?.value;
-            const toDate = document.getElementById('filterToDate')?.value;
-            
-            const selectedProds = getSelectedReportProducts();
-            const managerSearchVal = (isAdm && document.getElementById('adminReportSearchInput')) ? document.getElementById('adminReportSearchInput').value.trim().toLowerCase() : '';
+    const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin' || currentDelegate.role === 'fleet'));
+    const selDel = isAdm ? (document.getElementById('reportDelegateSelect')?.value || 'ALL') : (currentDelegate ? currentDelegate.code : 'ALL');
+    const selRoute = document.getElementById('reportRouteSelect')?.value || 'ALL';
+    const selClient = document.getElementById('reportClientSelect')?.value || 'ALL';
+    const fromDate = document.getElementById('filterFromDate')?.value || '';
+    const toDate = document.getElementById('filterToDate')?.value || '';
+    const selectedProds = typeof getSelectedReportProducts === 'function' ? getSelectedReportProducts() : ['ALL'];
+    const managerSearchVal = (isAdm && document.getElementById('adminReportSearchInput')) 
+        ? document.getElementById('adminReportSearchInput').value.trim().toLowerCase() 
+        : '';
 
-            let filtered = cloudSales.filter(s => {
-                if(s.status === 'cancelled') return false;
-                if(currentDelegate && !isAdm && s.delegateCode !== currentDelegate.code) return false;
-                if(isAdm && selDel !== 'ALL' && s.delegateCode !== selDel) return false;
-                if(selRoute !== 'ALL') {
-                    let sRoute = (s.route || cloudClientsRoutes[s.client] || '').trim();
-                    if(normalizeRouteName(sRoute) !== normalizeRouteName(selRoute)) return false;
-                }
-                if(selClient !== 'ALL' && (!s.client || s.client.toLowerCase() !== selClient.toLowerCase())) return false;
-                if(fromDate && s.date < fromDate) return false;
-                if(toDate && s.date > toDate) return false;
-
-                if(managerSearchVal) {
-                    const matchClient = s.client && s.client.toLowerCase().includes(managerSearchVal);
-                    const matchInvNo = s.invNo && String(s.invNo).includes(managerSearchVal);
-                    const matchDelegate = s.delegateName && s.delegateName.toLowerCase().includes(managerSearchVal);
-                    const matchRoute = s.route && s.route.toLowerCase().includes(managerSearchVal);
-                    if(!matchClient && !matchInvNo && !matchDelegate && !matchRoute) return false;
-                }
-
-                if (!selectedProds.includes('ALL')) {
-                    if (!s.items || !Array.isArray(s.items)) return false;
-                    const hasSelectedProd = s.items.some(it => selectedProds.includes(it.code) || selectedProds.includes(it.name));
-                    if (!hasSelectedProd) return false;
-                }
-
-                return true;
-            });
-
-            if(filtered.length === 0) {
-                showToast("⚠️ لا توجد فواتير أو مسحوبات مطابقة للتصدير.", "warning");
-                return;
-            }
-
-            let excelRows = filtered.map((s, idx) => {
-                let relevantItems = s.items ? s.items.filter(it => selectedProds.includes('ALL') || selectedProds.includes(it.code) || selectedProds.includes(it.name)) : [];
-                let itemsSummary = relevantItems.map(it => `${it.name} (${it.qty} ${it.unit || 'رابطة'})`).join(' + ');
-                
-                let totalRibbons = relevantItems.reduce((sum, it) => sum + (it.unit === 'كرتونة' ? it.qty * 50 : it.qty), 0);
-                let itemTotalMoney = relevantItems.reduce((sum, it) => sum + (it.total || (it.qty * it.price) || 0), 0);
-                
-                let cartons = Math.floor(totalRibbons / 50);
-                let ribbons = totalRibbons % 50;
-                let qtyDisplay = cartons > 0 ? `${cartons} كرتونة و ${ribbons} رابطة` : `${ribbons} رابطة`;
-
-                return {
-                    "م": idx + 1,
-                    "رقم الفاتورة": "#" + s.invNo,
-                    "تاريخ الفاتورة": s.date,
-                    "اسم العميل / المحل": s.client || 'عميل نقدي',
-                    "رقم الهاتف": s.phone || '-',
-                    "كود العميل": s.clientCode || '-',
-                    "خط السير": s.route || cloudClientsRoutes[s.client] || '-',
-                    "القرية / المركز": s.village || '-',
-                    "المندوب": s.delegateName || '-',
-                    "الأصناف المسحوبة المختارة": itemsSummary || '-',
-                    "إجمالي مسحوبات الأصناف المختارة": qtyDisplay,
-                    "ما يعادل كراتين": (totalRibbons / 50).toFixed(2),
-                    "قيمة المسحوبات (ج.م)": selectedProds.includes('ALL') ? (s.total || 0).toFixed(2) : itemTotalMoney.toFixed(2)
-                };
-            });
-
-            const ws = XLSX.utils.json_to_sheet(excelRows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "تقرير المسحوبات");
-
-            if (!ws['!views']) ws['!views'] = [];
-            ws['!views'].push({ rightToLeft: true });
-
-            const today = new Date().toISOString().slice(0, 10);
-            XLSX.writeFile(wb, `تقرير_مسحوبات_الأصناف_${today}.xlsx`);
+    // 1. تصفية الفواتير حسب الفترة الزمنية والفلاتر المختارة
+    const filteredSales = cloudSales.filter(s => {
+        if (!s || s.status === 'cancelled') return false;
+        if (currentDelegate && !isAdm && s.delegateCode !== currentDelegate.code) return false;
+        if (isAdm && selDel !== 'ALL' && s.delegateCode !== selDel) return false;
+        
+        if (selRoute !== 'ALL') {
+            const sRoute = (s.route || cloudClientsRoutes[s.client] || '').trim();
+            if (normalizeRouteName(sRoute) !== normalizeRouteName(selRoute)) return false;
         }
+        if (selClient !== 'ALL' && (!s.client || s.client.trim().toLowerCase() !== selClient.trim().toLowerCase())) return false;
+        
+        // فلتر من تاريخ إلى تاريخ
+        if (fromDate && s.date < fromDate) return false;
+        if (toDate && s.date > toDate) return false;
+
+        if (managerSearchVal) {
+            const matchClient = s.client && s.client.toLowerCase().includes(managerSearchVal);
+            const matchInvNo = s.invNo && String(s.invNo).includes(managerSearchVal);
+            const matchDelegate = s.delegateName && s.delegateName.toLowerCase().includes(managerSearchVal);
+            const matchRoute = s.route && s.route.toLowerCase().includes(managerSearchVal);
+            if (!matchClient && !matchInvNo && !matchDelegate && !matchRoute) return false;
+        }
+
+        if (!selectedProds.includes('ALL')) {
+            if (!s.items || !Array.isArray(s.items)) return false;
+            const hasSelectedProd = s.items.some(it => selectedProds.includes(it.code) || selectedProds.includes(it.name));
+            if (!hasSelectedProd) return false;
+        }
+        return true;
+    });
+
+    if (filteredSales.length === 0) {
+        showToast("⚠️ لا توجد مسحوبات في الفترة أو الفلاتر المحددة للتصدير.", "warning");
+        return;
+    }
+
+    // 2. تجميع المسحوبات لكل عميل على حدة
+    const clientSummaryMap = {};
+
+    filteredSales.forEach(s => {
+        const rawName = (s.client || 'عميل غير محدد').trim();
+        const key = typeof normalizeArabicStrictKey === 'function' ? normalizeArabicStrictKey(rawName) : rawName.toLowerCase();
+
+        if (!clientSummaryMap[key]) {
+            clientSummaryMap[key] = {
+                clientName: rawName,
+                clientCode: s.clientCode || cloudClients[rawName] || '-',
+                route: s.route || cloudClientsRoutes[rawName] || '-',
+                village: s.village || '-',
+                phone: s.phone || cloudClientsPhones[rawName] || '-',
+                invoicesCount: 0,
+                firstDate: s.date || '',
+                lastDate: s.date || '',
+                totalRibbons: 0,
+                totalAmount: 0,
+                itemsRibbons: {}
+            };
+            products.forEach(p => { clientSummaryMap[key].itemsRibbons[p.name] = 0; });
+        }
+
+        const entry = clientSummaryMap[key];
+        entry.invoicesCount += 1;
+        if (s.date && (!entry.firstDate || s.date < entry.firstDate)) entry.firstDate = s.date;
+        if (s.date && (!entry.lastDate || s.date > entry.lastDate)) entry.lastDate = s.date;
+
+        if (Array.isArray(s.items)) {
+            s.items.forEach(it => {
+                if (!selectedProds.includes('ALL') && !selectedProds.includes(it.code) && !selectedProds.includes(it.name)) {
+                    return;
+                }
+                const ribQty = (it.unit === 'كرتونة') ? ((parseFloat(it.qty) || 0) * 50) : (parseFloat(it.qty) || 0);
+                const itemTotal = parseFloat(it.total) || ((parseFloat(it.qty) || 0) * (parseFloat(it.price) || 0)) || 0;
+
+                entry.totalRibbons += ribQty;
+                entry.totalAmount += itemTotal;
+
+                // مطابقة الصنف مع قائمة الأصناف الرئيسية
+                const matchedProd = products.find(p => p.code === it.code || p.name === it.name);
+                const pName = matchedProd ? matchedProd.name : (it.name || 'أصناف أخرى');
+                entry.itemsRibbons[pName] = (entry.itemsRibbons[pName] || 0) + ribQty;
+            });
+        } else if (selectedProds.includes('ALL')) {
+            entry.totalRibbons += (parseFloat(s.totalQty) || 0);
+            entry.totalAmount += (parseFloat(s.total) || 0);
+        }
+    });
+
+    // 3. تجهيز صفوف شيت الإكسيل (مرتبة من الأعلى سحباً للأقل)
+    const periodLabel = (fromDate || toDate) 
+        ? `من (${fromDate || 'البداية'}) إلى (${toDate || 'الآن'})` 
+        : 'كافة الفترات';
+
+    const sortedClients = Object.values(clientSummaryMap).sort((a, b) => b.totalAmount - a.totalAmount);
+
+    const excelRows = sortedClients.map((c, index) => {
+        const cartons = Math.floor(c.totalRibbons / 50);
+        const remRibbons = Math.round(c.totalRibbons % 50);
+        const floatCartons = Number((c.totalRibbons / 50).toFixed(2));
+
+        const row = {
+            "م": index + 1,
+            "اسم العميل / المحل": c.clientName,
+            "كود العميل": c.clientCode,
+            "خط السير": c.route,
+            "القرية / المركز": c.village,
+            "رقم الهاتف": c.phone,
+            "الفترة المحددة": periodLabel,
+            "أول سحبة بالفترة": c.firstDate,
+            "آخر سحبة بالفترة": c.lastDate,
+            "عدد الفواتير": c.invoicesCount,
+            "إجمالي المسحوب (كرتونة ورابطة)": `${cartons} كرتونة و ${remRibbons} رابطة`,
+            "إجمالي الكراتين (رقمي)": floatCartons,
+            "إجمالي الروابط": Math.round(c.totalRibbons),
+            "إجمالي قيمة المسحوبات (ج.م)": Number(c.totalAmount.toFixed(2))
+        };
+
+        // إضافة عمود لكل صنف يوضح مسحوبات العميل منه بالرابطة والكرتونة
+        products.forEach(p => {
+            const pRib = c.itemsRibbons[p.name] || 0;
+            row[`${p.name} (رابطة)`] = Math.round(pRib);
+        });
+
+        return row;
+    });
+
+    // إضافة صف الإجمالي العام في نهاية الشيت
+    const grandTotalRibbons = sortedClients.reduce((sum, c) => sum + c.totalRibbons, 0);
+    const grandTotalMoney = sortedClients.reduce((sum, c) => sum + c.totalAmount, 0);
+    const grandTotalInvoices = sortedClients.reduce((sum, c) => sum + c.invoicesCount, 0);
+
+    const totalRow = {
+        "م": "",
+        "اسم العميل / المحل": "الإجمالي العام للفترة",
+        "كود العميل": "",
+        "خط السير": "",
+        "القرية / المركز": "",
+        "رقم الهاتف": "",
+        "الفترة المحددة": periodLabel,
+        "أول سحبة بالفترة": "",
+        "آخر سحبة بالفترة": "",
+        "عدد الفواتير": grandTotalInvoices,
+        "إجمالي المسحوب (كرتونة ورابطة)": `${Math.floor(grandTotalRibbons / 50)} كرتونة و ${Math.round(grandTotalRibbons % 50)} رابطة`,
+        "إجمالي الكراتين (رقمي)": Number((grandTotalRibbons / 50).toFixed(2)),
+        "إجمالي الروابط": Math.round(grandTotalRibbons),
+        "إجمالي قيمة المسحوبات (ج.م)": Number(grandTotalMoney.toFixed(2))
+    };
+    products.forEach(p => {
+        const prodSum = sortedClients.reduce((sum, c) => sum + (c.itemsRibbons[p.name] || 0), 0);
+        totalRow[`${p.name} (رابطة)`] = Math.round(prodSum);
+    });
+    excelRows.push(totalRow);
+
+    // 4. إنشاء وتنزيل ملف الإكسيل مع ضبط اتجاه الصفحة من اليمين لليسار (RTL)
+    const ws = XLSX.utils.json_to_sheet(excelRows);
+    ws['!dir'] = 'rtl';
+    if (!ws['!views']) ws['!views'] = [];
+    ws['!views'].push({ rightToLeft: true });
+
+    const wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(wb, ws, "مسحوبات_العملاء_مجمعة");
+
+    const fileName = `تجميع_مسحوبات_العملاء_${fromDate || 'البداية'}_الى_${toDate || new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+
+    showToast(`✅ تم تصدير مسحوبات (${sortedClients.length}) عميل مجمعة للفترة بنجاح!`, "success");
+}
 
         function setupUserTabs() {
             if(currentPortalCustomer) return;
@@ -6864,7 +7397,10 @@ async function handleLogin() {
             document.getElementById('tabNewInvoice').style.display = (isViewer || isStore || isHR || isAccounting || isFleet) ? 'none' : 'block';
             document.getElementById('tabClientQuota').style.display = isAdm ? 'block' : 'none';
             if(document.getElementById('tabWhatsappQuotas')) document.getElementById('tabWhatsappQuotas').style.display = isAdm ? 'block' : 'none';
-            if(document.getElementById('tabEgyptianTaxes')) document.getElementById('tabEgyptianTaxes').style.display = (isAdm || isAccounting) ? 'block' : 'none';
+            if(document.getElementById('tabEtaPrep')) document.getElementById('tabEtaPrep').style.display = (isAdm || isAccounting) ? 'block' : 'none';
+            if(document.getElementById('tabTaxAudit')) document.getElementById('tabTaxAudit').style.display = (isAdm || isAccounting) ? 'block' : 'none';
+            if(document.getElementById('adminTaxSettingsBox')) document.getElementById('adminTaxSettingsBox').style.display = isAdm ? 'block' : 'none';
+            if(typeof populateEtaLinksForm === 'function') populateEtaLinksForm();
 
             const canAccessWarehouse = (isAdm || isStore);
             document.getElementById('tabWarehouse').style.display = canAccessWarehouse ? 'block' : 'none';
@@ -6940,7 +7476,8 @@ async function handleLogin() {
                 'settings': { btn: 'tabSettings', sec: 'sectionSettings' },
                 'whatsappQuotas': { btn: 'tabWhatsappQuotas', sec: 'sectionWhatsappQuotas' },
                 'secretPayment': { btn: 'tabSecretPayment', sec: 'sectionSecretPayment' },
-                'egyptianTaxes': { btn: 'tabEgyptianTaxes', sec: 'sectionEgyptianTaxes' }
+                'etaPrep': { btn: 'tabEtaPrep', sec: 'sectionEtaPrep' },
+                'taxAudit': { btn: 'tabTaxAudit', sec: 'sectionTaxAudit' }
             };
 
             for(let k in tabsMap) {
@@ -6952,7 +7489,8 @@ async function handleLogin() {
 
             if(tabKey === 'clientQuota') { populateQuotaClientsSelect(); renderClientQuotasTable(); }
             if(tabKey === 'secretPayment') { onInvoicePaymentMethodChange(); updateElectronicPaymentPreview(); }
-            if(tabKey === 'egyptianTaxes') { initEgyptianTaxesDefaults(); renderEgyptianTaxesDashboard(); }
+            if(tabKey === 'etaPrep') { initEgyptianTaxesDefaults(); renderEtaPrepDashboard(); }
+            if(tabKey === 'taxAudit') { initEgyptianTaxesDefaults(); renderTaxAuditDashboard(); }
             if(tabKey === 'saved') { populateRoutesList(); renderSavedInvoices(); }
             if(tabKey === 'report') { populateRoutesList(); updateReportClientsSelect(); updateReportProductsSelect(); renderDailyReport(); }
             if(tabKey === 'carStock') renderCarStockTable();
@@ -7809,13 +8347,12 @@ async function handleLogin() {
         }
 
         function printClientStatement(clientName, monthStr, prev, sales, paid, closing) {
-            const printArea = document.getElementById('thermalPrintArea');
             let cName = systemSettings.companyName || "BLACK HORSE";
-            printArea.innerHTML = `
-                <div style="text-align:center; font-family:'Courier New', monospace; width:75mm; margin:auto; direction:rtl;">
-                    <h3 style="margin:0;">${cName}</h3>
-                    <p style="margin:2px 0; font-size:11px;">كشف حساب ذمة شهري - قطاع منوف</p>
-                    <div style="font-size:10px; border-bottom:1px dashed #000; padding-bottom:4px;">الشهر: ${monthStr}</div>
+            const stmtHtml = `
+                <div class="receipt-page" style="text-align:center; width:100%; direction:rtl;">
+                    <h3 style="margin:0; font-size:16px; font-weight:900;">${cName}</h3>
+                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">كشف حساب ذمة شهري - قطاع منوف</p>
+                    <div style="font-size:10px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">الشهر: ${monthStr}</div>
                     <div style="text-align:right; font-size:12px; margin:6px 0; line-height:1.7;">
                         <b>العميل: ${clientName}</b><br>
                         رصيد سابق مرحل: ${prev.toFixed(2)} ج.م<br>
@@ -7829,9 +8366,7 @@ async function handleLogin() {
                     </div>
                 </div>
             `;
-            printArea.style.display = 'block';
-            window.print();
-            setTimeout(() => { printArea.style.display = 'none'; }, 1000);
+            executeThermalIframePrint(stmtHtml);
         }
 
         function exportDebtsToExcel() {
@@ -9778,8 +10313,22 @@ initSalesForm = function() {
 };
 
 
-        // ==================== منظومة الضرائب المصرية ====================
+        // ==================== منظومة الضرائب المصرية والربط الإلكتروني (ETA) - نشاط السجائر والتبغ ====================
         let egyptianTaxPayments = [];
+        let etaIntegrationConfig = {
+            enabled: false,
+            activatedAt: "",
+            activatedAtMs: 0,
+            environment: "preprod",
+            apiSubmitUrl: "",
+            authUrl: "",
+            clientId: "",
+            clientSecret: "",
+            rin: "474386335",
+            branchCode: "0",
+            activityCode: "4630",
+            defaultItemCode: "EG-474386335-1001"
+        };
 
         db.ref('egyptianTaxPayments').on('value', (s) => {
             const val = s.val();
@@ -9788,10 +10337,125 @@ initSalesForm = function() {
             } else {
                 egyptianTaxPayments = [];
             }
-            if (currentActiveTab === 'egyptianTaxes') {
+            if (currentActiveTab === 'taxAudit') {
                 renderEgyptianTaxesPaymentsTable();
             }
         });
+
+        db.ref('systemSettings/etaIntegration').on('value', (s) => {
+            if (s.val()) {
+                etaIntegrationConfig = { ...etaIntegrationConfig, ...s.val() };
+            }
+            populateEtaLinksForm();
+            if (currentActiveTab === 'egyptianTaxes') renderEgyptianTaxesDashboard();
+        });
+
+        function populateEtaLinksForm() {
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+            const adminBox = document.getElementById('adminEtaLinksConfigBox');
+            if (adminBox) adminBox.style.display = isAdm ? 'block' : 'none';
+
+            if (document.getElementById('etaEnvSelect')) document.getElementById('etaEnvSelect').value = etaIntegrationConfig.environment || 'preprod';
+            if (document.getElementById('etaApiSubmitUrlInput')) document.getElementById('etaApiSubmitUrlInput').value = etaIntegrationConfig.apiSubmitUrl || '';
+            if (document.getElementById('etaAuthUrlInput')) document.getElementById('etaAuthUrlInput').value = etaIntegrationConfig.authUrl || '';
+            if (document.getElementById('etaClientIdInput')) document.getElementById('etaClientIdInput').value = etaIntegrationConfig.clientId || '';
+            if (document.getElementById('etaClientSecretInput')) document.getElementById('etaClientSecretInput').value = etaIntegrationConfig.clientSecret || '';
+            if (document.getElementById('etaDefaultItemCodeInput')) document.getElementById('etaDefaultItemCodeInput').value = etaIntegrationConfig.defaultItemCode || 'EG-474386335-1001';
+            if (document.getElementById('etaActivityCodeInput')) document.getElementById('etaActivityCodeInput').value = etaIntegrationConfig.activityCode || '4630';
+
+            const statusLine = document.getElementById('etaConnectionStatusLine');
+            const dateBadge = document.getElementById('etaActivatedDateBadge');
+            if (etaIntegrationConfig.enabled && etaIntegrationConfig.apiSubmitUrl) {
+                const actTime = etaIntegrationConfig.activatedAt ? new Date(etaIntegrationConfig.activatedAt).toLocaleString('ar-EG') : '';
+                if (statusLine) {
+                    statusLine.style.color = '#4ade80';
+                    statusLine.innerText = `🟢 المنظومة متصلة ومفعّلة (${etaIntegrationConfig.environment === 'prod' ? 'بيئة فعلية' : 'بيئة اختبار'}) — الفواتير من بعد ${actTime} جاهزة للفوترة`;
+                }
+                if (dateBadge) dateBadge.innerText = `مفعّل منذ: ${actTime}`;
+            } else {
+                if (statusLine) {
+                    statusLine.style.color = '#fbbf24';
+                    statusLine.innerText = '⚪ حالة الربط: بانتظار إضافة روابط المنظومة من الأدمن';
+                }
+                if (dateBadge) dateBadge.innerText = 'غير مفعّل حالياً';
+            }
+        }
+
+        function saveAndActivateEtaLinks() {
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+            if (!isAdm) {
+                showToast("❌ هذه الصلاحية متاحة للأدمن فقط.", "error");
+                return;
+            }
+
+            const apiSubmitUrl = document.getElementById('etaApiSubmitUrlInput')?.value.trim();
+            if (!apiSubmitUrl) {
+                showToast("❌ يرجى إدخال رابط رفع الفواتير / وسيط التوقيع الإلكتروني أولاً.", "error");
+                return;
+            }
+
+            const nowIso = new Date().toISOString();
+            const nowMs = Date.now();
+            const keepActivatedAt = (etaIntegrationConfig.enabled && etaIntegrationConfig.activatedAtMs > 0)
+                ? etaIntegrationConfig.activatedAt
+                : nowIso;
+            const keepActivatedAtMs = (etaIntegrationConfig.enabled && etaIntegrationConfig.activatedAtMs > 0)
+                ? etaIntegrationConfig.activatedAtMs
+                : nowMs;
+
+            etaIntegrationConfig = {
+                enabled: true,
+                activatedAt: keepActivatedAt,
+                activatedAtMs: keepActivatedAtMs,
+                environment: document.getElementById('etaEnvSelect')?.value || 'preprod',
+                apiSubmitUrl: apiSubmitUrl,
+                authUrl: document.getElementById('etaAuthUrlInput')?.value.trim() || '',
+                clientId: document.getElementById('etaClientIdInput')?.value.trim() || '',
+                clientSecret: document.getElementById('etaClientSecretInput')?.value.trim() || '',
+                rin: "474386335",
+                branchCode: "0",
+                activityCode: document.getElementById('etaActivityCodeInput')?.value.trim() || '4630',
+                defaultItemCode: document.getElementById('etaDefaultItemCodeInput')?.value.trim() || 'EG-474386335-1001'
+            };
+
+            db.ref('systemSettings/etaIntegration').set(etaIntegrationConfig).then(() => {
+                showToast("✅ تم حفظ وتفعيل روابط المنظومة! أي فاتورة تصدر من الآن جاهزة للفوترة.", "success");
+                populateEtaLinksForm();
+                renderEgyptianTaxesDashboard();
+            });
+        }
+
+        async function deactivateEtaLinks() {
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+            if (!isAdm) return;
+            const ok = await showCustomConfirm("⚠️ هل تريد إيقاف الربط مع المنظومة مؤقتاً؟");
+            if (!ok) return;
+
+            etaIntegrationConfig.enabled = false;
+            db.ref('systemSettings/etaIntegration/enabled').set(false).then(() => {
+                showToast("⏸️ تم إيقاف الربط مؤقتاً.", "warning");
+                populateEtaLinksForm();
+                renderEgyptianTaxesDashboard();
+            });
+        }
+
+        function getInvoiceCreationTimestamp(inv) {
+            if (inv.createdAtMs && Number(inv.createdAtMs) > 0) return Number(inv.createdAtMs);
+            const idNum = Number(String(inv.id || '').split('_')[0]);
+            if (!isNaN(idNum) && idNum > 1600000000000) return idNum;
+            if (inv.date) return new Date(inv.date + 'T23:59:59').getTime();
+            return 0;
+        }
+
+        function getInvoiceEtaStatus(inv) {
+            if (inv.etaStatus === 'submitted' && inv.etaUuid) return 'SUBMITTED';
+            if (!etaIntegrationConfig.enabled || !etaIntegrationConfig.activatedAtMs) return 'PRE_LINK';
+            const invMs = getInvoiceCreationTimestamp(inv);
+            if (invMs >= Number(etaIntegrationConfig.activatedAtMs)) {
+                return 'READY';
+            }
+            return 'PRE_LINK';
+        }
 
         function initEgyptianTaxesDefaults() {
             const today = new Date();
@@ -9811,6 +10475,7 @@ initSalesForm = function() {
                 const lastDay = new Date(y, m, 0).getDate();
                 toInput.value = `${activeM}-${String(lastDay).padStart(2, '0')}`;
             }
+            populateEtaLinksForm();
         }
 
         function onTaxMonthChange() {
@@ -9823,13 +10488,37 @@ initSalesForm = function() {
             renderEgyptianTaxesDashboard();
         }
 
+        // حساب الضرائب الصحيح لنشاط السجائر والتبغ (بدون ضريبة قيمة مضافة VAT = 0)
+        function computeCigaretteTaxBreakdown(amount, withholdingRate) {
+            const invoiceTotal = parseFloat(amount) || 0;
+            const wRate = parseFloat(withholdingRate) || 0;
+
+            // السجائر والتبغ غير خاضعة لضريبة القيمة المضافة (14%) لأنها خاضعة لضريبة الجدول من المنبع
+            const vatAmount = 0;
+
+            // الخصم والتحصيل (1%) يُطبق فقط إذا اختار المستخدم 1% وكانت الفاتورة تتجاوز 300 جنيه
+            const withholdingAmount = (wRate > 0 && invoiceTotal > 300)
+                ? (invoiceTotal * (wRate / 100))
+                : 0;
+
+            const netAfterWithholding = invoiceTotal - withholdingAmount;
+
+            return {
+                invoiceTotal,
+                vatAmount,
+                withholdingAmount,
+                netAfterWithholding
+            };
+        }
+
         function renderEgyptianTaxesDashboard() {
             initEgyptianTaxesDefaults();
 
             const fromDate = document.getElementById('taxFromDate')?.value || '';
             const toDate = document.getElementById('taxToDate')?.value || '';
-            const vatRate = parseFloat(document.getElementById('taxVatRateInput')?.value) || 0;
             const whRate = parseFloat(document.getElementById('taxWithholdingRateInput')?.value) || 0;
+            const etaFilter = document.getElementById('taxEtaFilterSelect')?.value || 'ALL';
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
 
             const activeSales = (cloudSales || []).filter(s => s && s.status !== 'cancelled');
             const cumulativeSales = activeSales.reduce((sum, s) => sum + (parseFloat(s.total) || 0), 0);
@@ -9841,10 +10530,57 @@ initSalesForm = function() {
                 return true;
             });
 
-            const grossSales = periodSales.reduce((sum, s) => sum + (parseFloat(s.total) || 0), 0);
-            const vatAmount = grossSales * (vatRate / 100);
-            const netBeforeVat = Math.max(0, grossSales - vatAmount);
-            const withholdingAmount = grossSales * (whRate / 100);
+            let grossSales = 0;
+            let withholdingAmount = 0;
+            let readyForEtaCount = 0;
+            let rowsHtml = '';
+
+            periodSales.slice().reverse().forEach(inv => {
+                const b = computeCigaretteTaxBreakdown(inv.total, whRate);
+                grossSales += b.invoiceTotal;
+                withholdingAmount += b.withholdingAmount;
+
+                const etaState = getInvoiceEtaStatus(inv);
+                if (etaState === 'READY') readyForEtaCount++;
+
+                if (etaFilter !== 'ALL' && etaFilter !== etaState) return;
+
+                let stateBadge = '';
+                let actionBtnHtml = '-';
+
+                if (etaState === 'SUBMITTED') {
+                    stateBadge = `<span style="background:#dcfce7; color:#15803d; padding:3px 7px; border-radius:5px; font-weight:bold; font-size:10.5px;">✅ مفوترة</span><br><small style="color:#475569; font-size:9.5px;">${inv.etaUuid || ''}</small>`;
+                    actionBtnHtml = `<span style="color:#16a34a; font-weight:bold; font-size:11px;">تم الرفع</span>`;
+                } else if (etaState === 'READY') {
+                    const isFailed = (inv.etaStatus === 'failed');
+                    stateBadge = isFailed
+                        ? `<span style="background:#fee2e2; color:#dc2626; padding:3px 7px; border-radius:5px; font-weight:bold; font-size:10.5px;">⚠️ فشل الرفع</span><br><small style="color:#991b1b; font-size:9.5px;">${inv.etaError || ''}</small>`
+                        : `<span style="background:#e0f2fe; color:#0369a1; padding:3px 7px; border-radius:5px; font-weight:bold; font-size:10.5px;">⏳ جاهزة للفوترة</span>`;
+                    if (isAdm) {
+                        actionBtnHtml = `<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:11px; width:auto; margin:0; font-weight:bold;" onclick="submitSingleInvoiceToEta('${inv.id}')">🧾 فوترة</button>`;
+                    }
+                } else {
+                    stateBadge = `<span style="background:#f1f5f9; color:#64748b; padding:3px 7px; border-radius:5px; font-size:10.5px;">📁 قبل إضافة الروابط</span>`;
+                    if (isAdm && etaIntegrationConfig.enabled) {
+                        actionBtnHtml = `<button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:10px; width:auto; margin:0;" onclick="submitSingleInvoiceToEta('${inv.id}', true)">رفع استثنائي</button>`;
+                    }
+                }
+
+                rowsHtml += `
+                    <tr>
+                        <td><b>#${inv.invNo || ''}</b></td>
+                        <td>${inv.date || '-'}</td>
+                        <td>${inv.client || '-'}</td>
+                        <td>${inv.delegateName || '-'}</td>
+                        <td><b>${b.invoiceTotal.toFixed(2)}</b> ج.م</td>
+                        <td style="color:#16a34a; font-weight:bold;">0.00 (جدول)</td>
+                        <td style="color:#b45309; font-weight:bold;">${b.withholdingAmount.toFixed(2)} ج.م</td>
+                        <td style="color:#1d4ed8; font-weight:bold;">${b.netAfterWithholding.toFixed(2)} ج.م</td>
+                        <td>${stateBadge}</td>
+                        <td>${actionBtnHtml}</td>
+                    </tr>
+                `;
+            });
 
             const periodPurchases = (cloudMenofLoads || []).reduce((sum, m) => {
                 if (!m || !m.date) return sum;
@@ -9855,52 +10591,219 @@ initSalesForm = function() {
 
             if (document.getElementById('taxGrossSalesVal')) document.getElementById('taxGrossSalesVal').innerText = grossSales.toFixed(2) + " ج.م";
             if (document.getElementById('taxActiveInvoicesCount')) document.getElementById('taxActiveInvoicesCount').innerText = periodSales.length;
-            if (document.getElementById('taxVatAmountVal')) document.getElementById('taxVatAmountVal').innerText = vatAmount.toFixed(2) + " ج.م";
-            if (document.getElementById('taxNetBeforeVatVal')) document.getElementById('taxNetBeforeVatVal').innerText = netBeforeVat.toFixed(2);
             if (document.getElementById('taxWithholdingAmountVal')) document.getElementById('taxWithholdingAmountVal').innerText = withholdingAmount.toFixed(2) + " ج.م";
             if (document.getElementById('taxPeriodPurchasesVal')) document.getElementById('taxPeriodPurchasesVal').innerText = periodPurchases.toFixed(2) + " ج.م";
             if (document.getElementById('taxCumulativeSalesVal')) document.getElementById('taxCumulativeSalesVal').innerText = cumulativeSales.toFixed(2) + " ج.م";
             if (document.getElementById('taxTotalInvoicesCount')) document.getElementById('taxTotalInvoicesCount').innerText = activeSales.length;
+            if (document.getElementById('taxReadyForEtaCount')) document.getElementById('taxReadyForEtaCount').innerText = readyForEtaCount;
 
             if (document.getElementById('taxEntityInfoText')) {
                 document.getElementById('taxEntityInfoText').innerHTML = `${systemSettings.companyName || 'BLACK HORSE'}<br><span style="font-weight:normal; color:#475569;">${systemSettings.companySubtitle || ''}</span>`;
             }
             if (document.getElementById('taxRegistrationDetailsText')) {
-                document.getElementById('taxRegistrationDetailsText').innerText = systemSettings.taxInfo || "كود النشاط: 7761 | ت.ض: 474386335 | س.ت: 76027";
+                document.getElementById('taxRegistrationDetailsText').innerText = systemSettings.taxInfo || "كود النشاط: 4630 / 7761 | ت.ض: 474386335 | س.ت: 76027";
             }
             if (document.getElementById('taxEmailsInfoText')) {
                 document.getElementById('taxEmailsInfoText').innerHTML = `رسمي: ${systemSettings.officialEmail || FIXED_CORRESPONDENCE_EMAIL}<br>فواتير: ${systemSettings.invoiceEmail || 'hosamrezoo@gmail.com'}`;
             }
 
+            const bulkBtn = document.getElementById('btnBulkEtaInvoiceAll');
+            if (bulkBtn) {
+                if (isAdm && etaIntegrationConfig.enabled && readyForEtaCount > 0) {
+                    bulkBtn.style.display = 'inline-block';
+                    bulkBtn.innerText = `🧾 فوترة الكل (${readyForEtaCount} فاتورة جاهزة)`;
+                } else {
+                    bulkBtn.style.display = 'none';
+                }
+            }
+
             const invBody = document.getElementById('egyptianTaxInvoicesBody');
             if (invBody) {
-                if (periodSales.length === 0) {
-                    invBody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">لا توجد فواتير نشطة في الفترة المحددة.</td></tr>';
+                if (!rowsHtml) {
+                    invBody.innerHTML = '<tr><td colspan="10" style="color:#64748b;">لا توجد فواتير مطابقة في الفترة المحددة.</td></tr>';
                 } else {
-                    invBody.innerHTML = periodSales.slice().reverse().map(inv => {
-                        const t = parseFloat(inv.total) || 0;
-                        const v = t * (vatRate / 100);
-                        const w = t * (whRate / 100);
-                        return `
-                            <tr>
-                                <td><b>#${inv.invNo || ''}</b></td>
-                                <td>${inv.date || '-'}</td>
-                                <td>${inv.client || '-'}</td>
-                                <td>${inv.delegateName || '-'}</td>
-                                <td><b>${t.toFixed(2)}</b> ج.م</td>
-                                <td style="color:#dc2626; font-weight:bold;">${v.toFixed(2)} ج.م</td>
-                                <td style="color:#b45309; font-weight:bold;">${w.toFixed(2)} ج.م</td>
-                            </tr>
-                        `;
-                    }).join('');
+                    invBody.innerHTML = rowsHtml;
                 }
             }
 
             renderEgyptianTaxesPaymentsTable();
         }
 
+        // بناء هيكل الفاتورة الإلكترونية القياسي لمنظومة الضرائب المصرية (ETA v1.0) للسجائر والتبغ (بدون VAT)
+        function buildEtaElectronicDocumentPayload(inv) {
+            const whRate = parseFloat(document.getElementById('taxWithholdingRateInput')?.value) || 0;
+            const totalBreakdown = computeCigaretteTaxBreakdown(inv.total, whRate);
+
+            const invoiceLines = (inv.items || []).map((it, index) => {
+                const lineTotal = parseFloat(it.total) || 0;
+                const qty = parseFloat(it.qty) || 1;
+                const unitPrice = parseFloat((lineTotal / qty).toFixed(5));
+                return {
+                    description: it.name || `صنف ${index + 1}`,
+                    itemType: (etaIntegrationConfig.defaultItemCode || '').startsWith('EG-') ? 'EGS' : 'GS1',
+                    itemCode: it.etaCode || etaIntegrationConfig.defaultItemCode || 'EG-474386335-1001',
+                    unitType: it.unit === 'كرتونة' ? 'CT' : 'PK',
+                    quantity: qty,
+                    internalCode: String(it.code || index + 1),
+                    salesTotal: Number(lineTotal.toFixed(5)),
+                    total: Number(lineTotal.toFixed(5)),
+                    valueDifference: 0,
+                    totalTaxableFees: 0,
+                    netTotal: Number(lineTotal.toFixed(5)),
+                    itemsDiscount: 0,
+                    unitValue: {
+                        currencySold: "EGP",
+                        amountEGP: unitPrice
+                    },
+                    // السجائر والتبغ معفاة من ضريبة القيمة المضافة T1 (ضريبة الجدول مسددة من المنبع)
+                    taxableItems: []
+                };
+            });
+
+            return {
+                issuer: {
+                    address: {
+                        branchID: etaIntegrationConfig.branchCode || "0",
+                        country: "EG",
+                        governorate: "المنوفية",
+                        regionCity: "منوف",
+                        street: "سدود - منوف",
+                        buildingNumber: "1"
+                    },
+                    type: "B",
+                    id: etaIntegrationConfig.rin || "474386335",
+                    name: systemSettings.companyName || "شركة بلاك هورس للتجارة والتوزيع"
+                },
+                receiver: {
+                    address: {
+                        country: "EG",
+                        governorate: "المنوفية",
+                        regionCity: inv.village || inv.route || "منوف",
+                        street: inv.village || "المنوفية",
+                        buildingNumber: "1"
+                    },
+                    type: inv.receiverTaxId ? "B" : "P",
+                    id: inv.receiverTaxId || "",
+                    name: inv.client || "عميل نقدي"
+                },
+                documentType: "I",
+                documentTypeVersion: "1.0",
+                dateTimeIssued: new Date(getInvoiceCreationTimestamp(inv)).toISOString(),
+                taxpayerActivityCode: etaIntegrationConfig.activityCode || "4630",
+                internalID: String(inv.invNo || inv.id),
+                invoiceLines: invoiceLines,
+                totalDiscountAmount: 0,
+                totalSalesAmount: Number(totalBreakdown.invoiceTotal.toFixed(5)),
+                netAmount: Number(totalBreakdown.invoiceTotal.toFixed(5)),
+                taxTotals: [],
+                totalAmount: Number(totalBreakdown.invoiceTotal.toFixed(5)),
+                extraDiscountAmount: 0,
+                totalItemsDiscountAmount: 0
+            };
+        }
+
+        // تنفيذ زر "فوترة" لفاتورة واحدة من قِبل الأدمن
+        async function submitSingleInvoiceToEta(invId, allowPreLink = false) {
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+            if (!isAdm) {
+                showToast("❌ زر الفوترة متاح للأدمن فقط.", "error");
+                return;
+            }
+            if (!etaIntegrationConfig.enabled || !etaIntegrationConfig.apiSubmitUrl) {
+                showToast("⚠️ يرجى إضافة وتفعيل روابط المنظومة أولاً قبل الفوترة.", "warning");
+                return;
+            }
+
+            const inv = (cloudSales || []).find(s => String(s.id) === String(invId));
+            if (!inv) return;
+
+            if (inv.etaStatus === 'submitted' && inv.etaUuid) {
+                showToast("✅ هذه الفاتورة مرفوعة ومفوترة مسبقاً.", "info");
+                return;
+            }
+
+            const state = getInvoiceEtaStatus(inv);
+            if (state === 'PRE_LINK' && !allowPreLink) {
+                showToast("⚠️ هذه الفاتورة صدرت قبل إضافة الروابط.", "warning");
+                return;
+            }
+
+            const etaDocument = buildEtaElectronicDocumentPayload(inv);
+            showToast(`⏳ جاري إرسال الفاتورة #${inv.invNo} إلى المنظومة...`, "info");
+
+            try {
+                const response = await fetch(etaIntegrationConfig.apiSubmitUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-ETA-Environment': etaIntegrationConfig.environment || 'preprod',
+                        'X-ETA-Client-Id': etaIntegrationConfig.clientId || '',
+                        'X-ETA-Client-Secret': etaIntegrationConfig.clientSecret || '',
+                        'X-ETA-Auth-Url': etaIntegrationConfig.authUrl || ''
+                    },
+                    body: JSON.stringify({
+                        documents: [etaDocument]
+                    })
+                });
+
+                const resData = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(resData.message || resData.error || `HTTP ${response.status}`);
+                }
+
+                const acceptedDoc = (resData.acceptedDocuments && resData.acceptedDocuments[0]) || resData;
+                const generatedUuid = acceptedDoc.uuid || acceptedDoc.submissionId || `ETA-${inv.invNo}-${Date.now()}`;
+
+                inv.etaStatus = 'submitted';
+                inv.etaUuid = generatedUuid;
+                inv.etaSubmittedAt = new Date().toISOString();
+                inv.etaSubmittedBy = currentDelegate.name;
+                inv.etaError = '';
+
+                await db.ref('sales/' + inv.id).update({
+                    etaStatus: inv.etaStatus,
+                    etaUuid: inv.etaUuid,
+                    etaSubmittedAt: inv.etaSubmittedAt,
+                    etaSubmittedBy: inv.etaSubmittedBy,
+                    etaError: ''
+                });
+
+                showToast(`✅ تمت فوترة الفاتورة #${inv.invNo} بنجاح! UUID: ${generatedUuid}`, "success");
+                renderEgyptianTaxesDashboard();
+            } catch (err) {
+                inv.etaStatus = 'failed';
+                inv.etaError = err.message || 'تعذر الاتصال برابط المنظومة';
+                await db.ref('sales/' + inv.id).update({
+                    etaStatus: 'failed',
+                    etaError: inv.etaError
+                }).catch(() => {});
+
+                showToast(`❌ تعذر رفع الفاتورة #${inv.invNo}: ${inv.etaError}`, "error");
+                renderEgyptianTaxesDashboard();
+            }
+        }
+
+        // زر "فوترة الكل" للأدمن لرفع جميع الفواتير الصادرة بعد إضافة الروابط
+        async function submitAllReadyInvoicesToEta() {
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+            if (!isAdm) return;
+
+            const readyList = (cloudSales || []).filter(s => s && s.status !== 'cancelled' && getInvoiceEtaStatus(s) === 'READY');
+            if (readyList.length === 0) {
+                showToast("ℹ️ لا توجد فواتير جديدة جاهزة للفوترة حالياً.", "info");
+                return;
+            }
+
+            const ok = await showCustomConfirm(`🧾 سيتم رفع وفوترة (${readyList.length}) فاتورة صدرت بعد إضافة الروابط إلى المنظومة. هل تريد المتابعة؟`);
+            if (!ok) return;
+
+            for (const inv of readyList) {
+                await submitSingleInvoiceToEta(inv.id);
+            }
+        }
+
         function saveEgyptianTaxPayment() {
-            const type = document.getElementById('taxPaymentTypeSelect')?.value || 'القيمة المضافة (VAT)';
+            const type = document.getElementById('taxPaymentTypeSelect')?.value || 'ضريبة الدخل السنوية';
             const date = document.getElementById('taxPaymentDateInput')?.value || new Date().toISOString().slice(0, 10);
             const amount = parseFloat(document.getElementById('taxPaymentAmountInput')?.value) || 0;
             const refNo = (document.getElementById('taxPaymentRefInput')?.value || '').trim();
@@ -9948,7 +10851,7 @@ initSalesForm = function() {
                 <tr>
                     <td>${p.date || '-'}</td>
                     <td><b>${p.type || '-'}</b></td>
-                    <td><code>${p.refNo || '-'}</code></td>
+                    <td><code>${p.refNo || p.ref || '-'}</code></td>
                     <td style="color:#16a34a; font-weight:bold;">${(parseFloat(p.amount) || 0).toFixed(2)} ج.م</td>
                     <td>
                         <button type="button" class="btn btn-danger" style="padding:2px 7px; font-size:10px; width:auto; margin:0;" onclick="deleteEgyptianTaxPayment('${p.id}')">🗑️</button>
@@ -9960,7 +10863,6 @@ initSalesForm = function() {
         function exportEgyptianTaxesExcel() {
             const fromDate = document.getElementById('taxFromDate')?.value || '';
             const toDate = document.getElementById('taxToDate')?.value || '';
-            const vatRate = parseFloat(document.getElementById('taxVatRateInput')?.value) || 0;
             const whRate = parseFloat(document.getElementById('taxWithholdingRateInput')?.value) || 0;
 
             const periodSales = (cloudSales || []).filter(s => {
@@ -9976,16 +10878,21 @@ initSalesForm = function() {
             }
 
             const rows = periodSales.map((inv, idx) => {
-                const t = parseFloat(inv.total) || 0;
+                const b = computeCigaretteTaxBreakdown(inv.total, whRate);
+                const state = getInvoiceEtaStatus(inv);
                 return {
                     "م": idx + 1,
                     "رقم الفاتورة": "#" + (inv.invNo || ''),
                     "التاريخ": inv.date || '',
                     "العميل": inv.client || '',
+                    "المندوب": inv.delegateName || '',
                     "البطاقة الضريبية / بيانات الشركة": systemSettings.taxInfo || '',
-                    "إجمالي الفاتورة (ج.م)": t.toFixed(2),
-                    [`القيمة المضافة (${vatRate}%)`]: (t * (vatRate / 100)).toFixed(2),
-                    [`الخصم والتحصيل (${whRate}%)`]: (t * (whRate / 100)).toFixed(2)
+                    "قيمة الفاتورة (ج.م)": Number(b.invoiceTotal.toFixed(2)),
+                    "ضريبة القيمة المضافة VAT": "0.00 (غير خاضع - جدول من المنبع)",
+                    [`الخصم والتحصيل (${whRate}%)`]: Number(b.withholdingAmount.toFixed(2)),
+                    "صافي الفاتورة (ج.م)": Number(b.netAfterWithholding.toFixed(2)),
+                    "حالة الفاتورة الإلكترونية": state === 'SUBMITTED' ? 'مفوترة' : (state === 'READY' ? 'جاهزة للفوترة' : 'قبل الربط'),
+                    "UUID المنظومة": inv.etaUuid || '-'
                 };
             });
 
@@ -9995,6 +10902,391 @@ initSalesForm = function() {
             if (!ws['!views']) ws['!views'] = [];
             ws['!views'].push({ rightToLeft: true });
             XLSX.writeFile(wb, `تقرير_الضرائب_المصرية_${fromDate || 'all'}_الى_${toDate || 'all'}.xlsx`);
+        }
+
+        // ==================== التحديث المدمج: إعدادات الضرائب الديناميكية وفصل التبويبين ====================
+        let dynamicTaxSettings = {
+            vatRate: 14,
+            whtRate: 1,
+            b2cLimit: 25000,
+            adminPin: '1234',
+            rin: '474386335',
+            activityCode: '4630',
+            defaultItemCode: 'EG-474386335-1001'
+        };
+
+        db.ref('tax_settings').on('value', (snap) => {
+            if (snap.val()) {
+                dynamicTaxSettings = { ...dynamicTaxSettings, ...snap.val() };
+            }
+            if (document.getElementById('taxSetVatRate')) document.getElementById('taxSetVatRate').value = dynamicTaxSettings.vatRate;
+            if (document.getElementById('taxSetWhtRate')) document.getElementById('taxSetWhtRate').value = dynamicTaxSettings.whtRate;
+            if (document.getElementById('taxSetB2cLimit')) document.getElementById('taxSetB2cLimit').value = dynamicTaxSettings.b2cLimit;
+            if (document.getElementById('taxSetAdminPin')) document.getElementById('taxSetAdminPin').value = dynamicTaxSettings.adminPin;
+            if (document.getElementById('taxSetRin')) document.getElementById('taxSetRin').value = dynamicTaxSettings.rin;
+            if (document.getElementById('taxSetActivityCode')) document.getElementById('taxSetActivityCode').value = dynamicTaxSettings.activityCode;
+            if (document.getElementById('taxSetDefaultItemCode')) document.getElementById('taxSetDefaultItemCode').value = dynamicTaxSettings.defaultItemCode;
+            if (currentActiveTab === 'etaPrep') renderEtaPrepDashboard();
+            if (currentActiveTab === 'taxAudit') renderTaxAuditDashboard();
+        });
+
+        function saveDynamicTaxSettings() {
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+            if (!isAdm) {
+                showToast("❌ هذه الصلاحية متاحة للأدمن فقط.", "error");
+                return;
+            }
+            dynamicTaxSettings = {
+                vatRate: parseFloat(document.getElementById('taxSetVatRate')?.value) || 14,
+                whtRate: parseFloat(document.getElementById('taxSetWhtRate')?.value) || 1,
+                b2cLimit: parseFloat(document.getElementById('taxSetB2cLimit')?.value) || 25000,
+                adminPin: (document.getElementById('taxSetAdminPin')?.value || '1234').trim(),
+                rin: (document.getElementById('taxSetRin')?.value || '474386335').trim(),
+                activityCode: (document.getElementById('taxSetActivityCode')?.value || '4630').trim(),
+                defaultItemCode: (document.getElementById('taxSetDefaultItemCode')?.value || 'EG-474386335-1001').trim()
+            };
+            db.ref('tax_settings').set(dynamicTaxSettings).then(() => {
+                showToast("✅ تم حفظ إعدادات الضرائب والأكواد في قاعدة البيانات!", "success");
+                if (currentActiveTab === 'etaPrep') renderEtaPrepDashboard();
+                if (currentActiveTab === 'taxAudit') renderTaxAuditDashboard();
+            });
+        }
+
+        function validateEtaInvoiceReadiness(inv) {
+            const issues = [];
+            const total = parseFloat(inv.total) || 0;
+            const taxId = String(inv.receiverTaxId || inv.taxId || '').trim();
+            const isB2B = (inv.clientType === 'B2B' || taxId.length === 9);
+            if (isB2B && !/^\d{9}$/.test(taxId)) issues.push("رقم ضريبي 9 أرقام");
+            if (!isB2B && total >= Number(dynamicTaxSettings.b2cLimit || 25000) && !/^\d{14}$/.test(taxId)) {
+                issues.push(`رقم قومي 14 رقم (فوق ${dynamicTaxSettings.b2cLimit})`);
+            }
+            return { isValid: issues.length === 0, issues };
+        }
+
+        function renderEtaPrepDashboard() {
+            populateEtaLinksForm();
+            const today = new Date();
+            const mStr = today.toISOString().slice(0, 7);
+            const fromEl = document.getElementById('prepFromDate');
+            const toEl = document.getElementById('prepToDate');
+            if (fromEl && !fromEl.value) fromEl.value = `${mStr}-01`;
+            if (toEl && !toEl.value) toEl.value = today.toISOString().slice(0, 10);
+
+            const fromDate = fromEl?.value || '';
+            const toDate = toEl?.value || '';
+            const statusFilter = document.getElementById('prepStatusFilter')?.value || 'ALL';
+            const q = (document.getElementById('prepSearchInput')?.value || '').trim().toLowerCase();
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+
+            const list = (cloudSales || []).filter(s => {
+                if (!s || s.status === 'cancelled' || !s.date) return false;
+                if (fromDate && s.date < fromDate) return false;
+                if (toDate && s.date > toDate) return false;
+                if (q && !(String(s.invNo || '').toLowerCase().includes(q) || String(s.client || '').toLowerCase().includes(q) || String(s.delegateName || '').toLowerCase().includes(q))) return false;
+                return true;
+            });
+
+            let totalAmount = 0, readyCount = 0, uploadedCount = 0, issueCount = 0, apiReadyCount = 0;
+            let html = '';
+
+            list.slice().reverse().forEach(inv => {
+                const amt = parseFloat(inv.total) || 0;
+                totalAmount += amt;
+                const val = validateEtaInvoiceReadiness(inv);
+                const isUploaded = (inv.etaStatus === 'submitted' && inv.etaUuid);
+                const isRejected = (inv.etaStatus === 'failed' || inv.etaStatus === 'rejected');
+
+                if (getInvoiceEtaStatus(inv) === 'READY') apiReadyCount++;
+                if (isUploaded) uploadedCount++;
+                else if (isRejected || !val.isValid) issueCount++;
+                else readyCount++;
+
+                if (statusFilter === 'SUBMITTED' && !isUploaded) return;
+                if (statusFilter === 'READY' && (isUploaded || isRejected || !val.isValid)) return;
+                if (statusFilter === 'INCOMPLETE' && val.isValid) return;
+                if (statusFilter === 'REJECTED' && !isRejected) return;
+
+                const readyBadge = val.isValid
+                    ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-size:10.5px; font-weight:bold;">✓ مستوفاة</span>`
+                    : `<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-size:10.5px; font-weight:bold;">⚠️ ${val.issues.join(' | ')}</span>`;
+
+                const portalBadge = isUploaded
+                    ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-size:10.5px; font-weight:bold;">✅ مرفوعة</span><br><small style="color:#475569;">${inv.etaUuid}</small>`
+                    : (isRejected
+                        ? `<span style="background:#fee2e2; color:#dc2626; padding:2px 6px; border-radius:4px; font-size:10.5px; font-weight:bold;">❌ مرفوضة</span>`
+                        : `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:10.5px; font-weight:bold;">⏳ جاهزة للرفع</span>`);
+
+                const actionBtns = `
+                    <button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:10.5px; width:auto; margin:2px;" onclick="promptManualEtaUpdate('${inv.id}')">✏️ حالة / UUID</button>
+                    ${(isAdm && etaIntegrationConfig.enabled && !isUploaded) ? `<button type="button" class="btn btn-primary" style="padding:3px 8px; font-size:10.5px; width:auto; margin:2px;" onclick="submitSingleInvoiceToEta('${inv.id}', true)">🧾 فوترة</button>` : ''}
+                `;
+
+                html += `
+                    <tr>
+                        <td><b>#${inv.invNo || ''}</b></td>
+                        <td>${inv.date}</td>
+                        <td>${inv.client || '-'}<br><small style="color:#64748b;">${inv.delegateName || ''}</small></td>
+                        <td>${inv.receiverTaxId || inv.taxId || '<span style="color:#94a3b8;">نقدي B2C</span>'}</td>
+                        <td><b>${amt.toFixed(2)}</b> ج.م</td>
+                        <td>${readyBadge}</td>
+                        <td>${portalBadge}</td>
+                        <td>${actionBtns}</td>
+                    </tr>
+                `;
+            });
+
+            if (document.getElementById('prepKpiTotalCount')) document.getElementById('prepKpiTotalCount').innerText = list.length;
+            if (document.getElementById('prepKpiTotalAmount')) document.getElementById('prepKpiTotalAmount').innerText = totalAmount.toFixed(2) + " ج.م";
+            if (document.getElementById('prepKpiReadyCount')) document.getElementById('prepKpiReadyCount').innerText = readyCount;
+            if (document.getElementById('prepKpiUploadedCount')) document.getElementById('prepKpiUploadedCount').innerText = uploadedCount;
+            if (document.getElementById('prepKpiIssueCount')) document.getElementById('prepKpiIssueCount').innerText = issueCount;
+
+            const bulkBtn = document.getElementById('btnBulkEtaInvoiceAll');
+            if (bulkBtn) {
+                if (isAdm && etaIntegrationConfig.enabled && apiReadyCount > 0) {
+                    bulkBtn.style.display = 'inline-block';
+                    bulkBtn.innerText = `🧾 فوترة الكل (${apiReadyCount})`;
+                } else {
+                    bulkBtn.style.display = 'none';
+                }
+            }
+
+            const tbody = document.getElementById('etaPrepInvoicesBody');
+            if (tbody) tbody.innerHTML = html || '<tr><td colspan="8" style="color:#64748b;">لا توجد فواتير مطابقة في الفترة المحددة.</td></tr>';
+        }
+
+        function promptManualEtaUpdate(invId) {
+            const inv = (cloudSales || []).find(s => String(s.id) === String(invId));
+            if (!inv) return;
+            const taxId = prompt("أدخل الرقم الضريبي (9 أرقام) أو القومي (14 رقم) للعميل (اتركه فارغاً للنقدي):", inv.receiverTaxId || inv.taxId || "");
+            if (taxId === null) return;
+            const uuid = prompt("أدخل الرقم الإلكتروني UUID من بوابة الضرائب (اتركه فارغاً إذا لم يُرفع بعد):", inv.etaUuid || "");
+            if (uuid === null) return;
+
+            const updates = {
+                receiverTaxId: taxId.trim(),
+                etaUuid: uuid.trim(),
+                etaStatus: uuid.trim() ? 'submitted' : 'ready'
+            };
+            Object.assign(inv, updates);
+            db.ref('sales/' + inv.id).update(updates).then(() => {
+                showToast("✅ تم تحديث بيانات الفاتورة الإلكترونية.", "success");
+                renderEtaPrepDashboard();
+            });
+        }
+
+        function exportEtaAccountantExcel() {
+            const fromDate = document.getElementById('prepFromDate')?.value || '';
+            const toDate = document.getElementById('prepToDate')?.value || '';
+            const rows = (cloudSales || []).filter(s => s && s.status !== 'cancelled' && (!fromDate || s.date >= fromDate) && (!toDate || s.date <= toDate)).map((inv, i) => ({
+                "م": i + 1,
+                "رقم الفاتورة": "#" + (inv.invNo || ''),
+                "التاريخ": inv.date || '',
+                "العميل": inv.client || '',
+                "الرقم الضريبي / القومي": inv.receiverTaxId || inv.taxId || '',
+                "كود الصنف": dynamicTaxSettings.defaultItemCode || 'EG-474386335-1001',
+                "الإجمالي (ج.م)": Number((parseFloat(inv.total) || 0).toFixed(2)),
+                "حالة المنظومة": inv.etaStatus === 'submitted' ? 'تم الرفع' : 'جاهزة للرفع',
+                "UUID": inv.etaUuid || ''
+            }));
+            if (rows.length === 0) {
+                showToast("⚠️ لا توجد فواتير في الفترة المحددة.", "warning");
+                return;
+            }
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "تجهيز_المنظومة");
+            if (!ws['!views']) ws['!views'] = [];
+            ws['!views'].push({ rightToLeft: true });
+            XLSX.writeFile(wb, `BlackHorse_ETA_Accountant_${fromDate || 'all'}.xlsx`);
+        }
+
+        function exportEtaJsonFile() {
+            const fromDate = document.getElementById('prepFromDate')?.value || '';
+            const toDate = document.getElementById('prepToDate')?.value || '';
+            const docs = (cloudSales || []).filter(s => s && s.status !== 'cancelled' && (!fromDate || s.date >= fromDate) && (!toDate || s.date <= toDate)).map(inv => buildEtaElectronicDocumentPayload(inv));
+            const blob = new Blob([JSON.stringify({ documents: docs }, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `BlackHorse_ETA_${fromDate || 'all'}.json`;
+            a.click();
+        }
+
+        function unlockTaxAuditPage() {
+            const entered = (document.getElementById('taxAuditPinInput')?.value || '').trim();
+            if (entered === String(dynamicTaxSettings.adminPin || '1234')) {
+                document.getElementById('taxAuditPinGate').style.display = 'none';
+                document.getElementById('taxAuditUnlockedContent').style.display = 'block';
+                document.getElementById('taxAuditPinInput').value = '';
+                renderTaxAuditDashboard();
+            } else {
+                showToast("❌ رمز المرور غير صحيح.", "error");
+            }
+        }
+
+        function lockTaxAuditPage() {
+            document.getElementById('taxAuditPinGate').style.display = 'block';
+            document.getElementById('taxAuditUnlockedContent').style.display = 'none';
+        }
+
+        function renderTaxAuditDashboard() {
+            initEgyptianTaxesDefaults();
+            const fromDate = document.getElementById('taxFromDate')?.value || '';
+            const toDate = document.getElementById('taxToDate')?.value || '';
+            const whtMode = document.getElementById('taxWithholdingModeSelect')?.value || 'B2B_ONLY';
+            const vatRate = Number(dynamicTaxSettings.vatRate) || 14;
+            const whtRate = Number(dynamicTaxSettings.whtRate) || 1;
+
+            if (document.getElementById('auditVatRateLbl')) document.getElementById('auditVatRateLbl').innerText = vatRate;
+            if (document.getElementById('auditWhtRateLbl')) document.getElementById('auditWhtRateLbl').innerText = whtRate;
+
+            const periodSales = (cloudSales || []).filter(s => s && s.status !== 'cancelled' && s.date && (!fromDate || s.date >= fromDate) && (!toDate || s.date <= toDate));
+            let tableSales = 0, vatSales = 0, whtTotal = 0;
+
+            periodSales.forEach(inv => {
+                const amt = parseFloat(inv.total) || 0;
+                const isVatItem = (inv.taxCategory === 'vat');
+                if (isVatItem) vatSales += amt;
+                else tableSales += amt;
+
+                const hasTaxId = /^\d{9}$/.test(String(inv.receiverTaxId || inv.taxId || '').trim());
+                if (amt > 300 && (whtMode === 'ALL' || (whtMode === 'B2B_ONLY' && hasTaxId))) {
+                    whtTotal += amt * (whtRate / 100);
+                }
+            });
+
+            const outputVat = vatSales * (vatRate / 100);
+            const periodPurchases = (cloudMenofLoads || []).reduce((sum, m) => (!m || !m.date || (fromDate && m.date < fromDate) || (toDate && m.date > toDate)) ? sum : sum + (parseFloat(m.totalGoods) || 0), 0);
+            const netVatDue = outputVat;
+            window._computedNetTaxDue = netVatDue + whtTotal;
+
+            if (document.getElementById('auditTableSalesVal')) document.getElementById('auditTableSalesVal').innerText = tableSales.toFixed(2) + " ج.م";
+            if (document.getElementById('auditVatSalesVal')) document.getElementById('auditVatSalesVal').innerText = vatSales.toFixed(2) + " ج.م";
+            if (document.getElementById('auditOutputVatVal')) document.getElementById('auditOutputVatVal').innerText = outputVat.toFixed(2);
+            if (document.getElementById('auditWhtVal')) document.getElementById('auditWhtVal').innerText = whtTotal.toFixed(2) + " ج.م";
+            if (document.getElementById('auditPeriodPurchasesVal')) document.getElementById('auditPeriodPurchasesVal').innerText = periodPurchases.toFixed(2);
+            if (document.getElementById('auditNetVatDueVal')) document.getElementById('auditNetVatDueVal').innerText = netVatDue.toFixed(2) + " ج.م";
+
+            if (document.getElementById('taxEntityInfoText')) {
+                document.getElementById('taxEntityInfoText').innerHTML = `${systemSettings.companyName || 'BLACK HORSE'}<br><span style="font-weight:normal; color:#475569;">${systemSettings.companySubtitle || ''}</span>`;
+            }
+            if (document.getElementById('taxRegistrationDetailsText')) {
+                document.getElementById('taxRegistrationDetailsText').innerText = systemSettings.taxInfo || `كود النشاط: ${dynamicTaxSettings.activityCode} | ت.ض: ${dynamicTaxSettings.rin} | س.ت: 76027`;
+            }
+            if (document.getElementById('taxEmailsInfoText')) {
+                document.getElementById('taxEmailsInfoText').innerHTML = `رسمي: ${systemSettings.officialEmail || FIXED_CORRESPONDENCE_EMAIL}<br>فواتير: ${systemSettings.invoiceEmail || 'hosamrezoo@gmail.com'}`;
+            }
+
+            window._lastAuditTotalSales = tableSales + vatSales;
+            window._lastAuditPeriodPurchases = periodPurchases;
+            syncTobaccoTaxInputsFromSystem(false);
+            compareAccountantClaim();
+            renderEgyptianTaxesPaymentsTable();
+        }
+
+        function syncTobaccoTaxInputsFromSystem(forceOverwrite) {
+            const salesEl = document.getElementById('tobaccoTotalSales');
+            const costEl = document.getElementById('tobaccoTotalCost');
+            if (!salesEl || !costEl) return;
+            if (forceOverwrite || !salesEl.dataset.userEdited) {
+                salesEl.value = Number(window._lastAuditTotalSales || 0).toFixed(2);
+            }
+            if (forceOverwrite || !costEl.dataset.userEdited) {
+                costEl.value = Number(window._lastAuditPeriodPurchases || 0).toFixed(2);
+            }
+            if (forceOverwrite) {
+                delete salesEl.dataset.userEdited;
+                delete costEl.dataset.userEdited;
+                if (typeof showToast === 'function') showToast('✅ تم تحديث أرقام الحاسبة من فواتير ومشتريات الفترة.', 'success');
+            }
+            calculateTobaccoTaxes();
+        }
+
+        function calculateTobaccoTaxes() {
+            const regimeEl = document.getElementById('tobaccoTaxRegime');
+            const salesEl = document.getElementById('tobaccoTotalSales');
+            const costEl = document.getElementById('tobaccoTotalCost');
+            const resultBox = document.getElementById('tobaccoTaxResult');
+            if (!regimeEl || !salesEl || !costEl || !resultBox) return;
+
+            if (document.activeElement === salesEl) salesEl.dataset.userEdited = '1';
+            if (document.activeElement === costEl) costEl.dataset.userEdited = '1';
+
+            const regime = regimeEl.value;
+            const sales = parseFloat(salesEl.value) || 0;
+            const cost = parseFloat(costEl.value) || 0;
+            const vatDue = 0; // ضريبة الجدول محصلة من المنبع لتجار السجائر والمعسل
+            let incomeTax = 0;
+            let details = '';
+
+            if (regime === 'simplified') {
+                if (sales > 20000000) {
+                    details = '<span style="color:#dc2626; font-weight:bold;">⚠️ حجم الأعمال يتجاوز 20 مليون جنيه سنوياً؛ يُلزم بالتحول إلى النظام العام (صافي الربح الفعلي).</span>';
+                } else {
+                    let rate = 0.004;
+                    if (sales >= 10000000) rate = 0.015;
+                    else if (sales >= 3000000) rate = 0.01;
+                    else if (sales >= 2000000) rate = 0.0075;
+                    else if (sales >= 500000) rate = 0.005;
+
+                    incomeTax = sales * rate;
+                    details = `نسبة الضريبة القطعية المطبقة (قانون 6 لسنة 2025): <strong style="color:#15803d;">${(rate * 100).toFixed(2)}%</strong> من إجمالي المبيعات (بدون النظر للمصروفات)`;
+                }
+            } else {
+                const netProfit = Math.max(0, sales - cost);
+                // شرائح المنشأة الفردية بعد حد الإعفاء 40,000 جنيه (قانون 7 لسنة 2024)
+                if (netProfit > 40000) {
+                    const brackets = [
+                        { limit: 55000, rate: 0.10 },
+                        { limit: 70000, rate: 0.15 },
+                        { limit: 200000, rate: 0.20 },
+                        { limit: 400000, rate: 0.225 },
+                        { limit: 1200000, rate: 0.25 },
+                        { limit: Infinity, rate: 0.275 }
+                    ];
+                    let prev = 40000;
+                    for (const b of brackets) {
+                        if (netProfit > prev) {
+                            const taxable = Math.min(netProfit, b.limit) - prev;
+                            incomeTax += taxable * b.rate;
+                            prev = b.limit;
+                        }
+                    }
+                }
+                details = `صافي الربح الفعلي: <strong>${netProfit.toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م</strong> (بعد خصم التكلفة والمصروفات وحد الإعفاء الشخصي 40,000 ج.م)`;
+            }
+
+            resultBox.innerHTML = `
+                <div>• <strong>ضريبة القيمة المضافة والجدول (سلع جدول من المنبع):</strong> <span style="color:#1d4ed8; font-weight:bold;">${vatDue.toFixed(2)} ج.م (0%)</span></div>
+                <div>• <strong>ضريبة الدخل السنوية المقدرة:</strong> <span style="color:#15803d; font-weight:bold; font-size:14px;">${incomeTax.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م</span></div>
+                <div style="font-size:11.5px; color:#475569; margin-top:4px;">${details}</div>
+            `;
+        }
+
+        function compareAccountantClaim() {
+            const raw = document.getElementById('accountantClaimInput')?.value;
+            const box = document.getElementById('accountantCompareResultBox');
+            if (!box) return;
+            if (raw === '' || raw === undefined) {
+                box.innerHTML = 'اكتب رقم المحاسب للمقارنة الفورية مع حسبة السيستم...';
+                return;
+            }
+            const accVal = parseFloat(raw) || 0;
+            const sysVal = Number(window._computedNetTaxDue || 0);
+            const diff = accVal - sysVal;
+            if (Math.abs(diff) < 1) {
+                box.innerHTML = `<span style="color:#15803d;">✅ مطابق تماماً لحسبة السيستم (${sysVal.toFixed(2)} ج.م)</span>`;
+            } else {
+                box.innerHTML = `<span style="color:#dc2626;">⚠️ يوجد فرق قدره ${diff.toFixed(2)} ج.م</span><br><small style="color:#475569;">حسبة السيستم: ${sysVal.toFixed(2)} ج.م | رقم المحاسب: ${accVal.toFixed(2)} ج.م</small>`;
+            }
+        }
+
+        function renderEgyptianTaxesDashboard() {
+            renderEtaPrepDashboard();
+            if (document.getElementById('taxAuditUnlockedContent')?.style.display === 'block') {
+                renderTaxAuditDashboard();
+            }
         }
 
 
@@ -10066,7 +11358,15 @@ initSalesForm = function() {
     let portalSiteTextsCache = JSON.parse(localStorage.getItem(STORAGE_TEXTS) || "{}");
     let managementList = JSON.parse(localStorage.getItem(STORAGE_MGMT) || "[]");
     let contactItems = JSON.parse(localStorage.getItem(STORAGE_CONTACTS) || "[]");
-    let showPrices = false;
+    let showPrices = true;
+    let selectedPublicCompany = null;
+    const COMPANY_SUBTITLES = {
+      "الشركة الشرقية": "تشكيلة منتجات وأسعار الشركة الشرقية المتاحة لدى بلاك هورس",
+      "شركة منصور": "تارجت • كابتن بلاك • ديفيدوف إيفولف — الصور والأسعار المعتمدة",
+      "ترانس بيزنس": "منتجات وأسعار شركة ترانس بيزنس المتوفرة للتوزيع",
+      "جي تي آي": "منتجات وأسعار شركة جي تي آي (JTI) المعتمدة",
+      "ادخنه الورده": "منتجات وأسعار ادخنه الورده (قص البرج)"
+    };
     let productsList = JSON.parse(localStorage.getItem(STORAGE_PRODS) || "null") || [
       { id: 1, name: "كليوباترا كينج / بوكس", company: "الشركة الشرقية", desc: "منتجات الشركة الشرقية للتوزيع.", price: "متاح بالكميات المعتمدة", img: "" },
       { id: 2, name: "تارجت / كابتن بلاك / ديفيدوف إيفولف", company: "شركة منصور", desc: "منتجات شركة منصور للتوزيع.", price: "حسب قائمة الأسعار المعتمدة", img: "" },
@@ -10266,10 +11566,9 @@ initSalesForm = function() {
       renderAdminManagement();
     }
 
-    function renderPublicProducts() {
-      const grid = document.getElementById("publicProductsGrid");
-      if (!grid) return;
-      grid.innerHTML = productsList.map(p => `
+    function buildProductCardHtml(p, alwaysShowPrice) {
+      const priceVisible = alwaysShowPrice ? true : showPrices;
+      return `
         <div class="pack-card">
           <div class="pack-visual">
             <span class="pack-company-badge">${p.company}</span>
@@ -10285,27 +11584,151 @@ initSalesForm = function() {
           <div class="pack-details">
             <div>
               <h4>${p.name}</h4>
-              <p>${p.desc}</p>
+              <p>${p.desc || ''}</p>
             </div>
             <div>
-              <div class="price-tag ${showPrices ? '' : 'hidden'}">${p.price}</div>
+              <div class="price-tag ${priceVisible ? '' : 'hidden'}">${p.price || 'السعر حسب التوريد'}</div>
             </div>
           </div>
         </div>
-      `).join("");
+      `;
+    }
+
+    function openCompanyCatalog(companyName) {
+      selectedPublicCompany = companyName;
+      document.querySelectorAll("#publicCompaniesStrip .company-pill-card").forEach(card => {
+        card.classList.toggle("active-company", card.dataset.company === companyName);
+      });
+      renderSelectedCompanyPanel();
+      const panel = document.getElementById("companyShowcasePanel");
+      if (panel) {
+        panel.classList.remove("hidden");
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function closeCompanyCatalog() {
+      selectedPublicCompany = null;
+      document.querySelectorAll("#publicCompaniesStrip .company-pill-card").forEach(card => {
+        card.classList.remove("active-company");
+      });
+      const panel = document.getElementById("companyShowcasePanel");
+      if (panel) panel.classList.add("hidden");
+    }
+
+    function renderSelectedCompanyPanel() {
+      if (!selectedPublicCompany) return;
+      const titleEl = document.getElementById("selectedCompanyTitle");
+      const subEl = document.getElementById("selectedCompanySub");
+      const gridEl = document.getElementById("companyProductsGrid");
+      if (!gridEl) return;
+
+      if (titleEl) titleEl.textContent = "منتجات وأسعار: " + selectedPublicCompany;
+      if (subEl) subEl.textContent = COMPANY_SUBTITLES[selectedPublicCompany] || ("جميع الأصناف والأسعار الخاصة بـ " + selectedPublicCompany);
+
+      const items = productsList.filter(p => (p.company || "").trim() === selectedPublicCompany.trim());
+      if (!items.length) {
+        gridEl.innerHTML = `
+          <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 24px;">
+            <p style="margin:0; color: var(--text-secondary);">لا توجد أصناف مضافة حالياً تحت <strong>${selectedPublicCompany}</strong> — يمكنك إضافتها من لوحة الإدارة.</p>
+          </div>
+        `;
+        return;
+      }
+      gridEl.innerHTML = items.map(p => buildProductCardHtml(p, true)).join("");
+    }
+
+    function renderPublicProducts() {
+      const grid = document.getElementById("publicProductsGrid");
+      if (!grid) return;
+      grid.innerHTML = productsList.map(p => buildProductCardHtml(p, false)).join("");
+      if (selectedPublicCompany) {
+        renderSelectedCompanyPanel();
+      }
+    }
+
+    function addPublicProductItem() {
+      const company = document.getElementById("newPubProdCompany").value;
+      const name = document.getElementById("newPubProdName").value.trim();
+      const price = document.getElementById("newPubProdPrice").value.trim();
+      const desc = document.getElementById("newPubProdDesc").value.trim();
+      if (!name) {
+        if (typeof showToast === "function") showToast("⚠️ اكتب اسم الصنف أو العلبة أولاً.", "warning");
+        return;
+      }
+      productsList.push({
+        id: Date.now(),
+        name,
+        company,
+        desc: desc || ("منتجات " + company + " للتوزيع."),
+        price: price || "حسب قائمة الأسعار المعتمدة",
+        img: ""
+      });
+      localStorage.setItem(STORAGE_PRODS, JSON.stringify(productsList));
+      syncPortalPublicToCloud("products", productsList);
+      document.getElementById("newPubProdName").value = "";
+      document.getElementById("newPubProdPrice").value = "";
+      document.getElementById("newPubProdDesc").value = "";
+      renderPublicProducts();
+      renderAdminProducts();
+      if (typeof showToast === "function") showToast("✅ تم إضافة الصنف تحت " + company + " بنجاح!", "success");
+    }
+
+    function updatePublicProductField(prodId, field, value) {
+      const prod = productsList.find(x => x.id === prodId);
+      if (!prod) return;
+      prod[field] = value;
+      localStorage.setItem(STORAGE_PRODS, JSON.stringify(productsList));
+      syncPortalPublicToCloud("products", productsList);
+      renderPublicProducts();
+      if (typeof showToast === "function") showToast("💾 تم حفظ التعديل!", "success");
+    }
+
+    function deletePublicProductItem(prodId) {
+      productsList = productsList.filter(x => x.id !== prodId);
+      localStorage.setItem(STORAGE_PRODS, JSON.stringify(productsList));
+      syncPortalPublicToCloud("products", productsList);
+      renderPublicProducts();
+      renderAdminProducts();
+      if (typeof showToast === "function") showToast("🗑️ تم حذف الصنف.", "info");
     }
 
     function renderAdminProducts() {
       const grid = document.getElementById("adminProductsList");
       if (!grid) return;
-      grid.innerHTML = productsList.map(p => `
-        <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.1); padding:10px; border-radius:8px;">
-          <span style="font-size:11px; color:#f5d76e; font-weight:bold;">${p.company}</span>
-          <div style="font-weight:bold; font-size:13px; margin:2px 0;">${p.name}</div>
-          <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">${p.img ? "✅ تم رفع صورة للعلبة" : "لم تُرفع صورة بعد"}</div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      const filterEl = document.getElementById("adminProdCompanyFilter");
+      const filterVal = filterEl ? filterEl.value : "ALL";
+      const filtered = filterVal === "ALL"
+        ? productsList
+        : productsList.filter(p => (p.company || "").trim() === filterVal);
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="color:#94a3b8; font-size:12px;">لا توجد أصناف مضافة لهذه الشركة بعد.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
+        <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.12); padding:10px; border-radius:8px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+            <span style="font-size:11px; color:#f5d76e; font-weight:bold;">${p.company}</span>
+            <button type="button" class="btn btn-danger" style="padding:2px 7px; font-size:10.5px; width:auto; margin:0;" onclick="deletePublicProductItem(${p.id})">حذف الصنف</button>
+          </div>
+          <div>
+            <label style="font-size:10.5px; color:#94a3b8; display:block;">اسم الصنف:</label>
+            <input type="text" value="${String(p.name || '').replace(/"/g, '&quot;')}" onchange="updatePublicProductField(${p.id}, 'name', this.value)" style="padding:5px 7px; font-size:12px;" />
+          </div>
+          <div>
+            <label style="font-size:10.5px; color:#94a3b8; display:block;">السعر المعروض للعميل:</label>
+            <input type="text" value="${String(p.price || '').replace(/"/g, '&quot;')}" onchange="updatePublicProductField(${p.id}, 'price', this.value)" style="padding:5px 7px; font-size:12px;" />
+          </div>
+          <div>
+            <label style="font-size:10.5px; color:#94a3b8; display:block;">الوصف:</label>
+            <input type="text" value="${String(p.desc || '').replace(/"/g, '&quot;')}" onchange="updatePublicProductField(${p.id}, 'desc', this.value)" style="padding:5px 7px; font-size:12px;" />
+          </div>
+          ${p.img ? `<img src="${p.img}" style="max-height:70px; object-fit:contain; border-radius:6px; background:#162035; padding:4px;" />` : `<div style="font-size:11px; color:#94a3b8;">لم تُرفع صورة للعلبة بعد</div>`}
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
             <label class="btn btn-warning" style="padding:5px 8px; font-size:11px; color:#070b14; cursor:pointer; width:auto; margin:0;">
-              رفع / تغيير الصورة
+              ${p.img ? "تغيير الصورة" : "رفع صورة العلبة"}
               <input type="file" accept="image/*" style="display:none;" onchange="uploadPackImage(event, ${p.id})" />
             </label>
             ${p.img ? `<button type="button" class="btn btn-danger" style="padding:5px 8px; font-size:11px; width:auto; margin:0;" onclick="removePackImage(${p.id})">حذف الصورة</button>` : ""}
