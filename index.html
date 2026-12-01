@@ -1325,7 +1325,7 @@ html {
     <header class="site-header">
       <div class="container header-row">
         <div class="brand">
-          <div class="brand-emblem">BH</div>
+          <div class="brand-emblem" id="pub_brandLogoCode">BH</div>
           <div class="brand-text">
             <h1 id="pub_brandName">BLACK HORSE</h1>
             <span id="pub_brandSub">شركة بلاك هورس للتجارة والتوزيع</span>
@@ -1346,10 +1346,10 @@ html {
       <div>
         <div class="drawer-top">
           <div class="brand">
-            <div class="brand-emblem" style="width:38px; height:38px; font-size:15px;">BH</div>
+            <div class="brand-emblem" style="width:38px; height:38px; font-size:15px;" id="pub_drawerLogoCode">BH</div>
             <div class="brand-text">
-              <h1 style="font-size:16px;">BLACK HORSE</h1>
-              <span>القائمة الرئيسية</span>
+              <h1 style="font-size:16px;" id="pub_drawerBrandName">BLACK HORSE</h1>
+              <span id="pub_drawerSub">القائمة الرئيسية</span>
             </div>
           </div>
           <button class="drawer-close" onclick="closeDrawer()">✕</button>
@@ -1357,47 +1357,47 @@ html {
 
         <div class="drawer-links">
           <a href="#topHero" class="drawer-link" onclick="closeDrawer()">
-            <span>النبذة التعريفية</span>
+            <span id="pub_nav1">النبذة التعريفية</span>
             <span>←</span>
           </a>
           <a href="#about" class="drawer-link" onclick="closeDrawer()">
-            <span>نبذة عن الشركة</span>
+            <span id="pub_nav2">نبذة عن الشركة</span>
             <span>←</span>
           </a>
           <a href="#departments" class="drawer-link" onclick="closeDrawer()">
-            <span>أقسام الشركة</span>
+            <span id="pub_nav3">أقسام الشركة</span>
             <span>←</span>
           </a>
           <a href="#administration" class="drawer-link" onclick="closeDrawer()">
-            <span>الإدارة</span>
+            <span id="pub_nav4">الإدارة</span>
             <span>←</span>
           </a>
           <a href="#partners" class="drawer-link" onclick="closeDrawer()">
-            <span>الشركات والمنتجات</span>
+            <span id="pub_nav5">الشركات والمنتجات</span>
             <span>←</span>
           </a>
           <a href="#contact" class="drawer-link" onclick="closeDrawer()">
-            <span>للتواصل</span>
+            <span id="pub_nav6">للتواصل</span>
             <span>←</span>
           </a>
         </div>
 
         <button class="drawer-login-btn" style="width:100%;" onclick="closeDrawer(); openLoginPage();">
-          <span>تسجيل الدخول للنظام</span>
+          <span id="pub_loginBtnText">تسجيل الدخول للنظام</span>
         </button>
       </div>
 
-      <div style="font-size:12px; color:var(--text-secondary); border-top:1px solid var(--border-subtle); padding-top:14px;">
+      <div id="pub_drawerFooter" style="font-size:12px; color:var(--text-secondary); border-top:1px solid var(--border-subtle); padding-top:14px;">
         شركة بلاك هورس للتجارة والتوزيع — المنوفية
       </div>
     </aside>
 
-    <!-- Hero: شعار الشركة + النبذة التعريفية مباشرة (بدون زر دخول الموظفين في وش الصفحة) -->
+    <!-- Hero: شعار الشركة + النبذة التعريفية مباشرة -->
     <section id="topHero" class="hero">
       <div class="container hero-grid">
         <div>
           <div class="hero-logo-row">
-            <div class="brand-emblem" style="width:56px; height:56px; font-size:21px;">BH</div>
+            <div class="brand-emblem" style="width:56px; height:56px; font-size:21px;" id="pub_heroLogoCode">BH</div>
             <div class="hero-badge" id="pub_heroBadge">توزيع معتمد • المنوفية وخطوط السير</div>
           </div>
 
@@ -1409,37 +1409,37 @@ html {
 
           <p id="pub_heroDesc">
             نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية
-            (  وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية
+            (سدود، منوف، شبين الكوم، وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية
             والدقة وتوفير منتجات كبرى الشركات العاملة في السوق.
           </p>
 
           <div class="hero-cta">
-            <a href="#partners" class="btn btn-gold">استعراض الشركات والمنتجات</a>
-            <a href="#about" class="btn btn-outline">تفاصيل الشركة</a>
+            <a href="#partners" class="btn btn-gold" id="pub_heroBtn1">استعراض الشركات والمنتجات</a>
+            <a href="#about" class="btn btn-outline" id="pub_heroBtn2">تفاصيل الشركة</a>
           </div>
         </div>
 
         <div class="company-profile-card">
-          <h3>البيانات التعريفية للشركة</h3>
+          <h3 id="pub_infoCardTitle">البيانات التعريفية للشركة</h3>
           <div class="spec-item">
-            <span class="spec-label">الاسم التجاري</span>
+            <span class="spec-label" id="pub_infoLabel1">الاسم التجاري</span>
             <span class="spec-value" id="pub_infoName">شركة بلاك هورس (BLACK HORSE)</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">النشاط</span>
+            <span class="spec-label" id="pub_infoLabel2">النشاط</span>
             <span class="spec-value" id="pub_infoActivity">تجارة وتوزيع منتجات التبغ والسجائر</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">نطاق التغطية</span>
+            <span class="spec-label" id="pub_infoLabel3">نطاق التغطية</span>
             <span class="spec-value" id="pub_infoArea">منوف • سدود • شبين الكوم • المنوفية</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">كود النشاط</span>
+            <span class="spec-label" id="pub_infoLabel4">كود النشاط</span>
             <span class="spec-value" id="pub_infoCode">4630</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">الرقم الضريبي</span>
-            <span class="spec-value" id="pub_infoTax">يُدرج من لوحة الإدارة</span>
+            <span class="spec-label" id="pub_infoLabel5">الرقم الضريبي</span>
+            <span class="spec-value" id="pub_infoTax">474386335</span>
           </div>
         </div>
       </div>
@@ -1449,7 +1449,7 @@ html {
     <section id="about" class="page-section">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">من نحن</span>
+          <span class="section-tag" id="pub_aboutTag">من نحن</span>
           <h3 id="pub_aboutTitle">نبذة عن شركة بلاك هورس</h3>
           <p id="pub_aboutDesc">
             تعمل شركة بلاك هورس في تجارة وتوزيع منتجات التبغ والسجائر، وتخدم التجار والمحلات
@@ -1459,22 +1459,22 @@ html {
 
         <div class="grid-3">
           <div class="glass-card">
-            <div class="num-badge">01</div>
+            <div class="num-badge" id="pub_aboutCard1Num">01</div>
             <h4 id="pub_aboutCard1Title">تغطية خطوط السير</h4>
             <p id="pub_aboutCard1Desc">
-              توفير المنتجات للتجار والمحلات في qaqqq والمناطق التابعة
+              توفير المنتجات للتجار والمحلات في سدود، منوف، شبين الكوم والمناطق التابعة
               بصورة مستمرة ومنظمة.
             </p>
           </div>
           <div class="glass-card">
-            <div class="num-badge">02</div>
+            <div class="num-badge" id="pub_aboutCard2Num">02</div>
             <h4 id="pub_aboutCard2Title">تنوع الشركات والمنتجات</h4>
             <p id="pub_aboutCard2Desc">
               توفير أصناف متعددة من الشركات الموردة لتلبية احتياجات السوق بالجملة والتجزئة.
             </p>
           </div>
           <div class="glass-card">
-            <div class="num-badge">03</div>
+            <div class="num-badge" id="pub_aboutCard3Num">03</div>
             <h4 id="pub_aboutCard3Title">تنظيم الفواتير والحسابات</h4>
             <p id="pub_aboutCard3Desc">
               متابعة الفواتير والمدفوعات وحسابات العملاء بشكل منظم وواضح.
@@ -1488,28 +1488,28 @@ html {
     <section id="departments" class="page-section">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">الهيكل التشغيلي</span>
+          <span class="section-tag" id="pub_deptTag">الهيكل التشغيلي</span>
           <h3 id="pub_deptTitle">أقسام الشركة</h3>
           <p id="pub_deptDesc">تقسيم العمل داخل الشركة لتنظيم المبيعات والحسابات والمتابعة</p>
         </div>
 
         <div class="grid-3">
           <div class="glass-card">
-            <div class="num-badge">م</div>
+            <div class="num-badge" id="pub_dept1Badge">م</div>
             <h4 id="pub_dept1Title">قسم المبيعات والتوزيع</h4>
             <p id="pub_dept1Desc">
               متابعة العملاء، خطوط التوزيع، وتنفيذ الطلبات والفواتير اليومية.
             </p>
           </div>
           <div class="glass-card">
-            <div class="num-badge">مخ</div>
+            <div class="num-badge" id="pub_dept2Badge">مخ</div>
             <h4 id="pub_dept2Title">قسم المخازن</h4>
             <p id="pub_dept2Desc">
               تنظيم استلام وصرف الأصناف وتجهيز طلبيات التوزيع.
             </p>
           </div>
           <div class="glass-card">
-            <div class="num-badge">ح</div>
+            <div class="num-badge" id="pub_dept3Badge">ح</div>
             <h4 id="pub_dept3Title">قسم الحسابات</h4>
             <p id="pub_dept3Desc">
               متابعة الفواتير، التحصيلات، والبيانات المالية والضريبية للشركة.
@@ -1523,9 +1523,9 @@ html {
     <section id="administration" class="page-section">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">القيادة والإشراف</span>
-          <h3>إدارة الشركة</h3>
-          <p>هيكل الإدارة والمسؤوليات التنفيذية لشركة بلاك هورس</p>
+          <span class="section-tag" id="pub_mgmtTag">القيادة والإشراف</span>
+          <h3 id="pub_mgmtTitle">إدارة الشركة</h3>
+          <p id="pub_mgmtDesc">هيكل الإدارة والمسؤوليات التنفيذية لشركة بلاك هورس</p>
         </div>
 
         <div class="grid-3" id="publicManagementGrid"></div>
@@ -1536,36 +1536,36 @@ html {
     <section id="partners" class="page-section">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">الشركاء والأصناف</span>
-          <h3>الشركات والمنتجات</h3>
-          <p>الشركات التي نتعامل معها ومنتجاتها مع عرض صور العلب</p>
+          <span class="section-tag" id="pub_partnersTag">الشركاء والأصناف</span>
+          <h3 id="pub_partnersTitle">الشركات والمنتجات</h3>
+          <p id="pub_partnersDesc">الشركات التي نتعامل معها ومنتجاتها مع عرض صور العلب</p>
         </div>
 
         <div class="companies-strip" id="publicCompaniesStrip">
           <div class="company-pill-card" data-company="الشركة الشرقية" onclick="openCompanyCatalog('الشركة الشرقية')">
-            <h4>الشركة الشرقية</h4>
-            <span>منتجات التبغ والسجائر</span>
-            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
+            <h4 id="pub_comp1Name">الشركة الشرقية</h4>
+            <span id="pub_comp1Desc">منتجات التبغ والسجائر</span>
+            <span class="company-click-hint" id="pub_comp1Hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
           <div class="company-pill-card" data-company="شركة منصور" onclick="openCompanyCatalog('شركة منصور')">
-            <h4>شركة منصور</h4>
-            <span>تارجت • كابتن بلاك • ديفيدوف إيفولف</span>
-            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
+            <h4 id="pub_comp2Name">شركة منصور</h4>
+            <span id="pub_comp2Desc">تارجت • كابتن بلاك • ديفيدوف إيفولف</span>
+            <span class="company-click-hint" id="pub_comp2Hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
           <div class="company-pill-card" data-company="ترانس بيزنس" onclick="openCompanyCatalog('ترانس بيزنس')">
-            <h4>ترانس بيزنس</h4>
-            <span>منتجات التبغ والتوزيع</span>
-            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
+            <h4 id="pub_comp3Name">ترانس بيزنس</h4>
+            <span id="pub_comp3Desc">منتجات التبغ والتوزيع</span>
+            <span class="company-click-hint" id="pub_comp3Hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
           <div class="company-pill-card" data-company="جي تي آي" onclick="openCompanyCatalog('جي تي آي')">
-            <h4>جي تي آي</h4>
-            <span>منتجات التبغ المعتمدة</span>
-            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
+            <h4 id="pub_comp4Name">جي تي آي</h4>
+            <span id="pub_comp4Desc">منتجات التبغ المعتمدة</span>
+            <span class="company-click-hint" id="pub_comp4Hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
           <div class="company-pill-card" data-company="ادخنه الورده" onclick="openCompanyCatalog('ادخنه الورده')">
-            <h4>ادخنه الورده</h4>
-            <span>التابعة لها: <strong>قص البرج </strong></span>
-            <span class="company-click-hint">اضغط لعرض الأصناف والأسعار ➔</span>
+            <h4 id="pub_comp5Name">ادخنه الورده</h4>
+            <span id="pub_comp5Desc">التابعة لها: قص البرج</span>
+            <span class="company-click-hint" id="pub_comp5Hint">اضغط لعرض الأصناف والأسعار ➔</span>
           </div>
         </div>
 
@@ -1588,8 +1588,8 @@ html {
 
         <div class="gallery-bar" id="allProductsGalleryBar">
           <div>
-            <strong>معرض صور العلب والمنتجات</strong>
-            <span style="color: var(--text-secondary); font-size: 13px; margin-right: 8px;">
+            <strong id="pub_galleryTitle">معرض صور العلب والمنتجات</strong>
+            <span id="pub_galleryHint" style="color: var(--text-secondary); font-size: 13px; margin-right: 8px;">
               اضغط على أي شركة بالأعلى للدخول لصفحة منتجاتها وأسعارها، أو تصفح التشكيلة الكاملة هنا
             </span>
           </div>
@@ -1607,7 +1607,7 @@ html {
     <section id="contact" class="page-section">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">تواصل معنا</span>
+          <span class="section-tag" id="pub_contactTag">تواصل معنا</span>
           <h3 id="pub_contactTitle">للتواصل</h3>
           <p id="pub_contactDesc">بيانات التواصل الرسمية مع شركة بلاك هورس للتجارة والتوزيع</p>
         </div>
@@ -1624,7 +1624,6 @@ html {
   </div>
 
 
-  <!-- ===================================================================== -->
   <!-- 2. شاشة تسجيل الدخول الموحدة (بتصميم البورتابل ومربوطة بالنظام مباشرة) -->
   <!-- ===================================================================== -->
   <div id="loginPageView" class="hidden">
@@ -2241,6 +2240,8 @@ html {
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     <input type="text" id="adminReportSearchInput" placeholder="🔍 بحث المدير السريع (اسم العميل، رقم الفاتورة، المندوب، الخط)..." oninput="renderDailyReport()" style="flex:2; padding:8px; border:2px solid #d946ef; border-radius:6px; font-size:12px; background:#fff;">
                     <button class="btn btn-success" style="flex:1; margin-top:0; padding:8px; font-size:12px;" onclick="exportClientWithdrawalsExcel()">📥 تصدير كافة المسحوبات (Excel)</button>
+                    <button class="btn btn-thermal" style="flex:1; margin-top:0; padding:8px; font-size:12px;" onclick="printSingleClientWithdrawalsThermal('desktop')">🖨️ طباعة مسحوبات العميل (حراري)</button>
+                    <button class="btn btn-bluetooth" style="flex:1; margin-top:0; padding:8px; font-size:12px;" onclick="printSingleClientWithdrawalsThermal('rawbt')">📱 طباعة مسحوبات العميل (RawBT)</button>
                 </div>
             </div>
 
@@ -2794,8 +2795,34 @@ html {
             </div>
 
             <!-- لوحة تحكم المدير في محتوى وصور وتواصل البوابة التعريفية -->
-            <div id="portalSiteControlPanel" style="display:none; background:#0f172a; color:#f8fafc; border:1.5px solid #d4af37; padding:14px; border-radius:10px; margin-bottom:14px;">
-                <h4 style="margin-top:0; font-size:14px; color:#f5d76e;">🌐 إدارة البوابة التعريفية الخارجية (للإدارة فقط):</h4>
+            <div id="portalSiteControlPanel" style="display:none; background:#0f172a; color:#f8fafc; border:2px solid #d4af37; padding:16px; border-radius:12px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; border-bottom:1px solid rgba(212,175,55,0.3); padding-bottom:10px;">
+                    <div>
+                        <h4 style="margin:0; font-size:15px; color:#f5d76e;">🎛️ لوحة تحكم الأدمن الشاملة في كل كلمة بالملف والواجهة:</h4>
+                        <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">تحكم كامل في تعديل أي كلمة أو جملة أو عنوان وحفظها أو تحميل الملف معدلاً بالكامل</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" id="btnToggleLiveEditMode" class="btn btn-warning" style="width:auto; margin:0; padding:8px 12px; font-size:12px; color:#070b14; font-weight:bold;" onclick="toggleAdminLiveClickEdit()">✏️ تفعيل التعديل المباشر بالضغط على أي كلمة</button>
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 12px; font-size:12px; font-weight:bold;" onclick="downloadModifiedHtmlFile()">📥 تحميل الملف بعد التعديل (HTML)</button>
+                    </div>
+                </div>
+
+                <!-- أداة البحث والاستبدال الفوري لأي كلمة في الصفحة بالكامل -->
+                <div style="background:#162035; border:1px solid rgba(212,175,55,0.35); padding:12px; border-radius:8px; margin-bottom:12px;">
+                    <h5 style="margin:0 0 8px 0; color:#f5d76e; font-size:13px;">🔍 استبدال أي كلمة أو عبارة في الصفحة بالكامل دفعة واحدة:</h5>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; align-items:end;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label style="color:#cbd5e1; font-size:11.5px;">الكلمة أو الجملة الحالية:</label>
+                            <input type="text" id="adminFindWordInput" placeholder="اكتب الكلمة المراد تغييرها..." />
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label style="color:#cbd5e1; font-size:11.5px;">الكلمة أو الجملة البديلة:</label>
+                            <input type="text" id="adminReplaceWordInput" placeholder="اكتب الكلمة الجديدة..." />
+                        </div>
+                        <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:9px 14px; font-size:12px;" onclick="adminFindAndReplaceEverywhere()">🔄 استبدال وحفظ</button>
+                    </div>
+                    <div id="customDomOverridesBox" style="margin-top:10px;"></div>
+                </div>
 
                 <div style="background:#162035; border:1px solid rgba(212,175,55,0.25); padding:10px; border-radius:8px; margin-bottom:12px;">
                     <h5 style="margin:0 0 8px 0; color:#f5d76e; font-size:13px;">1. إدارة أسماء ومسميات الإدارة في الواجهة</h5>
@@ -2881,11 +2908,15 @@ html {
                 </div>
 
                 <div style="background:#162035; border:1px solid rgba(212,175,55,0.25); padding:10px; border-radius:8px;">
-                    <h5 style="margin:0 0 8px 0; color:#f5d76e; font-size:13px;">4. تعديل نصوص وبيانات الواجهة الخارجية</h5>
-                    <div id="siteTextsForm" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px;"></div>
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:10px;">
-                        <button type="button" class="btn btn-success" onclick="saveSiteTextsFromAdmin()">💾 حفظ تعديلات الواجهة</button>
-                        <button type="button" class="btn btn-danger" onclick="resetSiteTexts()">↺ استعادة النصوص الافتراضية</button>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <h5 style="margin:0; color:#f5d76e; font-size:13px;">4. تعديل جميع نصوص وعناوين وأزرار الواجهة الخارجية (كلمة بكلمة):</h5>
+                        <input type="text" id="adminFilterTextFieldsInput" placeholder="🔎 بحث سريع داخل الحقول..." oninput="renderAdminTextEditor()" style="width:auto; min-width:210px; padding:5px 10px; font-size:12px;">
+                    </div>
+                    <div id="siteTextsForm" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px; max-height:420px; overflow-y:auto; padding:4px;"></div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:10px;">
+                        <button type="button" class="btn btn-success" onclick="saveSiteTextsFromAdmin()">💾 حفظ جميع التعديلات</button>
+                        <button type="button" class="btn btn-primary" onclick="downloadModifiedHtmlFile()">📥 تحميل الملف معدل (HTML)</button>
+                        <button type="button" class="btn btn-danger" onclick="resetSiteTexts()">↺ استعادة الافتراضي</button>
                     </div>
                 </div>
             </div>
@@ -3917,7 +3948,7 @@ html {
             const prev = sel.value;
             let namesSet = new Set();
             for (let cName in cloudClients) if (cName.trim()) namesSet.add(cName.trim());
-            for (let uid in portalCustomersDB) if (portalCustomersDB[uid]?.name?.trim()) namesSet.add(portalCustomersDB[uid].name.trim());
+            for (let uid in portalCustomersDB) { const pName = String(portalCustomersDB[uid]?.name ?? '').trim(); if (pName) namesSet.add(pName); }
 
             let optsHtml = '<option value="">-- اختر العميل لتحديد حصته --</option>';
             Array.from(namesSet).sort().forEach(name => {
@@ -4657,6 +4688,194 @@ html {
             };
         }
 
+        // ==================== طباعة مسحوبات كل عميل منفرداً على الريسيت (للأدمن فقط) ====================
+        function printSingleClientWithdrawalsThermal(mode = 'desktop') {
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
+            if (!isAdm) {
+                showToast("❌ هذه الخاصية متاحة للمدير (الأدمن) فقط.", "error");
+                return;
+            }
+
+            const selectedClient = document.getElementById('reportClientSelect')?.value || 'ALL';
+            if (!selectedClient || selectedClient === 'ALL') {
+                showToast("⚠️ يرجى اختيار اسم العميل أولاً من قائمة (اختر العميل) بالأعلى!", "warning");
+                document.getElementById('reportClientSelect')?.focus();
+                return;
+            }
+
+            const fromDate = document.getElementById('filterFromDate')?.value || '';
+            const toDate = document.getElementById('filterToDate')?.value || '';
+            const selectedRoute = document.getElementById('reportRouteSelect')?.value || 'ALL';
+
+            // تجميع كافة الفواتير النشطة الخاصة بهذا العميل في الفترة المحددة
+            const clientInvoices = cloudSales.filter(s => {
+                if (s.status === 'cancelled') return false;
+                if (!s.client || s.client.trim() !== selectedClient.trim()) return false;
+                if (selectedRoute !== 'ALL') {
+                    const sRoute = String(s?.route || cloudClientsRoutes[s?.client] || '').trim();
+                    if (normalizeRouteName(sRoute) !== normalizeRouteName(selectedRoute)) return false;
+                }
+                if (fromDate && s.date < fromDate) return false;
+                if (toDate && s.date > toDate) return false;
+                return true;
+            });
+
+            if (clientInvoices.length === 0) {
+                showToast(`⚠️ لا توجد مسحوبات مسجلة للعميل (${selectedClient}) في الفترة المحددة.`, "warning");
+                return;
+            }
+
+            // تجميع الأصناف والكميات والإجماليات
+            const itemsSummaryMap = {};
+            let grandTotalAmount = 0;
+            let totalRibbonsAll = 0;
+
+            clientInvoices.forEach(inv => {
+                grandTotalAmount += (parseFloat(inv.total) || 0);
+                if (Array.isArray(inv.items)) {
+                    inv.items.forEach(it => {
+                        const key = it.name || it.code || 'صنف';
+                        const qtyRibbons = (it.unit === 'كرتونة') ? ((parseFloat(it.qty) || 0) * 50) : (parseFloat(it.qty) || 0);
+                        if (!itemsSummaryMap[key]) {
+                            itemsSummaryMap[key] = { name: key, ribbons: 0, total: 0 };
+                        }
+                        itemsSummaryMap[key].ribbons += qtyRibbons;
+                        itemsSummaryMap[key].total += (parseFloat(it.total) || 0);
+                        totalRibbonsAll += qtyRibbons;
+                    });
+                }
+            });
+
+            const cName = systemSettings.companyName || "BLACK HORSE";
+            const cTax = systemSettings.taxInfo || "ت.ض: 474386335 | س.ت: 76027";
+            const clientCode = cloudClients[selectedClient] || '';
+            const clientRoute = cloudClientsRoutes[selectedClient] || (clientInvoices[0]?.route || '');
+            const clientPhone = cloudClientsPhones[selectedClient] || (clientInvoices[0]?.phone || '');
+            const periodText = (fromDate || toDate) ? `${fromDate || 'البداية'} إلى ${toDate || 'اليوم'}` : 'كافة الفترات';
+            const totalCartons = Math.floor(totalRibbonsAll / 50);
+            const remRibbons = Math.round(totalRibbonsAll % 50);
+
+            // 1) الطباعة عبر RawBT (أندرويد بلوتوث)
+            if (mode === 'rawbt') {
+                let txt = `      ${cName}\n`;
+                txt += `   كشف مسحوبات عميل منفرد\n`;
+                txt += `${cTax}\n`;
+                txt += `--------------------------------\n`;
+                txt += `العميل: ${selectedClient} ${clientCode ? '(' + clientCode + ')' : ''}\n`;
+                if (clientRoute) txt += `الخط: ${clientRoute}\n`;
+                if (clientPhone) txt += `موبايل: ${clientPhone}\n`;
+                txt += `الفترة: ${periodText}\n`;
+                txt += `عدد الفواتير: ${clientInvoices.length}\n`;
+                txt += `--------------------------------\n`;
+                txt += `ملخص الأصناف المسحوبة:\n`;
+                Object.values(itemsSummaryMap).forEach(it => {
+                    const c = Math.floor(it.ribbons / 50);
+                    const r = Math.round(it.ribbons % 50);
+                    const qLabel = c > 0 ? `${c}ك${r > 0 ? '+' + r + 'ر' : ''}` : `${r}ر`;
+                    txt += `• ${it.name}: ${qLabel} = ${it.total.toFixed(2)}\n`;
+                });
+                txt += `--------------------------------\n`;
+                txt += `تفاصيل الفواتير:\n`;
+                clientInvoices.forEach(inv => {
+                    txt += `#${inv.invNo} | ${inv.date} | ${parseFloat(inv.total).toFixed(2)} ج.م\n`;
+                });
+                txt += `--------------------------------\n`;
+                txt += `إجمالي الكمية: ${totalCartons} كرتونة و ${remRibbons} رابطة\n`;
+                txt += `إجمالي المسحوبات: ${grandTotalAmount.toFixed(2)} ج.م\n`;
+                txt += `--------------------------------\n`;
+                txt += `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}\n\n\n\n`;
+
+                const encoded = encodeURIComponent(txt);
+                const intentUrl = `intent://rawbt/print?text=${encoded}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+                try { window.location.href = `rawbt:${encoded}`; } catch (e) { window.location.href = intentUrl; }
+                setTimeout(() => {
+                    if (document.visibilityState === 'visible') {
+                        try { window.location.href = intentUrl; } catch (err) {}
+                    }
+                }, 600);
+                return;
+            }
+
+            // 2) الطباعة الحرارية المباشرة (EXE / USB 72mm)
+            let itemsRowsHtml = '';
+            Object.values(itemsSummaryMap).forEach(it => {
+                const c = Math.floor(it.ribbons / 50);
+                const r = Math.round(it.ribbons % 50);
+                const qLabel = c > 0 ? `${c} ك${r > 0 ? ' + ' + r + ' ر' : ''}` : `${r} رابطة`;
+                itemsRowsHtml += `
+                    <tr>
+                        <td style="text-align:right; font-weight:bold; padding:2px 0;">${it.name}</td>
+                        <td style="text-align:center; padding:2px 0;">${qLabel}</td>
+                        <td style="text-align:left; padding:2px 0;">${it.total.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            let invRowsHtml = '';
+            clientInvoices.forEach(inv => {
+                invRowsHtml += `
+                    <tr>
+                        <td style="text-align:right; padding:2px 0;">#${inv.invNo}</td>
+                        <td style="text-align:center; padding:2px 0;">${inv.date}</td>
+                        <td style="text-align:left; font-weight:bold; padding:2px 0;">${parseFloat(inv.total).toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            const receiptHtml = `
+                <div class="receipt-page" style="text-align:center; width:100%; direction:rtl;">
+                    <h2 style="margin:0; font-size:16px; font-weight:900;">${cName}</h2>
+                    <p style="margin:2px 0; font-size:12px; font-weight:bold;">كشف مسحوبات عميل منفرد</p>
+                    <div style="font-size:9.5px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">${cTax}</div>
+
+                    <table style="width:100%; font-size:11px; margin:4px 0;">
+                        <tr><td style="text-align:right;">العميل: <b>${selectedClient}</b></td><td style="text-align:left;">${clientCode ? 'كود: ' + clientCode : ''}</td></tr>
+                        ${clientRoute ? `<tr><td colspan="2" style="text-align:right;">الخط: ${clientRoute}</td></tr>` : ''}
+                        ${clientPhone ? `<tr><td colspan="2" style="text-align:right;">موبايل: ${clientPhone}</td></tr>` : ''}
+                        <tr><td colspan="2" style="text-align:right;">الفترة: ${periodText}</td></tr>
+                        <tr><td colspan="2" style="text-align:right;">عدد الفواتير: <b>${clientInvoices.length} فاتورة</b></td></tr>
+                    </table>
+
+                    <div style="font-size:11px; font-weight:bold; text-align:right; margin-top:5px;">📦 ملخص الأصناف المسحوبة:</div>
+                    <table style="width:100%; font-size:10.5px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:3px 0; border-collapse:collapse;">
+                        <thead>
+                            <tr style="border-bottom:1px solid #000;">
+                                <th style="text-align:right; width:44%; padding:2px 0;">الصنف</th>
+                                <th style="text-align:center; width:30%; padding:2px 0;">الكمية</th>
+                                <th style="text-align:left; width:26%; padding:2px 0;">القيمة</th>
+                            </tr>
+                        </thead>
+                        <tbody>${itemsRowsHtml}</tbody>
+                    </table>
+
+                    <div style="font-size:11px; font-weight:bold; text-align:right; margin-top:5px;">🧾 سجل الفواتير:</div>
+                    <table style="width:100%; font-size:10.5px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:3px 0; border-collapse:collapse;">
+                        <thead>
+                            <tr style="border-bottom:1px solid #000;">
+                                <th style="text-align:right; width:28%; padding:2px 0;">الفاتورة</th>
+                                <th style="text-align:center; width:42%; padding:2px 0;">التاريخ</th>
+                                <th style="text-align:left; width:30%; padding:2px 0;">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody>${invRowsHtml}</tbody>
+                    </table>
+
+                    <div style="font-size:11.5px; font-weight:bold; margin-top:5px; text-align:right;">
+                        إجمالي الكمية: ${totalCartons} كرتونة و ${remRibbons} رابطة
+                    </div>
+                    <div style="font-size:14px; font-weight:900; margin:4px 0; text-align:left; border-top:1px solid #000; padding-top:4px;">
+                        إجمالي المسحوبات: ${grandTotalAmount.toFixed(2)} ج.م
+                    </div>
+
+                    <div style="font-size:9.5px; text-align:center; margin-top:6px; border-top:1px dashed #000; padding-top:4px;">
+                        طُبع بتاريخ: ${new Date().toLocaleDateString('ar-EG')}
+                    </div>
+                </div>
+            `;
+
+            executeThermalIframePrint(receiptHtml);
+        }
+
         // ==================== طباعة حرارية لسطح المكتب ====================
         function printDirectThermalDesktop(specificInv = null) {
             const rec = specificInv;
@@ -4988,7 +5207,14 @@ html {
     });
 
         db.ref('clientsRoutes').on('value', (s) => {
-            cloudClientsRoutes = s.val() || {};
+            const rawRoutes = s.val() || {};
+            const cleanRoutes = {};
+            for (let k in rawRoutes) {
+                if (rawRoutes[k] !== null && rawRoutes[k] !== undefined) {
+                    cleanRoutes[k] = String(rawRoutes[k]).trim();
+                }
+            }
+            cloudClientsRoutes = cleanRoutes;
             populateRoutesList();
             updateClientsDatalist();
         });
@@ -5050,25 +5276,28 @@ html {
             let routesSet = new Set();
 
             for(let name in cloudClientsRoutes) {
-                if(cloudClientsRoutes[name] && cloudClientsRoutes[name].trim()) {
-                    routesSet.add(cloudClientsRoutes[name].trim());
+                const rVal = String(cloudClientsRoutes[name] ?? '').trim();
+                if(rVal) {
+                    routesSet.add(rVal);
                 }
             }
 
             for(let uid in portalCustomersDB) {
-                let r = portalCustomersDB[uid].route;
-                if(r && r.trim()) routesSet.add(r.trim());
+                const r = String(portalCustomersDB[uid]?.route ?? '').trim();
+                if(r) routesSet.add(r);
             }
 
             cloudSales.forEach(s => {
-                if(s.route && s.route.trim() && s.route !== 'ALL') {
-                    routesSet.add(s.route.trim());
+                const sr = String(s?.route ?? '').trim();
+                if(sr && sr !== 'ALL') {
+                    routesSet.add(sr);
                 }
             });
 
             if(currentDelegate && currentDelegate.allowedRoutes && Array.isArray(currentDelegate.allowedRoutes)) {
                 currentDelegate.allowedRoutes.forEach(r => {
-                    if(r && r !== 'ALL' && r.trim()) routesSet.add(r.trim());
+                    const ar = String(r ?? '').trim();
+                    if(ar && ar !== 'ALL') routesSet.add(ar);
                 });
             }
 
@@ -6653,7 +6882,7 @@ async function handleLogin() {
                     if (canViewAll && selectedDel && selectedDel !== 'ALL' && s.delegateCode !== selectedDel) return false;
                 }
                 if (selectedRoute !== 'ALL') {
-                    let sRoute = (s.route || cloudClientsRoutes[s.client] || '').trim();
+                    let sRoute = String(s?.route || cloudClientsRoutes[s?.client] || '').trim();
                     if (normalizeRouteName(sRoute) !== normalizeRouteName(selectedRoute)) return false;
                 }
                 if (fromDate && s.date < fromDate) return false;
@@ -7030,7 +7259,7 @@ async function handleLogin() {
                 if(currentDelegate && !isAdm && s.delegateCode !== currentDelegate.code) return false;
                 if(isAdm && selDel !== 'ALL' && s.delegateCode !== selDel) return false;
                 if(selRoute !== 'ALL') {
-                    let sRoute = (s.route || cloudClientsRoutes[s.client] || '').trim();
+                    let sRoute = String(s?.route || cloudClientsRoutes[s?.client] || '').trim();
                     if(normalizeRouteName(sRoute) !== normalizeRouteName(selRoute)) return false;
                 }
                 if(selClient !== 'ALL' && (!s.client || s.client.toLowerCase() !== selClient.toLowerCase())) return false;
@@ -7125,8 +7354,8 @@ async function handleLogin() {
 
             let clientNames = new Set();
             for (let name in cloudClients) if (name.trim()) clientNames.add(name.trim());
-            for (let uid in portalCustomersDB) if (portalCustomersDB[uid]?.name?.trim()) clientNames.add(portalCustomersDB[uid].name.trim());
-            cloudSales.forEach(s => { if (s.status !== 'cancelled' && s.client?.trim()) clientNames.add(s.client.trim()); });
+            for (let uid in portalCustomersDB) { const pName = String(portalCustomersDB[uid]?.name ?? '').trim(); if (pName) clientNames.add(pName); }
+            cloudSales.forEach(s => { const sc = String(s?.client ?? '').trim(); if (s.status !== 'cancelled' && sc) clientNames.add(sc); });
 
             let list = Array.from(clientNames).filter(name => {
                 if (selClient && selClient !== 'ALL' && name.toLowerCase() !== selClient.toLowerCase()) return false;
@@ -7218,7 +7447,7 @@ function exportClientWithdrawalsExcel() {
         if (isAdm && selDel !== 'ALL' && s.delegateCode !== selDel) return false;
         
         if (selRoute !== 'ALL') {
-            const sRoute = (s.route || cloudClientsRoutes[s.client] || '').trim();
+            const sRoute = String(s?.route || cloudClientsRoutes[s?.client] || '').trim();
             if (normalizeRouteName(sRoute) !== normalizeRouteName(selRoute)) return false;
         }
         if (selClient !== 'ALL' && (!s.client || s.client.trim().toLowerCase() !== selClient.trim().toLowerCase())) return false;
@@ -7547,7 +7776,7 @@ function exportClientWithdrawalsExcel() {
                 let combinedClients = new Set();
                 for(let name in cloudClients) if(name.trim()) combinedClients.add(name.trim());
                 for(let uid in portalCustomersDB) {
-                    if(portalCustomersDB[uid]?.name?.trim()) combinedClients.add(portalCustomersDB[uid].name.trim());
+                    { const pName = String(portalCustomersDB[uid]?.name ?? '').trim(); if(pName) combinedClients.add(pName); }
                 }
 
                 Array.from(combinedClients).sort().forEach(name => {
@@ -7575,11 +7804,28 @@ function exportClientWithdrawalsExcel() {
         function updateReportClientsSelect() {
             const sel = document.getElementById('reportClientSelect');
             if(!sel) return;
-            let optsHtml = '<option value="ALL">🏪 كل العملاء</option>';
+            const prevVal = sel.value || 'ALL';
+            const namesSet = new Set();
             for(let name in cloudClients) {
-                if(name.trim()) optsHtml += `<option value="${name}">${name}</option>`;
+                const clean = String(name ?? '').trim();
+                if(clean) namesSet.add(clean);
             }
+            for(let uid in portalCustomersDB) {
+                const clean = String(portalCustomersDB[uid]?.name ?? '').trim();
+                if(clean) namesSet.add(clean);
+            }
+            cloudSales.forEach(s => {
+                if(s && s.status !== 'cancelled') {
+                    const clean = String(s.client ?? '').trim();
+                    if(clean) namesSet.add(clean);
+                }
+            });
+            let optsHtml = '<option value="ALL">🏪 كل العملاء</option>';
+            Array.from(namesSet).sort((a, b) => a.localeCompare(b, 'ar')).forEach(name => {
+                optsHtml += `<option value="${name}">${name}</option>`;
+            });
             sel.innerHTML = optsHtml;
+            if(prevVal !== 'ALL' && namesSet.has(prevVal)) sel.value = prevVal;
         }
 
         function pickExistingClient() {
@@ -7625,7 +7871,7 @@ function exportClientWithdrawalsExcel() {
 
             for (let uid in portalCustomersDB) {
                 const c = portalCustomersDB[uid];
-                const clean = c?.name?.trim();
+                const clean = String(c?.name ?? '').trim();
                 if (clean) {
                     const existing = map.get(clean) || { name: clean };
                     map.set(clean, {
@@ -11322,42 +11568,90 @@ initSalesForm = function() {
     }
 
     const TEXT_FIELDS = [
+      { key: "pageTitle", label: "عنوان الصفحة في المتصفح (Title)", el: "documentTitle", isTitle: true, defaultVal: "شركة بلاك هورس — BLACK HORSE | كيان مختلف نعمل علي راحتك" },
+      { key: "brandLogoCode", label: "حروف اللوجو (الهيدر)", el: "pub_brandLogoCode", defaultVal: "BH" },
       { key: "brandName", label: "اسم الشركة (إنجليزي)", el: "pub_brandName", defaultVal: "BLACK HORSE" },
-      { key: "brandSub", label: "وصف الشعار", el: "pub_brandSub", defaultVal: "شركة بلاك هورس للتجارة والتوزيع" },
+      { key: "brandSub", label: "وصف الشعار أسفل الاسم", el: "pub_brandSub", defaultVal: "شركة بلاك هورس للتجارة والتوزيع" },
+      { key: "drawerSub", label: "عنوان القائمة الجانبية", el: "pub_drawerSub", defaultVal: "القائمة الرئيسية" },
+      { key: "nav1", label: "رابط القائمة 1", el: "pub_nav1", defaultVal: "النبذة التعريفية" },
+      { key: "nav2", label: "رابط القائمة 2", el: "pub_nav2", defaultVal: "نبذة عن الشركة" },
+      { key: "nav3", label: "رابط القائمة 3", el: "pub_nav3", defaultVal: "أقسام الشركة" },
+      { key: "nav4", label: "رابط القائمة 4", el: "pub_nav4", defaultVal: "الإدارة" },
+      { key: "nav5", label: "رابط القائمة 5", el: "pub_nav5", defaultVal: "الشركات والمنتجات" },
+      { key: "nav6", label: "رابط القائمة 6", el: "pub_nav6", defaultVal: "للتواصل" },
+      { key: "loginBtnText", label: "نص زر تسجيل الدخول", el: "pub_loginBtnText", defaultVal: "تسجيل الدخول للنظام" },
+      { key: "drawerFooter", label: "تذييل القائمة الجانبية", el: "pub_drawerFooter", defaultVal: "شركة بلاك هورس للتجارة والتوزيع — المنوفية" },
       { key: "heroBadge", label: "شارة أعلى الصفحة", el: "pub_heroBadge", defaultVal: "توزيع معتمد • المنوفية وخطوط السير" },
+      { key: "heroTitlePrefix", label: "العنوان الرئيسي - البداية", el: "pub_heroTitlePrefix", defaultVal: "شركة" },
+      { key: "heroTitleHighlight", label: "العنوان الرئيسي - الكلمة الذهبية", el: "pub_heroTitleHighlight", defaultVal: "بلاك هورس" },
+      { key: "heroTitleSuffix", label: "العنوان الرئيسي - التكملة", el: "pub_heroTitleSuffix", defaultVal: "لتجارة وتوزيع منتجات التبغ والسجائر" },
       { key: "heroDesc", label: "النبذة التعريفية الرئيسية", el: "pub_heroDesc", defaultVal: "نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية (سدود، منوف، شبين الكوم، وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية والدقة وتوفير منتجات كبرى الشركات العاملة في السوق." },
-      { key: "infoName", label: "الاسم التجاري", el: "pub_infoName", defaultVal: "شركة بلاك هورس (BLACK HORSE)" },
-      { key: "infoActivity", label: "النشاط", el: "pub_infoActivity", defaultVal: "تجارة وتوزيع منتجات التبغ والسجائر" },
-      { key: "infoArea", label: "نطاق التغطية", el: "pub_infoArea", defaultVal: "منوف • سدود • شبين الكوم • المنوفية" },
-      { key: "infoCode", label: "كود النشاط", el: "pub_infoCode", defaultVal: "4630" },
-      { key: "infoTax", label: "الرقم الضريبي", el: "pub_infoTax", defaultVal: "474386335" },
+      { key: "heroBtn1", label: "نص الزر الأول بالواجهة", el: "pub_heroBtn1", defaultVal: "استعراض الشركات والمنتجات" },
+      { key: "heroBtn2", label: "نص الزر الثاني بالواجهة", el: "pub_heroBtn2", defaultVal: "تفاصيل الشركة" },
+      { key: "infoCardTitle", label: "عنوان بطاقة البيانات التعريفية", el: "pub_infoCardTitle", defaultVal: "البيانات التعريفية للشركة" },
+      { key: "infoLabel1", label: "تسمية بند 1", el: "pub_infoLabel1", defaultVal: "الاسم التجاري" },
+      { key: "infoName", label: "قيمة الاسم التجاري", el: "pub_infoName", defaultVal: "شركة بلاك هورس (BLACK HORSE)" },
+      { key: "infoLabel2", label: "تسمية بند 2", el: "pub_infoLabel2", defaultVal: "النشاط" },
+      { key: "infoActivity", label: "قيمة النشاط", el: "pub_infoActivity", defaultVal: "تجارة وتوزيع منتجات التبغ والسجائر" },
+      { key: "infoLabel3", label: "تسمية بند 3", el: "pub_infoLabel3", defaultVal: "نطاق التغطية" },
+      { key: "infoArea", label: "قيمة نطاق التغطية", el: "pub_infoArea", defaultVal: "منوف • سدود • شبين الكوم • المنوفية" },
+      { key: "infoLabel4", label: "تسمية بند 4", el: "pub_infoLabel4", defaultVal: "كود النشاط" },
+      { key: "infoCode", label: "قيمة كود النشاط", el: "pub_infoCode", defaultVal: "4630" },
+      { key: "infoLabel5", label: "تسمية بند 5", el: "pub_infoLabel5", defaultVal: "الرقم الضريبي" },
+      { key: "infoTax", label: "قيمة الرقم الضريبي", el: "pub_infoTax", defaultVal: "474386335" },
+      { key: "aboutTag", label: "شارة قسم النبذة", el: "pub_aboutTag", defaultVal: "من نحن" },
       { key: "aboutTitle", label: "عنوان قسم النبذة", el: "pub_aboutTitle", defaultVal: "نبذة عن شركة بلاك هورس" },
       { key: "aboutDesc", label: "وصف قسم النبذة", el: "pub_aboutDesc", defaultVal: "تعمل شركة بلاك هورس في تجارة وتوزيع منتجات التبغ والسجائر، وتخدم التجار والمحلات في محافظة المنوفية عبر خطوط توزيع منتظمة ونظام متابعة واضح." },
       { key: "aboutCard1Title", label: "بطاقة النبذة 1 - العنوان", el: "pub_aboutCard1Title", defaultVal: "تغطية خطوط السير" },
-      { key: "aboutCard1Desc", label: "بطاقة النبذة 1 - الوصف", el: "pub_aboutCard1Desc", defaultVal: "توفير المنتجات للتجار والمحلات في منوف، سدود، شبين الكوم، والمناطق التابعة بصورة مستمرة ومنظمة." },
+      { key: "aboutCard1Desc", label: "بطاقة النبذة 1 - الوصف", el: "pub_aboutCard1Desc", defaultVal: "توفير المنتجات للتجار والمحلات في سدود، منوف، شبين الكوم والمناطق التابعة بصورة مستمرة ومنظمة." },
       { key: "aboutCard2Title", label: "بطاقة النبذة 2 - العنوان", el: "pub_aboutCard2Title", defaultVal: "تنوع الشركات والمنتجات" },
       { key: "aboutCard2Desc", label: "بطاقة النبذة 2 - الوصف", el: "pub_aboutCard2Desc", defaultVal: "توفير أصناف متعددة من الشركات الموردة لتلبية احتياجات السوق بالجملة والتجزئة." },
       { key: "aboutCard3Title", label: "بطاقة النبذة 3 - العنوان", el: "pub_aboutCard3Title", defaultVal: "تنظيم الفواتير والحسابات" },
       { key: "aboutCard3Desc", label: "بطاقة النبذة 3 - الوصف", el: "pub_aboutCard3Desc", defaultVal: "متابعة الفواتير والمدفوعات وحسابات العملاء بشكل منظم وواضح." },
+      { key: "deptTag", label: "شارة قسم الأقسام", el: "pub_deptTag", defaultVal: "الهيكل التشغيلي" },
+      { key: "deptTitle", label: "عنوان قسم الأقسام", el: "pub_deptTitle", defaultVal: "أقسام الشركة" },
+      { key: "deptDesc", label: "وصف قسم الأقسام", el: "pub_deptDesc", defaultVal: "تقسيم العمل داخل الشركة لتنظيم المبيعات والحسابات والمتابعة" },
       { key: "dept1Title", label: "القسم 1 - العنوان", el: "pub_dept1Title", defaultVal: "قسم المبيعات والتوزيع" },
       { key: "dept1Desc", label: "القسم 1 - الوصف", el: "pub_dept1Desc", defaultVal: "متابعة العملاء، خطوط التوزيع، وتنفيذ الطلبات والفواتير اليومية." },
       { key: "dept2Title", label: "القسم 2 - العنوان", el: "pub_dept2Title", defaultVal: "قسم المخازن" },
       { key: "dept2Desc", label: "القسم 2 - الوصف", el: "pub_dept2Desc", defaultVal: "تنظيم استلام وصرف الأصناف وتجهيز طلبيات التوزيع." },
       { key: "dept3Title", label: "القسم 3 - العنوان", el: "pub_dept3Title", defaultVal: "قسم الحسابات" },
       { key: "dept3Desc", label: "القسم 3 - الوصف", el: "pub_dept3Desc", defaultVal: "متابعة الفواتير، التحصيلات، والبيانات المالية والضريبية للشركة." },
-      { key: "footerText", label: "نص التذييل أسفل الموقع", el: "pub_footerText", defaultVal: "جميع الحقوق محفوظة © 2026 شركة بلاك هورس (BLACK HORSE) للتجارة والتوزيع — المنوفية" },
+      { key: "mgmtTag", label: "شارة قسم الإدارة", el: "pub_mgmtTag", defaultVal: "القيادة والإشراف" },
+      { key: "mgmtTitle", label: "عنوان قسم الإدارة", el: "pub_mgmtTitle", defaultVal: "إدارة الشركة" },
+      { key: "mgmtDesc", label: "وصف قسم الإدارة", el: "pub_mgmtDesc", defaultVal: "هيكل الإدارة والمسؤوليات التنفيذية لشركة بلاك هورس" },
+      { key: "partnersTag", label: "شارة قسم الشركات", el: "pub_partnersTag", defaultVal: "الشركاء والأصناف" },
+      { key: "partnersTitle", label: "عنوان قسم الشركات", el: "pub_partnersTitle", defaultVal: "الشركات والمنتجات" },
+      { key: "partnersDesc", label: "وصف قسم الشركات", el: "pub_partnersDesc", defaultVal: "الشركات التي نتعامل معها ومنتجاتها مع عرض صور العلب" },
+      { key: "comp1Name", label: "اسم الشركة 1", el: "pub_comp1Name", defaultVal: "الشركة الشرقية" },
+      { key: "comp1Desc", label: "وصف الشركة 1", el: "pub_comp1Desc", defaultVal: "منتجات التبغ والسجائر" },
+      { key: "comp2Name", label: "اسم الشركة 2", el: "pub_comp2Name", defaultVal: "شركة منصور" },
+      { key: "comp2Desc", label: "وصف الشركة 2", el: "pub_comp2Desc", defaultVal: "تارجت • كابتن بلاك • ديفيدوف إيفولف" },
+      { key: "comp3Name", label: "اسم الشركة 3", el: "pub_comp3Name", defaultVal: "ترانس بيزنس" },
+      { key: "comp3Desc", label: "وصف الشركة 3", el: "pub_comp3Desc", defaultVal: "منتجات التبغ والتوزيع" },
+      { key: "comp4Name", label: "اسم الشركة 4", el: "pub_comp4Name", defaultVal: "جي تي آي" },
+      { key: "comp4Desc", label: "وصف الشركة 4", el: "pub_comp4Desc", defaultVal: "منتجات التبغ المعتمدة" },
+      { key: "comp5Name", label: "اسم الشركة 5", el: "pub_comp5Name", defaultVal: "ادخنه الورده" },
+      { key: "comp5Desc", label: "وصف الشركة 5", el: "pub_comp5Desc", defaultVal: "التابعة لها: قص البرج" },
+      { key: "galleryTitle", label: "عنوان معرض المنتجات", el: "pub_galleryTitle", defaultVal: "معرض صور العلب والمنتجات" },
+      { key: "galleryHint", label: "وصف معرض المنتجات", el: "pub_galleryHint", defaultVal: "اضغط على أي شركة بالأعلى للدخول لصفحة منتجاتها وأسعارها، أو تصفح التشكيلة الكاملة هنا" },
+      { key: "contactTag", label: "شارة قسم التواصل", el: "pub_contactTag", defaultVal: "تواصل معنا" },
       { key: "contactTitle", label: "عنوان قسم للتواصل", el: "pub_contactTitle", defaultVal: "للتواصل" },
-      { key: "contactDesc", label: "وصف قسم للتواصل", el: "pub_contactDesc", defaultVal: "بيانات التواصل الرسمية مع شركة بلاك هورس للتجارة والتوزيع" }
+      { key: "contactDesc", label: "وصف قسم للتواصل", el: "pub_contactDesc", defaultVal: "بيانات التواصل الرسمية مع شركة بلاك هورس للتجارة والتوزيع" },
+      { key: "footerText", label: "نص التذييل أسفل الموقع", el: "pub_footerText", defaultVal: "جميع الحقوق محفوظة © 2026 شركة بلاك هورس (BLACK HORSE) للتجارة والتوزيع — المنوفية" }
     ];
 
     const STORAGE_TEXTS = "bh_site_texts_v5";
     const STORAGE_MGMT = "bh_mgmt_list_v5";
     const STORAGE_PRODS = "bh_products_v5";
     const STORAGE_CONTACTS = "bh_contacts_v5";
+    const STORAGE_DOM_OVERRIDES = "bh_dom_text_overrides_v1";
 
     let portalSiteTextsCache = JSON.parse(localStorage.getItem(STORAGE_TEXTS) || "{}");
     let managementList = JSON.parse(localStorage.getItem(STORAGE_MGMT) || "[]");
     let contactItems = JSON.parse(localStorage.getItem(STORAGE_CONTACTS) || "[]");
+    let customDomOverrides = JSON.parse(localStorage.getItem(STORAGE_DOM_OVERRIDES) || "[]");
+    let adminLiveEditActive = false;
     let showPrices = true;
     let selectedPublicCompany = null;
     const COMPANY_SUBTITLES = {
@@ -11383,47 +11677,258 @@ initSalesForm = function() {
       } catch (e) {}
     }
 
+    function applyCustomDomOverrides() {
+      if (!Array.isArray(customDomOverrides) || !customDomOverrides.length) return;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      const textNodes = [];
+      let n;
+      while ((n = walker.nextNode())) {
+        if (!n.parentElement) continue;
+        const tag = n.parentElement.tagName;
+        if (tag === "SCRIPT" || tag === "STYLE" || tag === "INPUT" || tag === "TEXTAREA") continue;
+        if (n.parentElement.closest("#customDomOverridesBox")) continue;
+        textNodes.push(n);
+      }
+      customDomOverrides.forEach(rule => {
+        if (!rule || !rule.find) return;
+        textNodes.forEach(node => {
+          if (node.nodeValue && node.nodeValue.includes(rule.find)) {
+            node.nodeValue = node.nodeValue.split(rule.find).join(rule.replace);
+          }
+        });
+        if (document.title && document.title.includes(rule.find)) {
+          document.title = document.title.split(rule.find).join(rule.replace);
+        }
+      });
+    }
+
+    function renderCustomDomOverridesList() {
+      const box = document.getElementById("customDomOverridesBox");
+      if (!box) return;
+      if (!customDomOverrides.length) {
+        box.innerHTML = `<div style="font-size:11.5px; color:#94a3b8;">💡 نصيحة: يمكنك استخدام الاستبدال أعلاه أو تفعيل زر <b>"التعديل المباشر بالضغط على أي كلمة"</b> لتعديل أي نص في البوابة أو النظام الداخلي.</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div style="font-size:11.5px; color:#f5d76e; font-weight:bold; margin-bottom:6px;">الكلمات والعبارات المعدّلة يدوياً (${customDomOverrides.length}):</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${customDomOverrides.map((r, idx) => `
+            <span style="background:#0f172a; border:1px solid rgba(212,175,55,0.4); padding:4px 8px; border-radius:6px; font-size:11.5px; display:inline-flex; align-items:center; gap:6px;">
+              <span style="color:#fca5a5; text-decoration:line-through;">${r.find}</span>
+              <span>➔</span>
+              <span style="color:#4ade80; font-weight:bold;">${r.replace}</span>
+              <button type="button" style="background:none; border:none; color:#ef4444; cursor:pointer; font-weight:bold;" onclick="removeCustomDomOverride(${idx})">✕</button>
+            </span>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function adminFindAndReplaceEverywhere() {
+      const findInp = document.getElementById("adminFindWordInput");
+      const repInp = document.getElementById("adminReplaceWordInput");
+      const findVal = (findInp?.value || "").trim();
+      const repVal = repInp?.value ?? "";
+      if (!findVal) {
+        if (typeof showToast === "function") showToast("⚠️ اكتب الكلمة المراد تغييرها أولاً.", "warning");
+        return;
+      }
+      // تحديث الحقول المعرفة في TEXT_FIELDS إن وجدت
+      let updatedField = false;
+      TEXT_FIELDS.forEach(f => {
+        const cur = portalSiteTextsCache[f.key] !== undefined ? portalSiteTextsCache[f.key] : f.defaultVal;
+        if (cur && cur.includes(findVal)) {
+          portalSiteTextsCache[f.key] = cur.split(findVal).join(repVal);
+          updatedField = true;
+        }
+      });
+      if (updatedField) {
+        localStorage.setItem(STORAGE_TEXTS, JSON.stringify(portalSiteTextsCache));
+        syncPortalPublicToCloud("siteTexts", portalSiteTextsCache);
+      }
+
+      customDomOverrides.push({ find: findVal, replace: repVal });
+      localStorage.setItem(STORAGE_DOM_OVERRIDES, JSON.stringify(customDomOverrides));
+      syncPortalPublicToCloud("domOverrides", customDomOverrides);
+
+      loadSiteTexts();
+      renderAdminTextEditor();
+      renderCustomDomOverridesList();
+      if (findInp) findInp.value = "";
+      if (repInp) repInp.value = "";
+      if (typeof showToast === "function") showToast(`✅ تم استبدال "${findVal}" بـ "${repVal}" وحفظها!`, "success");
+    }
+
+    function removeCustomDomOverride(idx) {
+      customDomOverrides.splice(idx, 1);
+      localStorage.setItem(STORAGE_DOM_OVERRIDES, JSON.stringify(customDomOverrides));
+      syncPortalPublicToCloud("domOverrides", customDomOverrides);
+      renderCustomDomOverridesList();
+      if (typeof showToast === "function") showToast("↺ تم حذف قاعدة الاستبدال. أعد تحميل الصفحة لاسترجاع النص الأصلي.", "info");
+    }
+
+    // وضع التعديل المباشر بالضغط على أي كلمة في الصفحة (Live Click-to-Edit)
+    function toggleAdminLiveClickEdit() {
+      adminLiveEditActive = !adminLiveEditActive;
+      let banner = document.getElementById("adminLiveEditFloatingBar");
+      const btn = document.getElementById("btnToggleLiveEditMode");
+
+      if (adminLiveEditActive) {
+        if (btn) btn.textContent = "🛑 إيقاف التعديل المباشر";
+        if (!banner) {
+          banner = document.createElement("div");
+          banner.id = "adminLiveEditFloatingBar";
+          banner.style.cssText = "position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:99999; background:#0f172a; color:#f8fafc; border:2px solid #d4af37; padding:10px 16px; border-radius:999px; box-shadow:0 12px 30px rgba(0,0,0,0.6); display:flex; align-items:center; gap:10px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:bold;";
+          banner.innerHTML = `
+            <span style="color:#f5d76e;">✏️ وضع التعديل المباشر نشط: اضغط على أي كلمة في الصفحة لتعديلها</span>
+            <button type="button" style="background:#16a34a; color:#fff; border:none; border-radius:999px; padding:5px 12px; cursor:pointer; font-weight:bold;" onclick="downloadModifiedHtmlFile()">📥 تحميل الملف معدل</button>
+            <button type="button" style="background:#ef4444; color:#fff; border:none; border-radius:999px; padding:5px 12px; cursor:pointer; font-weight:bold;" onclick="toggleAdminLiveClickEdit()">إغلاق ✕</button>
+          `;
+          document.body.appendChild(banner);
+        }
+        banner.style.display = "flex";
+        document.body.classList.add("admin-live-edit-cursor");
+        if (typeof showToast === "function") showToast("✏️ اضغط الآن على أي نص في الصفحة لتعديله مباشرة!", "info");
+      } else {
+        if (btn) btn.textContent = "✏️ تفعيل التعديل المباشر بالضغط على أي كلمة";
+        if (banner) banner.style.display = "none";
+        document.body.classList.remove("admin-live-edit-cursor");
+      }
+    }
+
+    document.addEventListener("click", function(e) {
+      if (!adminLiveEditActive) return;
+      if (e.target.closest("#adminLiveEditFloatingBar")) return;
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+
+      // البحث عن أقرب عنصر نصي
+      const el = e.target;
+      const oldText = (el.innerText || "").trim();
+      if (!oldText || oldText.length > 500) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const newText = prompt("✏️ تعديل النص المحدد:", oldText);
+      if (newText === null || newText === oldText) return;
+
+      // إذا كان العنصر معرفاً بـ id ضمن TEXT_FIELDS
+      const tf = TEXT_FIELDS.find(f => f.el === el.id);
+      if (tf) {
+        portalSiteTextsCache[tf.key] = newText;
+        localStorage.setItem(STORAGE_TEXTS, JSON.stringify(portalSiteTextsCache));
+        syncPortalPublicToCloud("siteTexts", portalSiteTextsCache);
+        loadSiteTexts();
+        renderAdminTextEditor();
+      } else {
+        // استبدال النص في العنصر وحفظ القاعدة تلقائياً
+        el.innerText = newText;
+        customDomOverrides.push({ find: oldText, replace: newText });
+        localStorage.setItem(STORAGE_DOM_OVERRIDES, JSON.stringify(customDomOverrides));
+        syncPortalPublicToCloud("domOverrides", customDomOverrides);
+        renderCustomDomOverridesList();
+      }
+      if (typeof showToast === "function") showToast("✅ تم تعديل النص وحفظه بنجاح!", "success");
+    }, true);
+
+    // تحميل نسخة HTML معدلة بالكامل جاهزة للرفع أو الإرسال
+    function downloadModifiedHtmlFile() {
+      try {
+        // إيقاف وضع التعديل المباشر مؤقتاً قبل أخذ نسخة نظيفة من الصفحة
+        const wasLive = adminLiveEditActive;
+        if (wasLive) toggleAdminLiveClickEdit();
+
+        const docClone = document.documentElement.cloneNode(true);
+        // إزالة شريط التعديل العائم إن وجد
+        const floatingBar = docClone.querySelector("#adminLiveEditFloatingBar");
+        if (floatingBar) floatingBar.remove();
+
+        // تضمين القيم الافتراضية المحدثة داخل الكود المصدري للملف المحمّل
+        let htmlOutput = "<!DOCTYPE html>" + String.fromCharCode(10) + docClone.outerHTML;
+        const blob = new Blob([htmlOutput], { type: "text/html;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "index_black_horse_updated.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+
+        if (wasLive) toggleAdminLiveClickEdit();
+        if (typeof showToast === "function") showToast("📥 تم تحميل الملف المعدل (index_black_horse_updated.html) بنجاح!", "success");
+      } catch (err) {
+        console.error(err);
+        if (typeof showToast === "function") showToast("❌ حدث خطأ أثناء تجهيز الملف للتحميل.", "error");
+      }
+    }
+
     function loadSiteTexts() {
       TEXT_FIELDS.forEach(f => {
         const val = portalSiteTextsCache[f.key] !== undefined ? portalSiteTextsCache[f.key] : f.defaultVal;
+        if (f.isTitle) {
+          document.title = val;
+          return;
+        }
         const target = document.getElementById(f.el);
         if (target) target.textContent = val;
+        if (f.key === "brandLogoCode" && document.getElementById("pub_drawerLogoCode")) {
+          document.getElementById("pub_drawerLogoCode").textContent = val;
+          if (document.getElementById("pub_heroLogoCode")) document.getElementById("pub_heroLogoCode").textContent = val;
+        }
+        if (f.key === "brandName" && document.getElementById("pub_drawerBrandName")) {
+          document.getElementById("pub_drawerBrandName").textContent = val;
+        }
       });
+      applyCustomDomOverrides();
     }
 
     function renderAdminTextEditor() {
       const container = document.getElementById("siteTextsForm");
       if (!container) return;
-      container.innerHTML = TEXT_FIELDS.map(f => {
+      const searchQ = (document.getElementById("adminFilterTextFieldsInput")?.value || "").trim().toLowerCase();
+      const filteredFields = TEXT_FIELDS.filter(f => {
+        const val = portalSiteTextsCache[f.key] !== undefined ? portalSiteTextsCache[f.key] : f.defaultVal;
+        if (!searchQ) return true;
+        return f.label.toLowerCase().includes(searchQ) || String(val).toLowerCase().includes(searchQ);
+      });
+
+      container.innerHTML = filteredFields.map(f => {
         const val = portalSiteTextsCache[f.key] !== undefined ? portalSiteTextsCache[f.key] : f.defaultVal;
         return `
           <div class="form-group" style="margin-bottom:0;">
-            <label style="color:#cbd5e1;">${f.label}</label>
-            <input type="text" data-text-key="${f.key}" value="${String(val).replace(/"/g, '&quot;')}" />
+            <label style="color:#cbd5e1; font-size:11.5px;">${f.label}</label>
+            <input type="text" data-text-key="${f.key}" value="${String(val).replace(/"/g, '&quot;')}" oninput="livePreviewSiteText('${f.key}', this.value)" />
           </div>
         `;
       }).join("");
+      renderCustomDomOverridesList();
+    }
+
+    function livePreviewSiteText(key, value) {
+      portalSiteTextsCache[key] = value;
+      loadSiteTexts();
     }
 
     function saveSiteTextsFromAdmin() {
-      const data = {};
       document.querySelectorAll("[data-text-key]").forEach(inp => {
-        data[inp.dataset.textKey] = inp.value;
+        portalSiteTextsCache[inp.dataset.textKey] = inp.value;
       });
-      portalSiteTextsCache = data;
-      localStorage.setItem(STORAGE_TEXTS, JSON.stringify(data));
-      syncPortalPublicToCloud("siteTexts", data);
+      localStorage.setItem(STORAGE_TEXTS, JSON.stringify(portalSiteTextsCache));
+      syncPortalPublicToCloud("siteTexts", portalSiteTextsCache);
       loadSiteTexts();
-      if (typeof showToast === "function") showToast("✅ تم حفظ تعديلات الواجهة الخارجية بنجاح!", "success");
+      if (typeof showToast === "function") showToast("✅ تم حفظ جميع تعديلات النصوص والواجهة الخارجية بنجاح!", "success");
     }
 
     function resetSiteTexts() {
       portalSiteTextsCache = {};
+      customDomOverrides = [];
       localStorage.removeItem(STORAGE_TEXTS);
+      localStorage.removeItem(STORAGE_DOM_OVERRIDES);
       syncPortalPublicToCloud("siteTexts", {});
+      syncPortalPublicToCloud("domOverrides", []);
       loadSiteTexts();
       renderAdminTextEditor();
-      if (typeof showToast === "function") showToast("↺ تم استعادة النصوص الافتراضية للواجهة.", "info");
+      if (typeof showToast === "function") showToast("↺ تم استعادة جميع النصوص الافتراضية.", "info");
     }
 
     function renderPublicContacts() {
@@ -11783,6 +12288,11 @@ initSalesForm = function() {
             portalSiteTextsCache = val.siteTexts;
             localStorage.setItem(STORAGE_TEXTS, JSON.stringify(portalSiteTextsCache));
             loadSiteTexts();
+          }
+          if (Array.isArray(val.domOverrides)) {
+            customDomOverrides = val.domOverrides;
+            localStorage.setItem(STORAGE_DOM_OVERRIDES, JSON.stringify(customDomOverrides));
+            applyCustomDomOverrides();
           }
           if (Array.isArray(val.management)) {
             managementList = val.management;
