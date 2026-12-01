@@ -1119,6 +1119,156 @@ html {
             margin-bottom: 10px;
         
 }
+
+        /* شريط البحث السريع وطباعة كشف مسحوبات العميل على الريسيت */
+        #bhErpRoot .quick-statement-bar {
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            border: 1.5px solid #93c5fd;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.06);
+        }
+        #bhErpRoot .quick-statement-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        #bhErpRoot .quick-statement-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        #bhErpRoot .qs-search-wrap {
+            position: relative;
+            flex: 1 1 250px;
+            min-width: 220px;
+            display: flex;
+            align-items: center;
+        }
+        #bhErpRoot .qs-search-wrap input {
+            width: 100%;
+            margin: 0 !important;
+            padding: 9px 12px 9px 32px !important;
+            border: 2px solid #2563eb !important;
+            border-radius: 8px !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            background: #fff !important;
+            color: #0f172a !important;
+        }
+        #bhErpRoot .qs-search-wrap input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+        }
+        #bhErpRoot .qs-clear-btn {
+            position: absolute;
+            left: 8px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 50%;
+            width: 21px;
+            height: 21px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #334155;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        #bhErpRoot .qs-clear-btn:hover { background: #cbd5e1; }
+        #bhErpRoot .qs-date-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 4px 8px;
+        }
+        #bhErpRoot .qs-date-group label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #475569;
+            margin: 0 !important;
+            white-space: nowrap;
+        }
+        #bhErpRoot .qs-date-group input[type="date"] {
+            margin: 0 !important;
+            padding: 4px 6px !important;
+            font-size: 11.5px !important;
+            font-weight: bold;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 6px !important;
+            width: auto !important;
+            background: #f8fafc !important;
+        }
+        #bhErpRoot .qs-mini-btn {
+            border: none;
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #bhErpRoot .qs-result-box {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #93c5fd;
+            display: none;
+        }
+        #bhErpRoot .qs-summary-card {
+            background: #fff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 8px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        #bhErpRoot .qs-print-btns {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        #bhErpRoot .qs-btn-usb {
+            background: #0f172a;
+            color: #38bdf8;
+            border: none;
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #bhErpRoot .qs-btn-usb:hover:not(:disabled) { background: #1e293b; }
+        #bhErpRoot .qs-btn-rawbt {
+            background: #7c3aed;
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #bhErpRoot .qs-btn-rawbt:hover:not(:disabled) { background: #6d28d9; }
+        #bhErpRoot .qs-btn-usb:disabled, #bhErpRoot .qs-btn-rawbt:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
 #bhErpRoot .form-group {
  margin-bottom: 12px; 
 }
@@ -1788,6 +1938,45 @@ html {
         <div class="barcode-status-bar">
             <span>📟 قارئ الباركود: <b style="color:#059669;">جاهز ونشط تلقائياً (Scan & Auto-Add)</b></span>
             <span id="barcodeLastScanned" style="font-size:10.5px; color:#1e293b;">آخر مسح: جاهز للاستقبال</span>
+        </div>
+
+        <!-- شريط البحث السريع وطباعة كشف مسحوبات العميل على الريسيت (USB و RawBT) -->
+        <div id="quickClientStatementBar" class="quick-statement-bar">
+            <div class="quick-statement-header">
+                <span style="font-weight:900; font-size:12.5px; color:#1e3a8a;">
+                    🧾 طباعة كشف مسحوبات عميل سريع (ريسيت 80mm)
+                </span>
+                <span id="qsPeriodBadge" style="font-size:10.5px; font-weight:bold; color:#0369a1; background:#e0f2fe; padding:2px 8px; border-radius:12px; border:1px solid #bae6fd;">
+                    📅 الشهر الحالي
+                </span>
+            </div>
+
+            <div class="quick-statement-controls">
+                <div class="qs-search-wrap">
+                    <input
+                        type="text"
+                        id="quickStatementSearchInput"
+                        list="quickStatementClientsDatalist"
+                        placeholder="🔍 ابحث بكود العميل أو اسمه (اضغط Enter للطباعة فوراً)..."
+                        oninput="onQuickStatementSearchInput()"
+                        onkeydown="handleQuickStatementKeydown(event)"
+                        autocomplete="off"
+                    />
+                    <button type="button" id="quickStatementClearBtn" class="qs-clear-btn" title="مسح البحث" onclick="clearQuickStatementSearch()">✕</button>
+                    <datalist id="quickStatementClientsDatalist"></datalist>
+                </div>
+
+                <div class="qs-date-group">
+                    <label for="quickStatementFromDate">من:</label>
+                    <input type="date" id="quickStatementFromDate" onchange="onQuickStatementDateChange()">
+                    <label for="quickStatementToDate">إلى:</label>
+                    <input type="date" id="quickStatementToDate" onchange="onQuickStatementDateChange()">
+                    <button type="button" class="qs-mini-btn" style="background:#dbeafe; color:#1e40af;" onclick="setQuickStatementCurrentMonth()" title="ضبط تلقائي على الشهر الحالي">الشهر الحالي</button>
+                    <button type="button" class="qs-mini-btn" style="background:#f1f5f9; color:#475569;" onclick="setQuickStatementAllDates()" title="عرض كل الفترات">الكل</button>
+                </div>
+            </div>
+
+            <div id="qsResultBox" class="qs-result-box"></div>
         </div>
 
 
@@ -3828,7 +4017,7 @@ html {
         const defaultVehicles = {
             "dababa": { id: "dababa", name: "الدبابة", currentKm: 0, lastOilKm: 0, interval: 1500, dailyLogs: {} },
             "bike1": { id: "bike1", name: "بايك 1", currentKm: 0, lastOilKm: 0, interval: 1500, dailyLogs: {} },
-            "bqike2": { id: "bike2", name: "بايك 2", currentKm: 0, lastOilKm: 0, interval: 1500, dailyLogs: {} }
+            "bike2": { id: "bike2", name: "بايك 2", currentKm: 0, lastOilKm: 0, interval: 1500, dailyLogs: {} }
         };
 
         const defaultCarStock = { "1500000000": 10, "1500000002": 10, "1500000004": 10, "1500000005": 10, "1500000008": 10, "1500000009": 10, "1500000010": 10, "1500000146": 10 };
@@ -5183,6 +5372,10 @@ html {
             if (currentActiveTab === 'clientQuota') renderClientQuotasTable();
             if (currentActiveTab === 'report') renderDailyReport();
             if (currentActiveTab === 'menof') loadMonthlyDebts();
+            if (typeof refreshQuickStatementDatalist === 'function') refreshQuickStatementDatalist();
+            if (typeof onQuickStatementSearchInput === 'function' && document.getElementById('quickStatementSearchInput')?.value.trim()) {
+                onQuickStatementSearchInput();
+            }
         });
 
         db.ref('delegates').on('value', (s) => { 
@@ -5410,7 +5603,7 @@ html {
                 cloudAttendance.push(rec);
                 db.ref('attendanceLog').set(Object.assign({}, cloudAttendance)).then(() => {
                     showToast(`✅ تم تسجيل ${actionType} بنجاح الساعة ${timeStr}`, "success");
-                    document.getElementById('lblMyAttendanceStatus').innerText = `${actionType} (${timeStr})`;
+                    const lblAtt = document.getElementById('lblMyAttendanceStatus'); if (lblAtt) lblAtt.innerText = `${actionType} (${timeStr})`;
                 });
             });
         }
@@ -7611,6 +7804,7 @@ function exportClientWithdrawalsExcel() {
 
         function setupUserTabs() {
             if(currentPortalCustomer) return;
+            if (typeof initQuickStatementBar === 'function') initQuickStatementBar();
             const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
             const isFleet = (currentDelegate && currentDelegate.role === 'fleet');
             const isStore = (currentDelegate && currentDelegate.role === 'store');
@@ -7767,6 +7961,7 @@ function exportClientWithdrawalsExcel() {
         }
 
         function updateClientsDatalist() {
+            if (typeof refreshQuickStatementDatalist === 'function') refreshQuickStatementDatalist();
             const select = document.getElementById('selectExistingClient');
             const selectedRoute = document.getElementById('selectRouteFilter')?.value || 'ALL';
             
@@ -10606,8 +10801,8 @@ initSalesForm = function() {
             if (document.getElementById('etaAuthUrlInput')) document.getElementById('etaAuthUrlInput').value = etaIntegrationConfig.authUrl || '';
             if (document.getElementById('etaClientIdInput')) document.getElementById('etaClientIdInput').value = etaIntegrationConfig.clientId || '';
             if (document.getElementById('etaClientSecretInput')) document.getElementById('etaClientSecretInput').value = etaIntegrationConfig.clientSecret || '';
-            if (document.getElementById('etaDefaultItemCodeInput')) document.getElementById('etaDefaultItemCodeInput').value = etaIntegrationConfig.defaultItemCode || 'EG-474386335-1001';
-            if (document.getElementById('etaActivityCodeInput')) document.getElementById('etaActivityCodeInput').value = etaIntegrationConfig.activityCode || '4630';
+            if (document.getElementById('taxSetDefaultItemCode')) document.getElementById('taxSetDefaultItemCode').value = etaIntegrationConfig.defaultItemCode || 'EG-474386335-1001';
+            if (document.getElementById('taxSetActivityCode')) document.getElementById('taxSetActivityCode').value = etaIntegrationConfig.activityCode || '4630';
 
             const statusLine = document.getElementById('etaConnectionStatusLine');
             const dateBadge = document.getElementById('etaActivatedDateBadge');
@@ -10660,8 +10855,8 @@ initSalesForm = function() {
                 clientSecret: document.getElementById('etaClientSecretInput')?.value.trim() || '',
                 rin: "474386335",
                 branchCode: "0",
-                activityCode: document.getElementById('etaActivityCodeInput')?.value.trim() || '4630',
-                defaultItemCode: document.getElementById('etaDefaultItemCodeInput')?.value.trim() || 'EG-474386335-1001'
+                activityCode: document.getElementById('taxSetActivityCode')?.value.trim() || '4630',
+                defaultItemCode: document.getElementById('taxSetDefaultItemCode')?.value.trim() || 'EG-474386335-1001'
             };
 
             db.ref('systemSettings/etaIntegration').set(etaIntegrationConfig).then(() => {
@@ -10757,127 +10952,9 @@ initSalesForm = function() {
             };
         }
 
-        function renderEgyptianTaxesDashboard() {
-            initEgyptianTaxesDefaults();
-
-            const fromDate = document.getElementById('taxFromDate')?.value || '';
-            const toDate = document.getElementById('taxToDate')?.value || '';
-            const whRate = parseFloat(document.getElementById('taxWithholdingRateInput')?.value) || 0;
-            const etaFilter = document.getElementById('taxEtaFilterSelect')?.value || 'ALL';
-            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
-
-            const activeSales = (cloudSales || []).filter(s => s && s.status !== 'cancelled');
-            const cumulativeSales = activeSales.reduce((sum, s) => sum + (parseFloat(s.total) || 0), 0);
-
-            const periodSales = activeSales.filter(s => {
-                if (!s.date) return false;
-                if (fromDate && s.date < fromDate) return false;
-                if (toDate && s.date > toDate) return false;
-                return true;
-            });
-
-            let grossSales = 0;
-            let withholdingAmount = 0;
-            let readyForEtaCount = 0;
-            let rowsHtml = '';
-
-            periodSales.slice().reverse().forEach(inv => {
-                const b = computeCigaretteTaxBreakdown(inv.total, whRate);
-                grossSales += b.invoiceTotal;
-                withholdingAmount += b.withholdingAmount;
-
-                const etaState = getInvoiceEtaStatus(inv);
-                if (etaState === 'READY') readyForEtaCount++;
-
-                if (etaFilter !== 'ALL' && etaFilter !== etaState) return;
-
-                let stateBadge = '';
-                let actionBtnHtml = '-';
-
-                if (etaState === 'SUBMITTED') {
-                    stateBadge = `<span style="background:#dcfce7; color:#15803d; padding:3px 7px; border-radius:5px; font-weight:bold; font-size:10.5px;">✅ مفوترة</span><br><small style="color:#475569; font-size:9.5px;">${inv.etaUuid || ''}</small>`;
-                    actionBtnHtml = `<span style="color:#16a34a; font-weight:bold; font-size:11px;">تم الرفع</span>`;
-                } else if (etaState === 'READY') {
-                    const isFailed = (inv.etaStatus === 'failed');
-                    stateBadge = isFailed
-                        ? `<span style="background:#fee2e2; color:#dc2626; padding:3px 7px; border-radius:5px; font-weight:bold; font-size:10.5px;">⚠️ فشل الرفع</span><br><small style="color:#991b1b; font-size:9.5px;">${inv.etaError || ''}</small>`
-                        : `<span style="background:#e0f2fe; color:#0369a1; padding:3px 7px; border-radius:5px; font-weight:bold; font-size:10.5px;">⏳ جاهزة للفوترة</span>`;
-                    if (isAdm) {
-                        actionBtnHtml = `<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:11px; width:auto; margin:0; font-weight:bold;" onclick="submitSingleInvoiceToEta('${inv.id}')">🧾 فوترة</button>`;
-                    }
-                } else {
-                    stateBadge = `<span style="background:#f1f5f9; color:#64748b; padding:3px 7px; border-radius:5px; font-size:10.5px;">📁 قبل إضافة الروابط</span>`;
-                    if (isAdm && etaIntegrationConfig.enabled) {
-                        actionBtnHtml = `<button type="button" class="btn btn-warning" style="padding:3px 8px; font-size:10px; width:auto; margin:0;" onclick="submitSingleInvoiceToEta('${inv.id}', true)">رفع استثنائي</button>`;
-                    }
-                }
-
-                rowsHtml += `
-                    <tr>
-                        <td><b>#${inv.invNo || ''}</b></td>
-                        <td>${inv.date || '-'}</td>
-                        <td>${inv.client || '-'}</td>
-                        <td>${inv.delegateName || '-'}</td>
-                        <td><b>${b.invoiceTotal.toFixed(2)}</b> ج.م</td>
-                        <td style="color:#16a34a; font-weight:bold;">0.00 (جدول)</td>
-                        <td style="color:#b45309; font-weight:bold;">${b.withholdingAmount.toFixed(2)} ج.م</td>
-                        <td style="color:#1d4ed8; font-weight:bold;">${b.netAfterWithholding.toFixed(2)} ج.م</td>
-                        <td>${stateBadge}</td>
-                        <td>${actionBtnHtml}</td>
-                    </tr>
-                `;
-            });
-
-            const periodPurchases = (cloudMenofLoads || []).reduce((sum, m) => {
-                if (!m || !m.date) return sum;
-                if (fromDate && m.date < fromDate) return sum;
-                if (toDate && m.date > toDate) return sum;
-                return sum + (parseFloat(m.totalGoods) || 0);
-            }, 0);
-
-            if (document.getElementById('taxGrossSalesVal')) document.getElementById('taxGrossSalesVal').innerText = grossSales.toFixed(2) + " ج.م";
-            if (document.getElementById('taxActiveInvoicesCount')) document.getElementById('taxActiveInvoicesCount').innerText = periodSales.length;
-            if (document.getElementById('taxWithholdingAmountVal')) document.getElementById('taxWithholdingAmountVal').innerText = withholdingAmount.toFixed(2) + " ج.م";
-            if (document.getElementById('taxPeriodPurchasesVal')) document.getElementById('taxPeriodPurchasesVal').innerText = periodPurchases.toFixed(2) + " ج.م";
-            if (document.getElementById('taxCumulativeSalesVal')) document.getElementById('taxCumulativeSalesVal').innerText = cumulativeSales.toFixed(2) + " ج.م";
-            if (document.getElementById('taxTotalInvoicesCount')) document.getElementById('taxTotalInvoicesCount').innerText = activeSales.length;
-            if (document.getElementById('taxReadyForEtaCount')) document.getElementById('taxReadyForEtaCount').innerText = readyForEtaCount;
-
-            if (document.getElementById('taxEntityInfoText')) {
-                document.getElementById('taxEntityInfoText').innerHTML = `${systemSettings.companyName || 'BLACK HORSE'}<br><span style="font-weight:normal; color:#475569;">${systemSettings.companySubtitle || ''}</span>`;
-            }
-            if (document.getElementById('taxRegistrationDetailsText')) {
-                document.getElementById('taxRegistrationDetailsText').innerText = systemSettings.taxInfo || "كود النشاط: 4630 / 7761 | ت.ض: 474386335 | س.ت: 76027";
-            }
-            if (document.getElementById('taxEmailsInfoText')) {
-                document.getElementById('taxEmailsInfoText').innerHTML = `رسمي: ${systemSettings.officialEmail || FIXED_CORRESPONDENCE_EMAIL}<br>فواتير: ${systemSettings.invoiceEmail || 'hosamrezoo@gmail.com'}`;
-            }
-
-            const bulkBtn = document.getElementById('btnBulkEtaInvoiceAll');
-            if (bulkBtn) {
-                if (isAdm && etaIntegrationConfig.enabled && readyForEtaCount > 0) {
-                    bulkBtn.style.display = 'inline-block';
-                    bulkBtn.innerText = `🧾 فوترة الكل (${readyForEtaCount} فاتورة جاهزة)`;
-                } else {
-                    bulkBtn.style.display = 'none';
-                }
-            }
-
-            const invBody = document.getElementById('egyptianTaxInvoicesBody');
-            if (invBody) {
-                if (!rowsHtml) {
-                    invBody.innerHTML = '<tr><td colspan="10" style="color:#64748b;">لا توجد فواتير مطابقة في الفترة المحددة.</td></tr>';
-                } else {
-                    invBody.innerHTML = rowsHtml;
-                }
-            }
-
-            renderEgyptianTaxesPaymentsTable();
-        }
-
         // بناء هيكل الفاتورة الإلكترونية القياسي لمنظومة الضرائب المصرية (ETA v1.0) للسجائر والتبغ (بدون VAT)
         function buildEtaElectronicDocumentPayload(inv) {
-            const whRate = parseFloat(document.getElementById('taxWithholdingRateInput')?.value) || 0;
+            const whRate = parseFloat(document.getElementById('taxSetWhtRate')?.value) || 0;
             const totalBreakdown = computeCigaretteTaxBreakdown(inv.total, whRate);
 
             const invoiceLines = (inv.items || []).map((it, index) => {
@@ -11109,7 +11186,7 @@ initSalesForm = function() {
         function exportEgyptianTaxesExcel() {
             const fromDate = document.getElementById('taxFromDate')?.value || '';
             const toDate = document.getElementById('taxToDate')?.value || '';
-            const whRate = parseFloat(document.getElementById('taxWithholdingRateInput')?.value) || 0;
+            const whRate = parseFloat(document.getElementById('taxSetWhtRate')?.value) || 0;
 
             const periodSales = (cloudSales || []).filter(s => {
                 if (!s || s.status === 'cancelled' || !s.date) return false;
@@ -12318,6 +12395,614 @@ initSalesForm = function() {
     renderPublicProducts();
     renderPublicContacts();
 
-  </script>
+  
+        // ==================== كشف مسحوبات العميل السريع على الريسيت (USB و RawBT) ====================
+        let qsCurrentMatches = [];
+        let qsDatesInitialized = false;
+
+        function qsEscapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function setQuickStatementCurrentMonth(triggerRender = true) {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const firstDay = `${yyyy}-${mm}-01`;
+            const today = `${yyyy}-${mm}-${dd}`;
+
+            const fromEl = document.getElementById('quickStatementFromDate');
+            const toEl = document.getElementById('quickStatementToDate');
+            if (fromEl) fromEl.value = firstDay;
+            if (toEl) toEl.value = today;
+            qsDatesInitialized = true;
+            updateQuickStatementPeriodBadge();
+            if (triggerRender) onQuickStatementSearchInput();
+        }
+
+        function setQuickStatementAllDates() {
+            const fromEl = document.getElementById('quickStatementFromDate');
+            const toEl = document.getElementById('quickStatementToDate');
+            if (fromEl) fromEl.value = '';
+            if (toEl) toEl.value = '';
+            updateQuickStatementPeriodBadge();
+            onQuickStatementSearchInput();
+        }
+
+        function onQuickStatementDateChange() {
+            updateQuickStatementPeriodBadge();
+            onQuickStatementSearchInput();
+        }
+
+        function updateQuickStatementPeriodBadge() {
+            const badge = document.getElementById('qsPeriodBadge');
+            if (!badge) return;
+            const fromDate = document.getElementById('quickStatementFromDate')?.value || '';
+            const toDate = document.getElementById('quickStatementToDate')?.value || '';
+            const arabicMonths = [
+                'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+            ];
+
+            if (!fromDate && !toDate) {
+                badge.textContent = '📅 كافة الفترات';
+                return;
+            }
+            const now = new Date();
+            const curMonthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+            if (fromDate === curMonthStart) {
+                badge.textContent = `📅 شهر ${arabicMonths[now.getMonth()]} ${now.getFullYear()} (تلقائي)`;
+            } else if (fromDate && toDate && fromDate.slice(0, 7) === toDate.slice(0, 7) && fromDate.endsWith('-01')) {
+                const mIdx = parseInt(fromDate.slice(5, 7), 10) - 1;
+                badge.textContent = `📅 شهر ${arabicMonths[mIdx] || ''} ${fromDate.slice(0, 4)}`;
+            } else {
+                badge.textContent = `📅 من ${fromDate || 'البداية'} إلى ${toDate || 'الآن'}`;
+            }
+        }
+
+        function initQuickStatementBar() {
+            const bar = document.getElementById('quickClientStatementBar');
+            if (!bar) return;
+
+            if (currentPortalCustomer || !currentDelegate) {
+                bar.style.display = 'none';
+                return;
+            }
+            const role = currentDelegate.role || '';
+            const isAdm = (currentDelegate.code === 'admin' || role === 'admin');
+            const isAllowed = isAdm || role === 'accounting' || role === 'delegate' || role === '';
+            bar.style.display = isAllowed ? 'block' : 'none';
+
+            if (!qsDatesInitialized) {
+                setQuickStatementCurrentMonth(false);
+            }
+            refreshQuickStatementDatalist();
+        }
+
+        function getQuickStatementAllKnownClients() {
+            const clientMap = new Map();
+
+            const upsertClient = (rawName, code, route, phone, village) => {
+                const cleanName = String(rawName || '').trim();
+                if (!cleanName) return;
+                const strictKey = typeof normalizeArabicStrictKey === 'function'
+                    ? normalizeArabicStrictKey(cleanName)
+                    : cleanName.toLowerCase();
+
+                const existing = clientMap.get(strictKey) || {
+                    strictKey,
+                    name: cleanName,
+                    code: '',
+                    route: '',
+                    phone: '',
+                    village: ''
+                };
+                if (!existing.name && cleanName) existing.name = cleanName;
+                if (code && (!existing.code || existing.code === '-')) existing.code = String(code).trim();
+                if (route && (!existing.route || existing.route === '-')) existing.route = String(route).trim();
+                if (phone && (!existing.phone || existing.phone === '-')) existing.phone = String(phone).trim();
+                if (village && (!existing.village || existing.village === '-')) existing.village = String(village).trim();
+                clientMap.set(strictKey, existing);
+            };
+
+            if (typeof cloudClients === 'object' && cloudClients) {
+                for (let name in cloudClients) {
+                    upsertClient(
+                        name,
+                        cloudClients[name],
+                        (typeof cloudClientsRoutes === 'object' && cloudClientsRoutes) ? cloudClientsRoutes[name] : '',
+                        (typeof cloudClientsPhones === 'object' && cloudClientsPhones) ? cloudClientsPhones[name] : '',
+                        ''
+                    );
+                }
+            }
+
+            if (typeof portalCustomersDB === 'object' && portalCustomersDB) {
+                for (let uid in portalCustomersDB) {
+                    const c = portalCustomersDB[uid];
+                    if (c && c.name) {
+                        upsertClient(c.name, c.clientCode, c.route, c.phone, c.village);
+                    }
+                }
+            }
+
+            if (Array.isArray(cloudSales)) {
+                const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin' || currentDelegate.role === 'accounting'));
+                cloudSales.forEach(s => {
+                    if (!s || s.status === 'cancelled') return;
+                    if (!isAdm && currentDelegate && s.delegateCode !== currentDelegate.code) return;
+                    if (s.client) {
+                        upsertClient(s.client, s.clientCode, s.route, s.phone, s.village);
+                    }
+                });
+            }
+
+            return Array.from(clientMap.values());
+        }
+
+        function refreshQuickStatementDatalist() {
+            const datalist = document.getElementById('quickStatementClientsDatalist');
+            if (!datalist) return;
+
+            const clients = getQuickStatementAllKnownClients();
+            clients.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+
+            let htmlOpts = '';
+            clients.forEach(c => {
+                const safeName = qsEscapeHtml(c.name);
+                const safeCode = qsEscapeHtml(c.code);
+                if (safeName) {
+                    htmlOpts += `<option value="${safeName}"${safeCode ? ` label="كود: ${safeCode}"` : ''}></option>`;
+                }
+                if (safeCode && safeCode !== '-') {
+                    htmlOpts += `<option value="${safeCode}" label="${safeName}"></option>`;
+                }
+            });
+            datalist.innerHTML = htmlOpts;
+        }
+
+        function aggregateClientWithdrawalsForStatement(queryText) {
+            const rawQ = String(queryText || '').trim();
+            if (!rawQ) return [];
+
+            const normQ = typeof normalizeArabicText === 'function' ? normalizeArabicText(rawQ) : rawQ.toLowerCase();
+            const strictQ = typeof normalizeArabicStrictKey === 'function' ? normalizeArabicStrictKey(rawQ) : normQ.replace(/\s+/g, '');
+
+            const fromDate = document.getElementById('quickStatementFromDate')?.value || '';
+            const toDate = document.getElementById('quickStatementToDate')?.value || '';
+            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin' || currentDelegate.role === 'accounting'));
+
+            const knownClients = getQuickStatementAllKnownClients();
+            const matchedClientsMap = new Map();
+
+            // 1. مطابقة العملاء من قاعدة العملاء والفواتير بالاسم أو الكود
+            knownClients.forEach(c => {
+                const cNormName = typeof normalizeArabicText === 'function' ? normalizeArabicText(c.name) : c.name.toLowerCase();
+                const cStrictName = c.strictKey;
+                const cCodeLower = String(c.code || '').trim().toLowerCase();
+                const qLower = rawQ.toLowerCase();
+
+                let matchRank = 99;
+                if (cCodeLower && cCodeLower === qLower) {
+                    matchRank = 0; // مطابقة تامة بالكود
+                } else if (cNormName === normQ || cStrictName === strictQ) {
+                    matchRank = 1; // مطابقة تامة بالاسم
+                } else if (cCodeLower && cCodeLower.startsWith(qLower)) {
+                    matchRank = 2; // يبدأ بالكود
+                } else if (cNormName.startsWith(normQ) || cStrictName.startsWith(strictQ)) {
+                    matchRank = 3; // يبدأ بالاسم
+                } else if ((cCodeLower && cCodeLower.includes(qLower)) || cNormName.includes(normQ) || cStrictName.includes(strictQ)) {
+                    matchRank = 4; // يحتوي على النص أو الكود
+                }
+
+                if (matchRank < 99) {
+                    matchedClientsMap.set(c.strictKey, {
+                        strictKey: c.strictKey,
+                        clientName: c.name,
+                        clientCode: c.code || '-',
+                        route: c.route || '',
+                        phone: c.phone || '',
+                        village: c.village || '',
+                        matchRank,
+                        invoicesCount: 0,
+                        firstDate: '',
+                        lastDate: '',
+                        totalRibbons: 0,
+                        totalAmount: 0,
+                        itemsMap: {}
+                    });
+                }
+            });
+
+            if (matchedClientsMap.size === 0) return [];
+
+            // 2. تجميع المسحوبات من الفواتير المسجلة في cloudSales
+            const prodList = Array.isArray(products) ? products : [];
+            const salesArr = Array.isArray(cloudSales) ? cloudSales : [];
+
+            salesArr.forEach(s => {
+                if (!s || s.status === 'cancelled') return;
+                if (!isAdm && currentDelegate && s.delegateCode !== currentDelegate.code) return;
+
+                const sDate = String(s.date || '').trim();
+                if (fromDate && sDate && sDate < fromDate) return;
+                if (toDate && sDate && sDate > toDate) return;
+
+                const sClientName = String(s.client || '').trim();
+                const sStrictKey = typeof normalizeArabicStrictKey === 'function'
+                    ? normalizeArabicStrictKey(sClientName)
+                    : sClientName.toLowerCase();
+                const sClientCode = String(s.clientCode || '').trim().toLowerCase();
+
+                let targetEntry = matchedClientsMap.get(sStrictKey);
+                if (!targetEntry && sClientCode) {
+                    for (let entry of matchedClientsMap.values()) {
+                        if (entry.clientCode && entry.clientCode !== '-' && entry.clientCode.toLowerCase() === sClientCode) {
+                            targetEntry = entry;
+                            break;
+                        }
+                    }
+                }
+                if (!targetEntry) return;
+
+                targetEntry.invoicesCount += 1;
+                if (sDate && (!targetEntry.firstDate || sDate < targetEntry.firstDate)) targetEntry.firstDate = sDate;
+                if (sDate && (!targetEntry.lastDate || sDate > targetEntry.lastDate)) targetEntry.lastDate = sDate;
+                if (s.clientCode && (!targetEntry.clientCode || targetEntry.clientCode === '-')) targetEntry.clientCode = s.clientCode;
+                if (s.route && !targetEntry.route) targetEntry.route = s.route;
+                if (s.phone && !targetEntry.phone) targetEntry.phone = s.phone;
+
+                if (Array.isArray(s.items)) {
+                    s.items.forEach(it => {
+                        const qtyVal = parseFloat(it.qty) || 0;
+                        if (qtyVal <= 0) return;
+                        const ribQty = (it.unit === 'كرتونة') ? (qtyVal * 50) : qtyVal;
+                        const itemTotal = parseFloat(it.total) || (qtyVal * (parseFloat(it.price) || 0)) || 0;
+
+                        targetEntry.totalRibbons += ribQty;
+                        targetEntry.totalAmount += itemTotal;
+
+                        const matchedProd = prodList.find(p => (p.code && p.code === it.code) || (p.name && p.name === it.name));
+                        const pName = matchedProd ? matchedProd.name : (it.name || 'صنف غير محدد');
+                        targetEntry.itemsMap[pName] = (targetEntry.itemsMap[pName] || 0) + ribQty;
+                    });
+                } else {
+                    targetEntry.totalRibbons += (parseFloat(s.totalQty) || 0);
+                    targetEntry.totalAmount += (parseFloat(s.total) || 0);
+                }
+            });
+
+            return Array.from(matchedClientsMap.values()).sort((a, b) => {
+                if (a.matchRank !== b.matchRank) return a.matchRank - b.matchRank;
+                if (b.invoicesCount !== a.invoicesCount) return b.invoicesCount - a.invoicesCount;
+                return a.clientName.localeCompare(b.clientName, 'ar');
+            });
+        }
+
+        function getQuickStatementPeriodText() {
+            const fromDate = document.getElementById('quickStatementFromDate')?.value || '';
+            const toDate = document.getElementById('quickStatementToDate')?.value || '';
+            const arabicMonths = [
+                'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+            ];
+            if (!fromDate && !toDate) return 'كافة الفترات';
+            if (fromDate && fromDate.endsWith('-01')) {
+                const mIdx = parseInt(fromDate.slice(5, 7), 10) - 1;
+                const yr = fromDate.slice(0, 4);
+                if (!toDate || toDate.startsWith(`${yr}-${fromDate.slice(5, 7)}`)) {
+                    return `شهر ${arabicMonths[mIdx] || ''} ${yr} (${fromDate} إلى ${toDate || 'الآن'})`;
+                }
+            }
+            return `من (${fromDate || 'البداية'}) إلى (${toDate || 'الآن'})`;
+        }
+
+        function onQuickStatementSearchInput() {
+            const input = document.getElementById('quickStatementSearchInput');
+            const clearBtn = document.getElementById('quickStatementClearBtn');
+            const resultBox = document.getElementById('qsResultBox');
+            if (!input || !resultBox) return;
+
+            const q = input.value.trim();
+            if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
+
+            if (!q) {
+                qsCurrentMatches = [];
+                resultBox.style.display = 'none';
+                resultBox.innerHTML = '';
+                return;
+            }
+
+            const matches = aggregateClientWithdrawalsForStatement(q);
+            qsCurrentMatches = matches;
+            resultBox.style.display = 'block';
+
+            if (matches.length === 0) {
+                resultBox.innerHTML = `
+                    <div style="font-size:12px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:7px 10px; border-radius:7px;">
+                        ⚠️ لا يوجد عميل مطابق لـ <b>"${qsEscapeHtml(q)}"</b> بالاسم أو الكود.
+                    </div>
+                `;
+                return;
+            }
+
+            const top = matches[0];
+            const cartons = Math.floor(top.totalRibbons / 50);
+            const rem = Math.round(top.totalRibbons % 50);
+            const qtySummary = `${cartons} كرتونة و ${rem} رابطة`;
+
+            let extraMatchesHtml = '';
+            if (matches.length > 1) {
+                const subRows = matches.slice(1, 6).map((m, i) => {
+                    const idx = i + 1;
+                    const cCount = Math.floor(m.totalRibbons / 50);
+                    const rCount = Math.round(m.totalRibbons % 50);
+                    return `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:5px 8px; border-top:1px solid #e2e8f0; font-size:11.5px; flex-wrap:wrap;">
+                            <div>
+                                <b>${qsEscapeHtml(m.clientName)}</b>
+                                <span style="color:#64748b;">(${qsEscapeHtml(m.clientCode)})</span>
+                                — <span style="color:#0369a1;">${m.invoicesCount} فواتير</span>
+                                — <span style="color:#15803d; font-weight:bold;">${cCount} ك + ${rCount} ر</span>
+                                — <b>${m.totalAmount.toFixed(2)} ج.م</b>
+                            </div>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="qs-btn-usb" style="padding:4px 8px; font-size:11px;" onclick="printQuickClientStatementUSB(${idx})">🖨️ USB</button>
+                                <button type="button" class="qs-btn-rawbt" style="padding:4px 8px; font-size:11px;" onclick="printQuickClientStatementRawBT(${idx})">📱 RawBT</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                extraMatchesHtml = `
+                    <div style="margin-top:6px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:7px; overflow:hidden;">
+                        <div style="padding:4px 8px; font-size:11px; font-weight:bold; color:#475569; background:#e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                            <span>عملاء آخرون مطابقون (${matches.length - 1}):</span>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="qs-btn-usb" style="padding:3px 7px; font-size:10.5px;" onclick="printAllMatchedQuickStatementsUSB()">🖨️ طباعة الكل (${matches.length})</button>
+                                <button type="button" class="qs-btn-rawbt" style="padding:3px 7px; font-size:10.5px;" onclick="printAllMatchedQuickStatementsRawBT()">📲 RawBT الكل</button>
+                            </div>
+                        </div>
+                        ${subRows}
+                    </div>
+                `;
+            }
+
+            resultBox.innerHTML = `
+                <div class="qs-summary-card">
+                    <div style="font-size:12px; line-height:1.5;">
+                        <div>
+                            👤 <b>${qsEscapeHtml(top.clientName)}</b>
+                            <span style="background:#e2e8f0; color:#334155; padding:1px 6px; border-radius:5px; font-size:11px; font-weight:bold;">كود: ${qsEscapeHtml(top.clientCode)}</span>
+                            ${top.route ? `<span style="color:#64748b; font-size:11px;">| خط: ${qsEscapeHtml(top.route)}</span>` : ''}
+                        </div>
+                        <div style="color:#334155;">
+                            🧾 الفواتير: <b style="color:#0369a1;">${top.invoicesCount}</b>
+                            | 📦 المسحوب: <b style="color:#15803d;">${qtySummary}</b>
+                            | 💰 الإجمالي: <b style="color:#0f172a;">${top.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م</b>
+                        </div>
+                    </div>
+                    <div class="qs-print-btns">
+                        <button type="button" class="qs-btn-usb" onclick="printQuickClientStatementUSB(0)">
+                            🖨️ طباعة ريسيت (USB)
+                        </button>
+                        <button type="button" class="qs-btn-rawbt" onclick="printQuickClientStatementRawBT(0)">
+                            📱 طباعة (RawBT)
+                        </button>
+                    </div>
+                </div>
+                ${extraMatchesHtml}
+            `;
+        }
+
+        function clearQuickStatementSearch() {
+            const input = document.getElementById('quickStatementSearchInput');
+            if (input) {
+                input.value = '';
+                onQuickStatementSearchInput();
+                input.focus();
+            }
+        }
+
+        function handleQuickStatementKeydown(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (qsCurrentMatches.length > 0) {
+                    printQuickClientStatementUSB(0);
+                } else {
+                    if (typeof showToast === 'function') showToast('⚠️ ابحث عن عميل صحيح أولاً للطباعة.', 'warning');
+                }
+            } else if (e.key === 'Escape') {
+                clearQuickStatementSearch();
+            }
+        }
+
+        function buildQuickClientStatementReceiptHtml(c) {
+            const cName = (typeof systemSettings === 'object' && systemSettings.companyName) ? systemSettings.companyName : 'BLACK HORSE';
+            const cSub = (typeof systemSettings === 'object' && systemSettings.companySubtitle) ? systemSettings.companySubtitle : 'شركة بلاك هورس - موزع معتمد';
+            const cTax = (typeof systemSettings === 'object' && systemSettings.taxInfo) ? systemSettings.taxInfo : 'كود النشاط: 7761 | س.ت: 76027';
+            const periodLabel = getQuickStatementPeriodText();
+
+            const cartons = Math.floor(c.totalRibbons / 50);
+            const rem = Math.round(c.totalRibbons % 50);
+            const totalQtyStr = `${cartons} كرتونة و ${rem} رابطة`;
+
+            let itemsHtml = '';
+            const itemEntries = Object.entries(c.itemsMap || {}).filter(([, qty]) => qty > 0);
+            itemEntries.forEach(([prodName, qty]) => {
+                const pCartons = Math.floor(qty / 50);
+                const pRem = Math.round(qty % 50);
+                const unitDetail = pCartons > 0
+                    ? `${pCartons} ك${pRem > 0 ? ` + ${pRem} ر` : ''}`
+                    : `${Math.round(qty)} رابطة`;
+
+                itemsHtml += `
+                    <tr>
+                        <td style="text-align:right; padding:3px 0; border-bottom:1px dotted #999; font-weight:bold;">${qsEscapeHtml(prodName)}</td>
+                        <td style="text-align:center; padding:3px 0; border-bottom:1px dotted #999; font-weight:bold;">${Math.round(qty)}</td>
+                        <td style="text-align:left; padding:3px 0; border-bottom:1px dotted #999;">${qsEscapeHtml(unitDetail)}</td>
+                    </tr>
+                `;
+            });
+
+            return `
+                <div class="receipt-page" style="direction:rtl; font-size:12px; line-height:1.45;">
+                    <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:5px; margin-bottom:6px;">
+                        <div style="font-size:16px; font-weight:900;">${qsEscapeHtml(cName)}</div>
+                        <div style="font-size:10.5px; font-weight:bold;">${qsEscapeHtml(cSub)}</div>
+                        <div style="font-size:9.5px;">${qsEscapeHtml(cTax)}</div>
+                        <div style="font-size:11.5px; font-weight:bold; margin-top:3px;">كشف مسحوبات عميل</div>
+                        <div style="font-size:10px;">${qsEscapeHtml(periodLabel)}</div>
+                    </div>
+
+                    <div style="font-size:11px; margin-bottom:6px;">
+                        <div><b>العميل:</b> ${qsEscapeHtml(c.clientName)} (${qsEscapeHtml(c.clientCode || '-')})</div>
+                        ${c.route ? `<div><b>خط السير:</b> ${qsEscapeHtml(c.route)}</div>` : ''}
+                        ${c.phone ? `<div><b>موبايل:</b> ${qsEscapeHtml(c.phone)}</div>` : ''}
+                        <div><b>عدد الفواتير:</b> ${c.invoicesCount}</div>
+                        ${c.firstDate ? `<div><b>أول سحبة:</b> ${qsEscapeHtml(c.firstDate)} | <b>آخر سحبة:</b> ${qsEscapeHtml(c.lastDate || c.firstDate)}</div>` : ''}
+                    </div>
+
+                    <table style="width:100%; border-collapse:collapse; font-size:11px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:6px 0;">
+                        <thead>
+                            <tr style="border-bottom:1px solid #000;">
+                                <th style="text-align:right; width:48%; padding:3px 0;">الصنف</th>
+                                <th style="text-align:center; width:20%; padding:3px 0;">رابطة</th>
+                                <th style="text-align:left; width:32%; padding:3px 0;">التفصيل</th>
+                            </tr>
+                        </thead>
+                        <tbody>${itemsHtml || '<tr><td colspan="3" style="text-align:center; padding:4px 0;">لا توجد مسحوبات في هذه الفترة</td></tr>'}</tbody>
+                    </table>
+
+                    <div style="font-size:11.5px; margin-top:6px;">
+                        <div><b>إجمالي الكمية:</b> ${qsEscapeHtml(totalQtyStr)} (${Math.round(c.totalRibbons)} رابطة)</div>
+                        <div style="font-size:13.5px; font-weight:900; margin-top:4px; border-top:1px dashed #000; padding-top:4px;">
+                            إجمالي القيمة: ${Number(c.totalAmount || 0).toFixed(2)} ج.م
+                        </div>
+                    </div>
+                    <div style="text-align:center; font-size:9.5px; margin-top:8px; border-top:1px dashed #000; padding-top:4px;">
+                        تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')} — شكراً لتعاملكم معنا
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildQuickClientStatementRawBtText(c) {
+            const cName = (typeof systemSettings === 'object' && systemSettings.companyName) ? systemSettings.companyName : 'BLACK HORSE';
+            const periodLabel = getQuickStatementPeriodText();
+            const cartons = Math.floor(c.totalRibbons / 50);
+            const rem = Math.round(c.totalRibbons % 50);
+            const totalQtyStr = `${cartons} كرتونة و ${rem} رابطة`;
+
+            let txt = `      ${cName}
+`;
+            txt += `     كشف مسحوبات عميل
+`;
+            txt += `${periodLabel}
+`;
+            txt += `--------------------------------
+`;
+            txt += `العميل: ${c.clientName}
+`;
+            txt += `الكود: ${c.clientCode || '-'} | الفواتير: ${c.invoicesCount}
+`;
+            if (c.route) txt += `الخط: ${c.route}
+`;
+            if (c.firstDate) txt += `من: ${c.firstDate} إلى: ${c.lastDate || c.firstDate}
+`;
+            txt += `--------------------------------
+`;
+            txt += `الصنف              الكمية (رابطة)
+`;
+            txt += `--------------------------------
+`;
+
+            const itemEntries = Object.entries(c.itemsMap || {}).filter(([, qty]) => qty > 0);
+            if (itemEntries.length === 0) {
+                txt += `لا توجد مسحوبات في هذه الفترة
+`;
+            } else {
+                itemEntries.forEach(([prodName, qty]) => {
+                    const cleanName = String(prodName).substring(0, 18).padEnd(18, ' ');
+                    txt += `${cleanName} ${String(Math.round(qty)).padStart(6, ' ')}
+`;
+                });
+            }
+
+            txt += `--------------------------------
+`;
+            txt += `إجمالي الكمية: ${totalQtyStr}
+`;
+            txt += `إجمالي القيمة: ${Number(c.totalAmount || 0).toFixed(2)} ج.م
+`;
+            txt += `--------------------------------
+`;
+            txt += `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}
+
+
+
+`;
+            return txt;
+        }
+
+        function printQuickClientStatementUSB(index = 0) {
+            const target = qsCurrentMatches[index];
+            if (!target) {
+                if (typeof showToast === 'function') showToast('⚠️ اختر عميلاً من البحث أولاً.', 'warning');
+                return;
+            }
+            const receiptHtml = buildQuickClientStatementReceiptHtml(target);
+            if (typeof executeThermalIframePrint === 'function') {
+                executeThermalIframePrint(receiptHtml);
+            }
+        }
+
+        function printAllMatchedQuickStatementsUSB() {
+            if (!qsCurrentMatches.length) return;
+            const allHtml = qsCurrentMatches.map(c => buildQuickClientStatementReceiptHtml(c)).join('');
+            if (typeof executeThermalIframePrint === 'function') {
+                executeThermalIframePrint(allHtml);
+            }
+        }
+
+        function sendQuickStatementTextToRawBT(fullText) {
+            const encodedText = encodeURIComponent(fullText);
+            const intentUrl = `intent://rawbt/print?text=${encodedText}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+            const fallbackUrl = `rawbt:${encodedText}`;
+
+            try {
+                window.location.href = fallbackUrl;
+            } catch (e) {
+                window.location.href = intentUrl;
+            }
+
+            setTimeout(() => {
+                if (document.visibilityState === 'visible') {
+                    try { window.location.href = intentUrl; } catch (err) {}
+                }
+            }, 600);
+        }
+
+        function printQuickClientStatementRawBT(index = 0) {
+            const target = qsCurrentMatches[index];
+            if (!target) {
+                if (typeof showToast === 'function') showToast('⚠️ اختر عميلاً من البحث أولاً.', 'warning');
+                return;
+            }
+            sendQuickStatementTextToRawBT(buildQuickClientStatementRawBtText(target));
+        }
+
+        function printAllMatchedQuickStatementsRawBT() {
+            if (!qsCurrentMatches.length) return;
+            const fullText = qsCurrentMatches.map(c => buildQuickClientStatementRawBtText(c)).join('\n\n--------------------------------\n\n');
+            sendQuickStatementTextToRawBT(fullText);
+        }
+
+</script>
 </body>
 </html>
