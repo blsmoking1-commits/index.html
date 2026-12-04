@@ -1391,12 +1391,28 @@ html {
  from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } 
 }
 @page {
+            size: 72mm auto;
             margin: 0mm !important;
         }
+        .num-ltr {
+            direction: ltr !important;
+            unicode-bidi: isolate !important;
+            display: inline-block;
+            white-space: nowrap !important;
+        }
         @media print {
-            body * { visibility: hidden; }
-            #thermalPrintArea, #thermalPrintArea * { visibility: visible; color: #000 !important; }
-            #thermalPrintArea {
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+            }
+            body.thermal-printing * { visibility: hidden; }
+            body.thermal-printing #thermalPrintArea,
+            body.thermal-printing #thermalPrintArea * {
+                visibility: visible;
+                color: #000 !important;
+            }
+            body.thermal-printing #thermalPrintArea {
                 box-sizing: border-box;
                 position: absolute;
                 left: 0;
@@ -1404,21 +1420,24 @@ html {
                 width: 72mm !important;
                 max-width: 72mm !important;
                 margin: 0 !important;
-                padding: 2mm 2mm 2mm 4.5mm !important;
+                padding: 2mm 2.5mm !important;
                 color: #000 !important;
                 background: #fff !important;
-                font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+                font-family: Tahoma, 'Segoe UI', Arial, sans-serif;
                 font-size: 12px;
+                font-weight: 600;
+                line-height: 1.4;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
             #thermalPrintArea table {
                 width: 100% !important;
-                table-layout: fixed;
+                border-collapse: collapse;
             }
             #thermalPrintArea th, #thermalPrintArea td {
                 word-wrap: break-word;
                 overflow-wrap: break-word;
+                vertical-align: top;
             }
         }
 #bhErpRoot .client-autocomplete-wrap {
@@ -4395,59 +4414,397 @@ html {
             }
         }
 
-        async function printViaRawBT(specificInv = null) {
-            const rec = specificInv;
-            if (!rec) return;
+        // ==================== محرك رسم الريسيت بدقة 576px (203 DPI) لمنع تداخل العربي والأرقام في RawBT والبلوتوث ====================
+        function renderThermalReceiptsToCanvas(receiptSpecsList) {
+            const specs = Array.isArray(receiptSpecsList) ? receiptSpecsList : [receiptSpecsList];
+            const W = 576;
+            const padX = 14;
+            const contentW = W - padX * 2;
+            const measureCanvas = document.createElement('canvas');
+            const mCtx = measureCanvas.getContext('2d');
 
-            let cName = systemSettings.companyName || "BLACK HORSE";
-            let cTax = systemSettings.taxInfo || "كود النشاط: 7761 | س.ت: 76027";
-            let cInvEmail = systemSettings.invoiceEmail || "hosamrezoo@gmail.com";
+            function wrapRtlText(ctx, text, maxW, font) {
+                ctx.font = font;
+                const raw = String(text ?? '').trim();
+                if (!raw) return [''];
+                const words = raw.split(/\s+/);
+                const lines = [];
+                let current = '';
+                for (const w of words) {
+                    const test = current ? current + ' ' + w : w;
+                    if (ctx.measureText(test).width <= maxW) {
+                        current = test;
+                    } else {
+                        if (current) lines.push(current);
+                        if (ctx.measureText(w).width <= maxW) {
+                            current = w;
+                        } else {
+                            let part = '';
+                            for (const ch of w) {
+                                if (ctx.measureText(part + ch).width <= maxW) {
+                                    part += ch;
+                                } else {
+                                    if (part) lines.push(part);
+                                    part = ch;
+                                }
+                            }
+                            current = part;
+                        }
+                    }
+                }
+                if (current) lines.push(current);
+                return lines.length ? lines : [''];
+            }
 
-            let receiptText = `      ${cName}\n`;
-            receiptText += `${systemSettings.companySubtitle || 'شركة بلاك هورس - موزع معتمد'}\n`;
-            receiptText += `${cTax}\n`;
-            if (cInvEmail) receiptText += `Email: ${cInvEmail}\n`;
-            receiptText += `--------------------------------\n`;
-            receiptText += `التاريخ: ${rec.date}\n`;
-            receiptText += `فاتورة رقم: #${rec.invNo}\n`;
-            receiptText += `السيارة: ${rec.vehicleName || 'عام'} (عداد: ${rec.odometer || '-'} كم)\n`;
-            receiptText += `العميل: ${rec.client}\n`;
-            if (rec.phone) receiptText += `موبايل: ${rec.phone}\n`;
-            if (rec.village) receiptText += `القرية: ${rec.village}\n`;
-            if (rec.route) receiptText += `الخط: ${rec.route}\n`;
-            if (rec.delegateName) receiptText += `المندوب: ${rec.delegateName}\n`;
-            receiptText += `--------------------------------\n`;
-            receiptText += `المنتج          الكمية  السعر  الإجمالي\n`;
-            receiptText += `--------------------------------\n`;
+            const titleFont = 'bold 30px Tahoma, Arial, sans-serif';
+            const subFont = 'bold 20px Tahoma, Arial, sans-serif';
+            const taxFont = 'bold 17px Tahoma, Arial, sans-serif';
+            const docTitleFont = 'bold 22px Tahoma, Arial, sans-serif';
+            const metaFont = 'bold 20px Tahoma, Arial, sans-serif';
+            const thFont = 'bold 19px Tahoma, Arial, sans-serif';
+            const tdFont = 'bold 19px Tahoma, Arial, sans-serif';
+            const totalFont = 'bold 26px Tahoma, Arial, sans-serif';
 
-            rec.items.forEach(it => {
-                let nameLine = (it.name || '').substring(0, 16).padEnd(16, ' ');
-                let qStr = String(it.qty).padStart(4, ' ');
-                let pStr = String(it.price).padStart(6, ' ');
-                let totStr = it.total.toFixed(2).padStart(8, ' ');
-                receiptText += `${nameLine} ${qStr} ${pStr} ${totStr}\n`;
+            const layoutPlans = specs.map((spec, sIdx) => {
+                let h = 22;
+                h += 38; // title
+                if (spec.subtitle) h += 28;
+                if (spec.tax) h += 26;
+                if (spec.email) h += 24;
+                if (spec.docTitle) h += 30;
+                h += 14; // divider
+
+                const wrappedMeta = (spec.metaLines || []).map(ml => {
+                    if (typeof ml === 'object' && ml !== null && ('right' in ml || 'left' in ml)) {
+                        h += 28;
+                        return { pair: true, right: String(ml.right || ''), left: String(ml.left || '') };
+                    }
+                    const lines = wrapRtlText(mCtx, ml, contentW, metaFont);
+                    h += lines.length * 28;
+                    return { pair: false, lines };
+                });
+
+                h += 14; // divider
+
+                const sections = (spec.sections || []).map(sec => {
+                    let secH = 0;
+                    if (sec.sectionTitle) secH += 30;
+                    const cols = sec.columns || [];
+                    const col0W = cols.length ? Math.max(80, Math.floor(contentW * cols[0].ratio) - 8) : contentW;
+                    secH += 34; // table header
+                    const preparedRows = (sec.rows || []).map(r => {
+                        const nameLines = wrapRtlText(mCtx, r[0], col0W, tdFont);
+                        const rowH = Math.max(32, nameLines.length * 26 + 8);
+                        secH += rowH;
+                        return { nameLines, cells: r, rowH };
+                    });
+                    secH += 12;
+                    return { sectionTitle: sec.sectionTitle, cols, preparedRows, secH };
+                });
+
+                sections.forEach(s => { h += s.secH; });
+
+                (spec.footerLines || []).forEach(f => {
+                    if (f.dividerTop) h += 10;
+                    h += f.big ? 38 : 28;
+                });
+
+                h += (sIdx < specs.length - 1) ? 36 : 48;
+                return { spec, wrappedMeta, sections, height: h };
             });
 
-            receiptText += `--------------------------------\n`;
-            receiptText += `الإجمالي الكلي:        ${rec.total.toFixed(2)} ج.م\n`;
-            receiptText += `--------------------------------\n`;
-            receiptText += `        شكراً لتعاملكم معنا\n\n\n\n`;
+            const totalHeight = layoutPlans.reduce((acc, p) => acc + p.height, 0);
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = Math.max(120, totalHeight);
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
 
-            const encodedText = encodeURIComponent(receiptText);
-            const intentUrl = `intent://rawbt/print?text=${encodedText}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
-            const fallbackUrl = `rawbt:${encodedText}`;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, canvas.height);
+            ctx.fillStyle = '#000000';
+
+            let curY = 0;
+            layoutPlans.forEach((plan, sIdx) => {
+                const { spec, wrappedMeta, sections } = plan;
+                curY += 22;
+
+                ctx.textAlign = 'center';
+                ctx.direction = 'rtl';
+                ctx.font = titleFont;
+                ctx.fillText(String(spec.title || 'BLACK HORSE'), W / 2, curY + 24);
+                curY += 38;
+
+                if (spec.subtitle) {
+                    ctx.font = subFont;
+                    ctx.fillText(String(spec.subtitle), W / 2, curY + 18);
+                    curY += 28;
+                }
+                if (spec.tax) {
+                    ctx.font = taxFont;
+                    ctx.fillText(String(spec.tax), W / 2, curY + 16);
+                    curY += 26;
+                }
+                if (spec.email) {
+                    ctx.direction = 'ltr';
+                    ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
+                    ctx.fillText(String(spec.email), W / 2, curY + 15);
+                    curY += 24;
+                    ctx.direction = 'rtl';
+                }
+                if (spec.docTitle) {
+                    ctx.font = docTitleFont;
+                    ctx.fillText(String(spec.docTitle), W / 2, curY + 20);
+                    curY += 30;
+                }
+
+                ctx.fillRect(padX, curY + 3, contentW, 2);
+                curY += 14;
+
+                // بيانات الفاتورة والعميل
+                ctx.font = metaFont;
+                wrappedMeta.forEach(item => {
+                    if (item.pair) {
+                        ctx.direction = 'rtl';
+                        ctx.textAlign = 'right';
+                        ctx.fillText(item.right, W - padX, curY + 20);
+                        ctx.direction = 'ltr';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(item.left, padX, curY + 20);
+                        curY += 28;
+                    } else {
+                        ctx.direction = 'rtl';
+                        ctx.textAlign = 'right';
+                        item.lines.forEach(wl => {
+                            ctx.fillText(wl, W - padX, curY + 20);
+                            curY += 28;
+                        });
+                    }
+                });
+
+                ctx.fillRect(padX, curY + 3, contentW, 2);
+                curY += 14;
+
+                // رسم الجداول والأقسام
+                sections.forEach(sec => {
+                    if (sec.sectionTitle) {
+                        ctx.direction = 'rtl';
+                        ctx.textAlign = 'right';
+                        ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
+                        ctx.fillText(sec.sectionTitle, W - padX, curY + 20);
+                        curY += 30;
+                    }
+
+                    let rightCursor = W - padX;
+                    const colBounds = sec.cols.map(col => {
+                        const cw = Math.floor(contentW * col.ratio);
+                        const right = rightCursor;
+                        const left = rightCursor - cw;
+                        rightCursor = left;
+                        return { left, right, center: left + cw / 2, align: col.align || 'center', ltr: !!col.ltr };
+                    });
+
+                    ctx.font = thFont;
+                    ctx.direction = 'rtl';
+                    sec.cols.forEach((col, idx) => {
+                        const b = colBounds[idx];
+                        ctx.textAlign = b.align;
+                        const drawX = b.align === 'right' ? b.right - 2 : (b.align === 'left' ? b.left + 2 : b.center);
+                        ctx.fillText(col.label, drawX, curY + 22);
+                    });
+                    curY += 30;
+                    ctx.fillRect(padX, curY, contentW, 2);
+                    curY += 4;
+
+                    ctx.font = tdFont;
+                    sec.preparedRows.forEach(pr => {
+                        // العمود الأول: اسم الصنف أو البيان (يمين RTL مع التفاف متعدد الأسطر)
+                        ctx.textAlign = 'right';
+                        ctx.direction = 'rtl';
+                        pr.nameLines.forEach((nl, li) => {
+                            ctx.fillText(nl, colBounds[0].right - 2, curY + 21 + li * 25);
+                        });
+
+                        // الأعمدة الرقمية: معزولة الاتجاه لمنع الانعكاس
+                        for (let c = 1; c < sec.cols.length; c++) {
+                            const b = colBounds[c];
+                            ctx.textAlign = b.align;
+                            ctx.direction = b.ltr ? 'ltr' : 'rtl';
+                            const drawX = b.align === 'right' ? b.right - 2 : (b.align === 'left' ? b.left + 2 : b.center);
+                            ctx.fillText(String(pr.cells[c] ?? ''), drawX, curY + 21);
+                        }
+
+                        curY += pr.rowH;
+                        ctx.fillStyle = '#999999';
+                        ctx.fillRect(padX, curY - 3, contentW, 1);
+                        ctx.fillStyle = '#000000';
+                    });
+
+                    curY += 4;
+                    ctx.fillRect(padX, curY, contentW, 2);
+                    curY += 8;
+                });
+
+                // الإجماليات والتذييل
+                (spec.footerLines || []).forEach(f => {
+                    if (f.dividerTop) {
+                        ctx.fillRect(padX, curY + 2, contentW, 2);
+                        curY += 10;
+                    }
+                    ctx.direction = f.ltr ? 'ltr' : 'rtl';
+                    ctx.textAlign = f.align || 'right';
+                    ctx.font = f.big ? totalFont : metaFont;
+                    const xPos = f.align === 'center' ? W / 2 : (f.align === 'left' ? padX : W - padX);
+                    ctx.fillText(String(f.text || ''), xPos, curY + (f.big ? 25 : 20));
+                    curY += f.big ? 38 : 28;
+                });
+
+                if (sIdx < layoutPlans.length - 1) {
+                    curY += 12;
+                    for (let dx = padX; dx < W - padX; dx += 14) {
+                        ctx.fillRect(dx, curY, 8, 2);
+                    }
+                    curY += 24;
+                } else {
+                    curY += 48;
+                }
+            });
+
+            return canvas;
+        }
+
+        function renderThermalReceiptsToPngBase64(receiptSpecsList) {
+            const canvas = renderThermalReceiptsToCanvas(receiptSpecsList);
+            const ctx = canvas.getContext('2d');
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                const val = lum < 175 ? 0 : 255;
+                d[i] = val;
+                d[i + 1] = val;
+                d[i + 2] = val;
+                d[i + 3] = 255;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return canvas.toDataURL('image/png').split(',')[1];
+        }
+
+        function sendPngBase64ToRawBT(base64Png) {
+            const dataUri = `data:image/png;base64,${base64Png}`;
+            const rawbtUri = `rawbt:${dataUri}`;
+            const intentUri = `intent:${dataUri}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+            let launched = false;
+            const onVis = () => {
+                if (document.visibilityState === 'hidden') launched = true;
+            };
+            document.addEventListener('visibilitychange', onVis, { once: true });
 
             try {
-                window.location.href = fallbackUrl;
+                window.location.href = rawbtUri;
             } catch (e) {
-                window.location.href = intentUrl;
+                window.location.href = intentUri;
             }
 
             setTimeout(() => {
-                if (document.visibilityState === 'visible') {
-                    try { window.location.href = intentUrl; } catch (err) {}
+                document.removeEventListener('visibilitychange', onVis);
+                if (!launched && document.visibilityState === 'visible') {
+                    try { window.location.href = intentUri; } catch (err) {}
                 }
-            }, 600);
+            }, 900);
+        }
+
+        function buildInvoiceReceiptSpec(rec) {
+            const cName = systemSettings.companyName || "BLACK HORSE";
+            const cSub = systemSettings.companySubtitle || "شركة بلاك هورس - موزع معتمد";
+            const cTax = systemSettings.taxInfo || "كود النشاط: 7761 | س.ت: 76027";
+            const cInvEmail = systemSettings.invoiceEmail || "hosamrezoo@gmail.com";
+
+            const metaLines = [
+                { right: `التاريخ: ${rec.date || ''}`, left: `#${rec.invNo || ''}` },
+                { right: `السيارة: ${rec.vehicleName || 'عام'}`, left: `${rec.odometer || '-'} km` },
+                `العميل: ${rec.client || ''}`
+            ];
+            if (rec.phone) metaLines.push(`موبايل: ${rec.phone}`);
+            if (rec.village) metaLines.push(`القرية: ${rec.village}`);
+            if (rec.route) metaLines.push(`الخط: ${rec.route}`);
+            if (rec.delegateName) metaLines.push(`المندوب: ${rec.delegateName}`);
+
+            const rows = (rec.items || []).map(it => [
+                String(it.name || ''),
+                String(it.qty ?? 0),
+                Number(it.price || 0).toFixed(2),
+                Number(it.total || 0).toFixed(2)
+            ]);
+
+            return {
+                title: cName,
+                subtitle: cSub,
+                tax: cTax,
+                email: cInvEmail ? `Email: ${cInvEmail}` : '',
+                metaLines,
+                sections: [{
+                    columns: [
+                        { label: 'الصنف', ratio: 0.44, align: 'right', ltr: false },
+                        { label: 'كمية', ratio: 0.14, align: 'center', ltr: true },
+                        { label: 'سعر', ratio: 0.19, align: 'center', ltr: true },
+                        { label: 'إجمالي', ratio: 0.23, align: 'left', ltr: true }
+                    ],
+                    rows
+                }],
+                footerLines: [
+                    { text: `الإجمالي الكلي: ${Number(rec.total || 0).toFixed(2)} ج.م`, align: 'left', big: true },
+                    { text: 'شكراً لتعاملكم معنا', align: 'center', dividerTop: true }
+                ]
+            };
+        }
+
+        function canvasToEscPosRasterBytes(canvas) {
+            const width = canvas.width; // 576px => 72 bytes per row
+            const height = canvas.height;
+            const ctx = canvas.getContext('2d');
+            const imgData = ctx.getImageData(0, 0, width, height).data;
+            const bytesPerRow = Math.ceil(width / 8);
+            const rasterData = new Uint8Array(bytesPerRow * height);
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = (y * width + x) * 4;
+                    const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                    if (lum < 160) {
+                        rasterData[y * bytesPerRow + (x >> 3)] |= (0x80 >> (x & 7));
+                    }
+                }
+            }
+
+            const xL = bytesPerRow & 0xFF;
+            const xH = (bytesPerRow >> 8) & 0xFF;
+            const yL = height & 0xFF;
+            const yH = (height >> 8) & 0xFF;
+
+            const initCmd = new Uint8Array([0x1B, 0x40]);
+            const headerCmd = new Uint8Array([0x1D, 0x76, 0x30, 0x00, xL, xH, yL, yH]);
+            const feedAndCut = new Uint8Array([0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x41, 0x00]);
+
+            const full = new Uint8Array(initCmd.length + headerCmd.length + rasterData.length + feedAndCut.length);
+            let offset = 0;
+            full.set(initCmd, offset); offset += initCmd.length;
+            full.set(headerCmd, offset); offset += headerCmd.length;
+            full.set(rasterData, offset); offset += rasterData.length;
+            full.set(feedAndCut, offset);
+            return full;
+        }
+
+        async function printViaRawBT(specificInv = null) {
+            const rec = specificInv;
+            if (!rec) return;
+            try {
+                const spec = buildInvoiceReceiptSpec(rec);
+                const base64Png = renderThermalReceiptsToPngBase64(spec);
+                sendPngBase64ToRawBT(base64Png);
+            } catch (err) {
+                showToast("❌ تعذر تجهيز الفاتورة لطباعة RawBT: " + err.message, "error");
+            }
         }
 
         async function printDirectBluetoothESC(specificInv = null) {
@@ -4461,34 +4818,11 @@ html {
             }
 
             try {
-                let cName = systemSettings.companyName || "BLACK HORSE";
-                let cTax = systemSettings.taxInfo || "كود النشاط: 7761 | س.ت: 76027";
-                let cInvEmail = systemSettings.invoiceEmail || "hosamrezoo@gmail.com";
-                let emailLine = cInvEmail ? `Email: ${cInvEmail}\n` : '';
+                const spec = buildInvoiceReceiptSpec(rec);
+                const canvas = renderThermalReceiptsToCanvas(spec);
+                const fullPayload = canvasToEscPosRasterBytes(canvas);
 
-                let receiptText = `     [ ${cName} ]\n${systemSettings.companySubtitle || 'شركة بلاك هورس - موزع معتمد'}\n${cTax}\n${emailLine}--------------------------------\nالتاريخ: ${rec.date}\nفاتورة: #${rec.invNo}\nالسيارة: ${rec.vehicleName || 'عام'} (عداد: ${rec.odometer || '-'} كم)\nالعميل: ${rec.client}\n${rec.phone ? `موبايل: ${rec.phone}\n`:''}${rec.village ? `القرية: ${rec.village}\n`:''}${rec.route ? `الخط: ${rec.route}\n`:''}--------------------------------\nالمنتج          الكمية  السعر  الإجمالي\n--------------------------------\n`;
-                
-                rec.items.forEach(it => {
-                    let nameLine = it.name.padEnd(16, ' ').substring(0, 16);
-                    let qStr = String(it.qty).padStart(4, ' ');
-                    let pStr = String(it.price).padStart(6, ' ');
-                    let totStr = it.total.toFixed(2).padStart(8, ' ');
-                    receiptText += `${nameLine} ${qStr} ${pStr} ${totStr}\n`;
-                });
-                
-                receiptText += `--------------------------------\nالإجمالي الكلي:        ${rec.total.toFixed(2)} ج.م\n--------------------------------\n       شكراً لتعاملكم معنا\n\n\n\n`;
-
-                const encoder = new TextEncoder();
-                const initCmd = new Uint8Array([0x1B, 0x40]);
-                const textBytes = encoder.encode(receiptText);
-                const cutCmd = new Uint8Array([0x1D, 0x56, 0x41, 0x00]);
-
-                const fullPayload = new Uint8Array(initCmd.length + textBytes.length + cutCmd.length);
-                fullPayload.set(initCmd, 0);
-                fullPayload.set(textBytes, initCmd.length);
-                fullPayload.set(cutCmd, initCmd.length + textBytes.length);
-
-                const CHUNK_SIZE = 100;
+                const CHUNK_SIZE = 120;
                 for (let i = 0; i < fullPayload.length; i += CHUNK_SIZE) {
                     const chunk = fullPayload.slice(i, i + CHUNK_SIZE);
                     if (char.properties.writeWithoutResponse) {
@@ -4496,10 +4830,10 @@ html {
                     } else {
                         await char.writeValue(chunk);
                     }
-                    await new Promise(r => setTimeout(r, 25));
+                    await new Promise(r => setTimeout(r, 20));
                 }
 
-                showToast("✅ تم إرسال أمر الطباعة بنجاح إلى الطابعة الحرارية مباشرة!", "success");
+                showToast("✅ تم إرسال الفاتورة منسقة بالكامل إلى الطابعة الحرارية!", "success");
             } catch (err) {
                 showToast("❌ حدث خطأ أثناء إرسال أمر الطباعة: " + err.message, "error");
             }
@@ -4790,20 +5124,59 @@ html {
             });
         }
 
-        // ==================== طباعة حرارية معزولة (Iframe 72mm + مسافة أمان) ====================
+        // ==================== طباعة حرارية معزولة (Iframe 72mm + عزل الأرقام لمنع لخبطة USB و RawBT الخارجي) ====================
         function executeThermalIframePrint(receiptsHtmlContent) {
             const oldFrame = document.getElementById('hiddenThermalPrintFrame');
             if (oldFrame) oldFrame.remove();
+
+            const printArea = document.getElementById('thermalPrintArea');
+            if (printArea) {
+                printArea.innerHTML = receiptsHtmlContent;
+            }
 
             const iframe = document.createElement('iframe');
             iframe.id = 'hiddenThermalPrintFrame';
             iframe.style.position = 'fixed';
             iframe.style.right = '0';
             iframe.style.bottom = '0';
-            iframe.style.width = '0';
-            iframe.style.height = '0';
+            iframe.style.width = '1px';
+            iframe.style.height = '1px';
+            iframe.style.opacity = '0';
+            iframe.style.pointerEvents = 'none';
             iframe.style.border = '0';
             document.body.appendChild(iframe);
+
+            let printedOnce = false;
+            const triggerPrintNow = () => {
+                if (printedOnce) return;
+                printedOnce = true;
+                setTimeout(() => {
+                    try {
+                        const win = iframe.contentWindow;
+                        if (!win) return;
+                        win.onafterprint = () => {
+                            try { if (iframe && iframe.parentNode) iframe.remove(); } catch (e) {}
+                        };
+                        win.focus();
+                        win.print();
+                    } catch (err) {
+                        if (printArea) {
+                            document.body.classList.add('thermal-printing');
+                            printArea.style.display = 'block';
+                            window.print();
+                            setTimeout(() => {
+                                printArea.style.display = 'none';
+                                document.body.classList.remove('thermal-printing');
+                            }, 1500);
+                        }
+                    }
+                    setTimeout(() => {
+                        try { if (iframe && iframe.parentNode) iframe.remove(); } catch (e) {}
+                    }, 15000);
+                }, 180);
+            };
+
+            iframe.onload = triggerPrintNow;
 
             const doc = iframe.contentWindow.document;
             doc.open();
@@ -4812,9 +5185,11 @@ html {
                 <html lang="ar" dir="rtl">
                 <head>
                   <meta charset="UTF-8" />
+                  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
                   <title>طباعة ريسيت</title>
                   <style>
                     @page {
+                      size: 72mm auto;
                       margin: 0mm !important;
                     }
                     * {
@@ -4826,21 +5201,36 @@ html {
                     html, body {
                       width: 72mm !important;
                       max-width: 72mm !important;
-                      margin: 0 !important;
-                      /* مسافة أمان 4.5 مم من الشمال و 2 مم من اليمين لمنع قص الحروف */
-                      padding: 2mm 2mm 2mm 4.5mm !important;
+                      margin: 0 auto !important;
+                      padding: 2mm 2.5mm !important;
                       background: #fff !important;
-                      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+                      font-family: Tahoma, 'Segoe UI', Arial, sans-serif;
+                      font-size: 12px;
+                      font-weight: 600;
+                      line-height: 1.4;
+                      direction: rtl;
                       -webkit-print-color-adjust: exact;
                       print-color-adjust: exact;
                     }
+                    .num-ltr {
+                      direction: ltr !important;
+                      unicode-bidi: isolate !important;
+                      display: inline-block;
+                      white-space: nowrap !important;
+                    }
                     table {
                       width: 100% !important;
-                      table-layout: fixed;
+                      border-collapse: collapse;
                     }
                     th, td {
                       word-wrap: break-word;
                       overflow-wrap: break-word;
+                      vertical-align: top;
+                    }
+                    td.num-cell, th.num-cell {
+                      white-space: nowrap !important;
+                      word-wrap: normal !important;
+                      overflow-wrap: normal !important;
                     }
                     .receipt-page {
                       width: 100% !important;
@@ -4865,16 +5255,7 @@ html {
                 </html>
             `);
             doc.close();
-
-            iframe.onload = function () {
-                setTimeout(() => {
-                    iframe.contentWindow.focus();
-                    iframe.contentWindow.print();
-                    setTimeout(() => {
-                        if (iframe && iframe.parentNode) iframe.remove();
-                    }, 2000);
-                }, 150);
-            };
+            setTimeout(triggerPrintNow, 300);
         }
 
         // ==================== طباعة مسحوبات كل عميل منفرداً على الريسيت (للأدمن فقط) ====================
@@ -4896,7 +5277,6 @@ html {
             const toDate = document.getElementById('filterToDate')?.value || '';
             const selectedRoute = document.getElementById('reportRouteSelect')?.value || 'ALL';
 
-            // تجميع كافة الفواتير النشطة الخاصة بهذا العميل في الفترة المحددة
             const clientInvoices = cloudSales.filter(s => {
                 if (s.status === 'cancelled') return false;
                 if (!s.client || s.client.trim() !== selectedClient.trim()) return false;
@@ -4914,7 +5294,6 @@ html {
                 return;
             }
 
-            // تجميع الأصناف والكميات والإجماليات
             const itemsSummaryMap = {};
             let grandTotalAmount = 0;
             let totalRibbonsAll = 0;
@@ -4944,44 +5323,63 @@ html {
             const totalCartons = Math.floor(totalRibbonsAll / 50);
             const remRibbons = Math.round(totalRibbonsAll % 50);
 
-            // 1) الطباعة عبر RawBT (أندرويد بلوتوث)
+            // 1) الطباعة عبر RawBT (أندرويد بلوتوث - صورة عالية الدقة بدون لخبطة)
             if (mode === 'rawbt') {
-                let txt = `      ${cName}\n`;
-                txt += `   كشف مسحوبات عميل منفرد\n`;
-                txt += `${cTax}\n`;
-                txt += `--------------------------------\n`;
-                txt += `العميل: ${selectedClient} ${clientCode ? '(' + clientCode + ')' : ''}\n`;
-                if (clientRoute) txt += `الخط: ${clientRoute}\n`;
-                if (clientPhone) txt += `موبايل: ${clientPhone}\n`;
-                txt += `الفترة: ${periodText}\n`;
-                txt += `عدد الفواتير: ${clientInvoices.length}\n`;
-                txt += `--------------------------------\n`;
-                txt += `ملخص الأصناف المسحوبة:\n`;
-                Object.values(itemsSummaryMap).forEach(it => {
+                const metaLines = [
+                    `العميل: ${selectedClient} ${clientCode ? '(' + clientCode + ')' : ''}`
+                ];
+                if (clientRoute) metaLines.push(`الخط: ${clientRoute}`);
+                if (clientPhone) metaLines.push(`موبايل: ${clientPhone}`);
+                metaLines.push(`الفترة: ${periodText}`);
+                metaLines.push(`عدد الفواتير: ${clientInvoices.length}`);
+
+                const itemRows = Object.values(itemsSummaryMap).map(it => {
                     const c = Math.floor(it.ribbons / 50);
                     const r = Math.round(it.ribbons % 50);
-                    const qLabel = c > 0 ? `${c}ك${r > 0 ? '+' + r + 'ر' : ''}` : `${r}ر`;
-                    txt += `• ${it.name}: ${qLabel} = ${it.total.toFixed(2)}\n`;
+                    const qLabel = c > 0 ? `${c} ك${r > 0 ? '+' + r + ' ر' : ''}` : `${r} رابطة`;
+                    return [it.name, qLabel, it.total.toFixed(2)];
                 });
-                txt += `--------------------------------\n`;
-                txt += `تفاصيل الفواتير:\n`;
-                clientInvoices.forEach(inv => {
-                    txt += `#${inv.invNo} | ${inv.date} | ${parseFloat(inv.total).toFixed(2)} ج.م\n`;
-                });
-                txt += `--------------------------------\n`;
-                txt += `إجمالي الكمية: ${totalCartons} كرتونة و ${remRibbons} رابطة\n`;
-                txt += `إجمالي المسحوبات: ${grandTotalAmount.toFixed(2)} ج.م\n`;
-                txt += `--------------------------------\n`;
-                txt += `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}\n\n\n\n`;
 
-                const encoded = encodeURIComponent(txt);
-                const intentUrl = `intent://rawbt/print?text=${encoded}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
-                try { window.location.href = `rawbt:${encoded}`; } catch (e) { window.location.href = intentUrl; }
-                setTimeout(() => {
-                    if (document.visibilityState === 'visible') {
-                        try { window.location.href = intentUrl; } catch (err) {}
-                    }
-                }, 600);
+                const invRows = clientInvoices.map(inv => [
+                    `#${inv.invNo}`,
+                    String(inv.date || ''),
+                    parseFloat(inv.total || 0).toFixed(2)
+                ]);
+
+                const spec = {
+                    title: cName,
+                    docTitle: 'كشف مسحوبات عميل منفرد',
+                    tax: cTax,
+                    metaLines,
+                    sections: [
+                        {
+                            sectionTitle: 'ملخص الأصناف المسحوبة:',
+                            columns: [
+                                { label: 'الصنف', ratio: 0.46, align: 'right', ltr: false },
+                                { label: 'الكمية', ratio: 0.28, align: 'center', ltr: false },
+                                { label: 'القيمة', ratio: 0.26, align: 'left', ltr: true }
+                            ],
+                            rows: itemRows
+                        },
+                        {
+                            sectionTitle: 'سجل الفواتير:',
+                            columns: [
+                                { label: 'الفاتورة', ratio: 0.28, align: 'right', ltr: true },
+                                { label: 'التاريخ', ratio: 0.42, align: 'center', ltr: true },
+                                { label: 'الإجمالي', ratio: 0.30, align: 'left', ltr: true }
+                            ],
+                            rows: invRows
+                        }
+                    ],
+                    footerLines: [
+                        { text: `إجمالي الكمية: ${totalCartons} كرتونة و ${remRibbons} رابطة`, align: 'right' },
+                        { text: `إجمالي المسحوبات: ${grandTotalAmount.toFixed(2)} ج.م`, align: 'left', big: true, dividerTop: true },
+                        { text: `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}`, align: 'center', dividerTop: true }
+                    ]
+                };
+
+                const base64Png = renderThermalReceiptsToPngBase64(spec);
+                sendPngBase64ToRawBT(base64Png);
                 return;
             }
 
@@ -4993,9 +5391,9 @@ html {
                 const qLabel = c > 0 ? `${c} ك${r > 0 ? ' + ' + r + ' ر' : ''}` : `${r} رابطة`;
                 itemsRowsHtml += `
                     <tr>
-                        <td style="text-align:right; font-weight:bold; padding:2px 0;">${it.name}</td>
-                        <td style="text-align:center; padding:2px 0;">${qLabel}</td>
-                        <td style="text-align:left; padding:2px 0;">${it.total.toFixed(2)}</td>
+                        <td style="text-align:right; font-weight:bold; padding:3px 2px; border-bottom:1px dotted #999;">${it.name}</td>
+                        <td class="num-cell" style="text-align:center; padding:3px 2px; border-bottom:1px dotted #999;">${qLabel}</td>
+                        <td class="num-cell" style="text-align:left; padding:3px 2px; border-bottom:1px dotted #999;"><span class="num-ltr">${it.total.toFixed(2)}</span></td>
                     </tr>
                 `;
             });
@@ -5004,9 +5402,9 @@ html {
             clientInvoices.forEach(inv => {
                 invRowsHtml += `
                     <tr>
-                        <td style="text-align:right; padding:2px 0;">#${inv.invNo}</td>
-                        <td style="text-align:center; padding:2px 0;">${inv.date}</td>
-                        <td style="text-align:left; font-weight:bold; padding:2px 0;">${parseFloat(inv.total).toFixed(2)}</td>
+                        <td class="num-cell" style="text-align:right; padding:3px 2px; border-bottom:1px dotted #999;"><span class="num-ltr">#${inv.invNo}</span></td>
+                        <td class="num-cell" style="text-align:center; padding:3px 2px; border-bottom:1px dotted #999;"><span class="num-ltr">${inv.date}</span></td>
+                        <td class="num-cell" style="text-align:left; font-weight:bold; padding:3px 2px; border-bottom:1px dotted #999;"><span class="num-ltr">${parseFloat(inv.total).toFixed(2)}</span></td>
                     </tr>
                 `;
             });
@@ -5015,49 +5413,49 @@ html {
                 <div class="receipt-page" style="text-align:center; width:100%; direction:rtl;">
                     <h2 style="margin:0; font-size:16px; font-weight:900;">${cName}</h2>
                     <p style="margin:2px 0; font-size:12px; font-weight:bold;">كشف مسحوبات عميل منفرد</p>
-                    <div style="font-size:9.5px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">${cTax}</div>
+                    <div style="font-size:10px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">${cTax}</div>
 
-                    <table style="width:100%; font-size:11px; margin:4px 0;">
-                        <tr><td style="text-align:right;">العميل: <b>${selectedClient}</b></td><td style="text-align:left;">${clientCode ? 'كود: ' + clientCode : ''}</td></tr>
-                        ${clientRoute ? `<tr><td colspan="2" style="text-align:right;">الخط: ${clientRoute}</td></tr>` : ''}
-                        ${clientPhone ? `<tr><td colspan="2" style="text-align:right;">موبايل: ${clientPhone}</td></tr>` : ''}
-                        <tr><td colspan="2" style="text-align:right;">الفترة: ${periodText}</td></tr>
-                        <tr><td colspan="2" style="text-align:right;">عدد الفواتير: <b>${clientInvoices.length} فاتورة</b></td></tr>
-                    </table>
+                    <div style="text-align:right; font-size:11.5px; margin:4px 0; line-height:1.5;">
+                        <div>العميل: <b>${selectedClient}</b> ${clientCode ? `(<span class="num-ltr">${clientCode}</span>)` : ''}</div>
+                        ${clientRoute ? `<div>الخط: ${clientRoute}</div>` : ''}
+                        ${clientPhone ? `<div>موبايل: <span class="num-ltr">${clientPhone}</span></div>` : ''}
+                        <div>الفترة: ${periodText}</div>
+                        <div>عدد الفواتير: <b><span class="num-ltr">${clientInvoices.length}</span> فاتورة</b></div>
+                    </div>
 
-                    <div style="font-size:11px; font-weight:bold; text-align:right; margin-top:5px;">📦 ملخص الأصناف المسحوبة:</div>
-                    <table style="width:100%; font-size:10.5px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:3px 0; border-collapse:collapse;">
+                    <div style="font-size:11.5px; font-weight:bold; text-align:right; margin-top:6px;">ملخص الأصناف المسحوبة:</div>
+                    <table style="width:100%; font-size:11px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:3px 0; border-collapse:collapse;">
                         <thead>
-                            <tr style="border-bottom:1px solid #000;">
-                                <th style="text-align:right; width:44%; padding:2px 0;">الصنف</th>
-                                <th style="text-align:center; width:30%; padding:2px 0;">الكمية</th>
-                                <th style="text-align:left; width:26%; padding:2px 0;">القيمة</th>
+                            <tr style="border-bottom:1.5px solid #000;">
+                                <th style="text-align:right; width:46%; padding:3px 2px;">الصنف</th>
+                                <th class="num-cell" style="text-align:center; width:28%; padding:3px 2px;">الكمية</th>
+                                <th class="num-cell" style="text-align:left; width:26%; padding:3px 2px;">القيمة</th>
                             </tr>
                         </thead>
                         <tbody>${itemsRowsHtml}</tbody>
                     </table>
 
-                    <div style="font-size:11px; font-weight:bold; text-align:right; margin-top:5px;">🧾 سجل الفواتير:</div>
-                    <table style="width:100%; font-size:10.5px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:3px 0; border-collapse:collapse;">
+                    <div style="font-size:11.5px; font-weight:bold; text-align:right; margin-top:6px;">سجل الفواتير:</div>
+                    <table style="width:100%; font-size:11px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:3px 0; border-collapse:collapse;">
                         <thead>
-                            <tr style="border-bottom:1px solid #000;">
-                                <th style="text-align:right; width:28%; padding:2px 0;">الفاتورة</th>
-                                <th style="text-align:center; width:42%; padding:2px 0;">التاريخ</th>
-                                <th style="text-align:left; width:30%; padding:2px 0;">الإجمالي</th>
+                            <tr style="border-bottom:1.5px solid #000;">
+                                <th class="num-cell" style="text-align:right; width:26%; padding:3px 2px;">الفاتورة</th>
+                                <th class="num-cell" style="text-align:center; width:44%; padding:3px 2px;">التاريخ</th>
+                                <th class="num-cell" style="text-align:left; width:30%; padding:3px 2px;">الإجمالي</th>
                             </tr>
                         </thead>
                         <tbody>${invRowsHtml}</tbody>
                     </table>
 
-                    <div style="font-size:11.5px; font-weight:bold; margin-top:5px; text-align:right;">
-                        إجمالي الكمية: ${totalCartons} كرتونة و ${remRibbons} رابطة
+                    <div style="font-size:11.5px; font-weight:bold; margin-top:6px; text-align:right;">
+                        إجمالي الكمية: <span class="num-ltr">${totalCartons}</span> كرتونة و <span class="num-ltr">${remRibbons}</span> رابطة
                     </div>
-                    <div style="font-size:14px; font-weight:900; margin:4px 0; text-align:left; border-top:1px solid #000; padding-top:4px;">
-                        إجمالي المسحوبات: ${grandTotalAmount.toFixed(2)} ج.م
+                    <div style="font-size:14px; font-weight:900; margin:5px 0; text-align:left; border-top:1.5px solid #000; padding-top:4px;">
+                        إجمالي المسحوبات: <span class="num-ltr">${grandTotalAmount.toFixed(2)}</span> ج.م
                     </div>
 
-                    <div style="font-size:9.5px; text-align:center; margin-top:6px; border-top:1px dashed #000; padding-top:4px;">
-                        طُبع بتاريخ: ${new Date().toLocaleDateString('ar-EG')}
+                    <div style="font-size:10px; text-align:center; margin-top:6px; border-top:1px dashed #000; padding-top:4px;">
+                        طُبع بتاريخ: <span class="num-ltr">${new Date().toLocaleDateString('ar-EG')}</span>
                     </div>
                 </div>
             `;
@@ -5065,7 +5463,7 @@ html {
             executeThermalIframePrint(receiptHtml);
         }
 
-        // ==================== طباعة حرارية لسطح المكتب ====================
+        // ==================== طباعة حرارية لسطح المكتب (USB / EXE 72mm منسقة بالكامل) ====================
         function printDirectThermalDesktop(specificInv = null) {
             const rec = specificInv;
             if (!rec) return;
@@ -5077,10 +5475,10 @@ html {
             rec.items.forEach(it => {
                 itemsRows += `
                     <tr>
-                        <td style="text-align:right; font-weight:bold; width:42%; padding:2px 0;">${it.name}</td>
-                        <td style="text-align:center; width:16%; padding:2px 0;">${it.qty}</td>
-                        <td style="text-align:center; width:18%; padding:2px 0;">${it.price}</td>
-                        <td style="text-align:left; width:24%; padding:2px 0;">${it.total.toFixed(2)}</td>
+                        <td style="text-align:right; font-weight:bold; width:44%; padding:3px 2px; border-bottom:1px dotted #999;">${it.name}</td>
+                        <td class="num-cell" style="text-align:center; width:14%; padding:3px 2px; border-bottom:1px dotted #999;"><span class="num-ltr">${it.qty}</span></td>
+                        <td class="num-cell" style="text-align:center; width:19%; padding:3px 2px; border-bottom:1px dotted #999;"><span class="num-ltr">${Number(it.price || 0).toFixed(2)}</span></td>
+                        <td class="num-cell" style="text-align:left; font-weight:bold; width:23%; padding:3px 2px; border-bottom:1px dotted #999;"><span class="num-ltr">${Number(it.total || 0).toFixed(2)}</span></td>
                     </tr>
                 `;
             });
@@ -5088,34 +5486,41 @@ html {
             const receiptHtml = `
                 <div class="receipt-page" style="text-align:center; width:100%; direction:rtl;">
                     <h2 style="margin:0; font-size:17px; font-weight:900;">${cName}</h2>
-                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">${systemSettings.companySubtitle || 'موزع معتمد'}</p>
-                    <div style="font-size:9.5px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">${cTax}${systemSettings.invoiceEmail ? `<br>Email: ${systemSettings.invoiceEmail}` : ''}</div>
+                    <p style="margin:2px 0; font-size:11.5px; font-weight:bold;">${systemSettings.companySubtitle || 'موزع معتمد'}</p>
+                    <div style="font-size:10px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:5px;">${cTax}${systemSettings.invoiceEmail ? `<br><span class="num-ltr">Email: ${systemSettings.invoiceEmail}</span>` : ''}</div>
                     
-                    <table style="width:100%; font-size:11px; margin:4px 0;">
-                        <tr><td style="text-align:right;">التاريخ: ${rec.date}</td><td style="text-align:left;">فاتورة: #${rec.invNo}</td></tr>
-                        <tr><td style="text-align:right;">السيارة: ${rec.vehicleName || 'عام'}</td><td style="text-align:left;">عداد: ${rec.odometer || '-'} كم</td></tr>
-                        <tr><td style="text-align:right;">العميل: <b>${rec.client}</b></td><td style="text-align:left;">المندوب: ${rec.delegateName || ''}</td></tr>
-                        ${rec.phone ? `<tr><td colspan="2" style="text-align:right;">موبايل: ${rec.phone}</td></tr>` : ''}
-                        ${rec.route ? `<tr><td colspan="2" style="text-align:right;">الخط: ${rec.route}</td></tr>` : ''}
-                    </table>
+                    <div style="text-align:right; font-size:11.5px; margin:4px 0; line-height:1.5;">
+                        <div style="display:flex; justify-content:space-between; gap:4px;">
+                            <span>التاريخ: <span class="num-ltr">${rec.date || ''}</span></span>
+                            <span>فاتورة: <b><span class="num-ltr">#${rec.invNo || ''}</span></b></span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; gap:4px;">
+                            <span>السيارة: ${rec.vehicleName || 'عام'}</span>
+                            <span>عداد: <span class="num-ltr">${rec.odometer || '-'}</span> كم</span>
+                        </div>
+                        <div>العميل: <b>${rec.client || ''}</b></div>
+                        ${rec.delegateName ? `<div>المندوب: ${rec.delegateName}</div>` : ''}
+                        ${rec.phone ? `<div>موبايل: <span class="num-ltr">${rec.phone}</span></div>` : ''}
+                        ${rec.route ? `<div>الخط: ${rec.route}</div>` : ''}
+                    </div>
 
-                    <table style="width:100%; font-size:11px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:4px 0; border-collapse:collapse;">
+                    <table style="width:100%; font-size:11px; border-top:1.5px dashed #000; border-bottom:1.5px dashed #000; margin:5px 0; border-collapse:collapse;">
                         <thead>
-                            <tr style="border-bottom:1px solid #000;">
-                                <th style="text-align:right; width:42%; padding:3px 0;">الصنف</th>
-                                <th style="text-align:center; width:16%; padding:3px 0;">كمية</th>
-                                <th style="text-align:center; width:18%; padding:3px 0;">سعر</th>
-                                <th style="text-align:left; width:24%; padding:3px 0;">إجمالي</th>
+                            <tr style="border-bottom:1.5px solid #000;">
+                                <th style="text-align:right; width:44%; padding:3px 2px;">الصنف</th>
+                                <th class="num-cell" style="text-align:center; width:14%; padding:3px 2px;">كمية</th>
+                                <th class="num-cell" style="text-align:center; width:19%; padding:3px 2px;">سعر</th>
+                                <th class="num-cell" style="text-align:left; width:23%; padding:3px 2px;">إجمالي</th>
                             </tr>
                         </thead>
                         <tbody>${itemsRows}</tbody>
                     </table>
 
-                    <div style="font-size:14px; font-weight:bold; margin:6px 0; text-align:left;">
-                        الإجمالي الكلي: ${rec.total.toFixed(2)} ج.م
+                    <div style="font-size:14.5px; font-weight:900; margin:6px 0; text-align:left;">
+                        الإجمالي الكلي: <span class="num-ltr">${Number(rec.total || 0).toFixed(2)}</span> ج.م
                     </div>
                     
-                    <div style="font-size:10px; text-align:center; margin-top:8px; border-top:1px dashed #000; padding-top:4px;">
+                    <div style="font-size:10.5px; text-align:center; margin-top:8px; border-top:1px dashed #000; padding-top:4px;">
                         شكراً لتعاملكم معنا
                     </div>
                 </div>
@@ -8792,18 +9197,20 @@ function exportClientWithdrawalsExcel() {
             const stmtHtml = `
                 <div class="receipt-page" style="text-align:center; width:100%; direction:rtl;">
                     <h3 style="margin:0; font-size:16px; font-weight:900;">${cName}</h3>
-                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">كشف حساب ذمة شهري - قطاع منوف</p>
-                    <div style="font-size:10px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">الشهر: ${monthStr}</div>
+                    <p style="margin:2px 0; font-size:11.5px; font-weight:bold;">كشف حساب ذمة شهري - قطاع منوف</p>
+                    <div style="font-size:10.5px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:5px;">الشهر: <span class="num-ltr">${monthStr}</span></div>
                     <div style="text-align:right; font-size:12px; margin:6px 0; line-height:1.7;">
-                        <b>العميل: ${clientName}</b><br>
-                        رصيد سابق مرحل: ${prev.toFixed(2)} ج.م<br>
-                        مسحوبات الشهر: ${sales.toFixed(2)} ج.م<br>
-                        سداد وتحصيلات: ${paid.toFixed(2)} ج.م<br>
-                        --------------------------------<br>
-                        <b>الصافي المتبقي المرحل: ${closing.toFixed(2)} ج.م</b>
+                        <div><b>العميل: ${clientName}</b></div>
+                        <div style="display:flex; justify-content:space-between;"><span>رصيد سابق مرحل:</span><b><span class="num-ltr">${prev.toFixed(2)}</span> ج.م</b></div>
+                        <div style="display:flex; justify-content:space-between;"><span>مسحوبات الشهر:</span><b><span class="num-ltr">${sales.toFixed(2)}</span> ج.م</b></div>
+                        <div style="display:flex; justify-content:space-between;"><span>سداد وتحصيلات:</span><b><span class="num-ltr">${paid.toFixed(2)}</span> ج.م</b></div>
+                        <div style="border-top:1.5px dashed #000; margin-top:4px; padding-top:4px; display:flex; justify-content:space-between; font-size:13px;">
+                            <b>الصافي المتبقي المرحل:</b>
+                            <b><span class="num-ltr">${closing.toFixed(2)}</span> ج.م</b>
+                        </div>
                     </div>
                     <div style="font-size:10px; text-align:center; margin-top:8px; border-top:1px dashed #000; padding-top:4px;">
-                        تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}
+                        تاريخ الطباعة: <span class="num-ltr">${new Date().toLocaleDateString('ar-EG')}</span>
                     </div>
                 </div>
             `;
@@ -12843,9 +13250,9 @@ initSalesForm = function() {
 
                 itemsHtml += `
                     <tr>
-                        <td style="text-align:right; padding:3px 0; border-bottom:1px dotted #999; font-weight:bold;">${qsEscapeHtml(prodName)}</td>
-                        <td style="text-align:center; padding:3px 0; border-bottom:1px dotted #999; font-weight:bold;">${Math.round(qty)}</td>
-                        <td style="text-align:left; padding:3px 0; border-bottom:1px dotted #999;">${qsEscapeHtml(unitDetail)}</td>
+                        <td style="text-align:right; width:46%; padding:3px 2px; border-bottom:1px dotted #999; font-weight:bold;">${qsEscapeHtml(prodName)}</td>
+                        <td class="num-cell" style="text-align:center; width:20%; padding:3px 2px; border-bottom:1px dotted #999; font-weight:bold;"><span class="num-ltr">${Math.round(qty)}</span></td>
+                        <td class="num-cell" style="text-align:left; width:34%; padding:3px 2px; border-bottom:1px dotted #999;">${qsEscapeHtml(unitDetail)}</td>
                     </tr>
                 `;
             });
@@ -12860,94 +13267,87 @@ initSalesForm = function() {
                         <div style="font-size:10px;">${qsEscapeHtml(periodLabel)}</div>
                     </div>
 
-                    <div style="font-size:11px; margin-bottom:6px;">
-                        <div><b>العميل:</b> ${qsEscapeHtml(c.clientName)} (${qsEscapeHtml(c.clientCode || '-')})</div>
+                    <div style="font-size:11.5px; margin-bottom:6px; text-align:right; line-height:1.5;">
+                        <div><b>العميل:</b> ${qsEscapeHtml(c.clientName)} (<span class="num-ltr">${qsEscapeHtml(c.clientCode || '-')}</span>)</div>
                         ${c.route ? `<div><b>خط السير:</b> ${qsEscapeHtml(c.route)}</div>` : ''}
-                        ${c.phone ? `<div><b>موبايل:</b> ${qsEscapeHtml(c.phone)}</div>` : ''}
-                        <div><b>عدد الفواتير:</b> ${c.invoicesCount}</div>
-                        ${c.firstDate ? `<div><b>أول سحبة:</b> ${qsEscapeHtml(c.firstDate)} | <b>آخر سحبة:</b> ${qsEscapeHtml(c.lastDate || c.firstDate)}</div>` : ''}
+                        ${c.phone ? `<div><b>موبايل:</b> <span class="num-ltr">${qsEscapeHtml(c.phone)}</span></div>` : ''}
+                        <div><b>عدد الفواتير:</b> <span class="num-ltr">${c.invoicesCount}</span></div>
+                        ${c.firstDate ? `<div><b>أول سحبة:</b> <span class="num-ltr">${qsEscapeHtml(c.firstDate)}</span> | <b>آخر سحبة:</b> <span class="num-ltr">${qsEscapeHtml(c.lastDate || c.firstDate)}</span></div>` : ''}
                     </div>
 
-                    <table style="width:100%; border-collapse:collapse; font-size:11px; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:6px 0;">
+                    <table style="width:100%; border-collapse:collapse; font-size:11px; border-top:1.5px dashed #000; border-bottom:1.5px dashed #000; margin:6px 0;">
                         <thead>
-                            <tr style="border-bottom:1px solid #000;">
-                                <th style="text-align:right; width:48%; padding:3px 0;">الصنف</th>
-                                <th style="text-align:center; width:20%; padding:3px 0;">رابطة</th>
-                                <th style="text-align:left; width:32%; padding:3px 0;">التفصيل</th>
+                            <tr style="border-bottom:1.5px solid #000;">
+                                <th style="text-align:right; width:46%; padding:3px 2px;">الصنف</th>
+                                <th class="num-cell" style="text-align:center; width:20%; padding:3px 2px;">رابطة</th>
+                                <th class="num-cell" style="text-align:left; width:34%; padding:3px 2px;">التفصيل</th>
                             </tr>
                         </thead>
                         <tbody>${itemsHtml || '<tr><td colspan="3" style="text-align:center; padding:4px 0;">لا توجد مسحوبات في هذه الفترة</td></tr>'}</tbody>
                     </table>
 
-                    <div style="font-size:11.5px; margin-top:6px;">
-                        <div><b>إجمالي الكمية:</b> ${qsEscapeHtml(totalQtyStr)} (${Math.round(c.totalRibbons)} رابطة)</div>
-                        <div style="font-size:13.5px; font-weight:900; margin-top:4px; border-top:1px dashed #000; padding-top:4px;">
-                            إجمالي القيمة: ${Number(c.totalAmount || 0).toFixed(2)} ج.م
+                    <div style="font-size:11.5px; margin-top:6px; text-align:right;">
+                        <div><b>إجمالي الكمية:</b> ${qsEscapeHtml(totalQtyStr)} (<span class="num-ltr">${Math.round(c.totalRibbons)}</span> رابطة)</div>
+                        <div style="font-size:14px; font-weight:900; margin-top:4px; border-top:1.5px dashed #000; padding-top:4px; text-align:left;">
+                            إجمالي القيمة: <span class="num-ltr">${Number(c.totalAmount || 0).toFixed(2)}</span> ج.م
                         </div>
                     </div>
                     <div style="text-align:center; font-size:9.5px; margin-top:8px; border-top:1px dashed #000; padding-top:4px;">
-                        تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')} — شكراً لتعاملكم معنا
+                        تاريخ الطباعة: <span class="num-ltr">${new Date().toLocaleDateString('ar-EG')}</span> — شكراً لتعاملكم معنا
                     </div>
                 </div>
             `;
         }
 
-        function buildQuickClientStatementRawBtText(c) {
+        function buildQuickClientStatementReceiptSpec(c) {
             const cName = (typeof systemSettings === 'object' && systemSettings.companyName) ? systemSettings.companyName : 'BLACK HORSE';
+            const cSub = (typeof systemSettings === 'object' && systemSettings.companySubtitle) ? systemSettings.companySubtitle : 'شركة بلاك هورس - موزع معتمد';
+            const cTax = (typeof systemSettings === 'object' && systemSettings.taxInfo) ? systemSettings.taxInfo : 'كود النشاط: 7761 | س.ت: 76027';
             const periodLabel = getQuickStatementPeriodText();
             const cartons = Math.floor(c.totalRibbons / 50);
             const rem = Math.round(c.totalRibbons % 50);
             const totalQtyStr = `${cartons} كرتونة و ${rem} رابطة`;
 
-            let txt = `      ${cName}
-`;
-            txt += `     كشف مسحوبات عميل
-`;
-            txt += `${periodLabel}
-`;
-            txt += `--------------------------------
-`;
-            txt += `العميل: ${c.clientName}
-`;
-            txt += `الكود: ${c.clientCode || '-'} | الفواتير: ${c.invoicesCount}
-`;
-            if (c.route) txt += `الخط: ${c.route}
-`;
-            if (c.firstDate) txt += `من: ${c.firstDate} إلى: ${c.lastDate || c.firstDate}
-`;
-            txt += `--------------------------------
-`;
-            txt += `الصنف              الكمية (رابطة)
-`;
-            txt += `--------------------------------
-`;
+            const metaLines = [
+                `العميل: ${c.clientName} (${c.clientCode || '-'})`,
+                `عدد الفواتير: ${c.invoicesCount}`
+            ];
+            if (c.route) metaLines.push(`خط السير: ${c.route}`);
+            if (c.phone) metaLines.push(`موبايل: ${c.phone}`);
+            if (c.firstDate) metaLines.push(`من: ${c.firstDate} إلى: ${c.lastDate || c.firstDate}`);
 
             const itemEntries = Object.entries(c.itemsMap || {}).filter(([, qty]) => qty > 0);
-            if (itemEntries.length === 0) {
-                txt += `لا توجد مسحوبات في هذه الفترة
-`;
-            } else {
-                itemEntries.forEach(([prodName, qty]) => {
-                    const cleanName = String(prodName).substring(0, 18).padEnd(18, ' ');
-                    txt += `${cleanName} ${String(Math.round(qty)).padStart(6, ' ')}
-`;
-                });
-            }
+            const rows = itemEntries.length
+                ? itemEntries.map(([prodName, qty]) => {
+                    const pCartons = Math.floor(qty / 50);
+                    const pRem = Math.round(qty % 50);
+                    const unitDetail = pCartons > 0
+                        ? `${pCartons} ك${pRem > 0 ? ' + ' + pRem + ' ر' : ''}`
+                        : `${Math.round(qty)} رابطة`;
+                    return [String(prodName), String(Math.round(qty)), unitDetail];
+                })
+                : [['لا توجد مسحوبات في هذه الفترة', '-', '-']];
 
-            txt += `--------------------------------
-`;
-            txt += `إجمالي الكمية: ${totalQtyStr}
-`;
-            txt += `إجمالي القيمة: ${Number(c.totalAmount || 0).toFixed(2)} ج.م
-`;
-            txt += `--------------------------------
-`;
-            txt += `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}
-
-
-
-`;
-            return txt;
+            return {
+                title: cName,
+                subtitle: cSub,
+                tax: cTax,
+                docTitle: `كشف مسحوبات عميل (${periodLabel})`,
+                metaLines,
+                sections: [{
+                    columns: [
+                        { label: 'الصنف', ratio: 0.48, align: 'right', ltr: false },
+                        { label: 'رابطة', ratio: 0.20, align: 'center', ltr: true },
+                        { label: 'التفصيل', ratio: 0.32, align: 'left', ltr: false }
+                    ],
+                    rows
+                }],
+                footerLines: [
+                    { text: `إجمالي الكمية: ${totalQtyStr} (${Math.round(c.totalRibbons)} رابطة)`, align: 'right' },
+                    { text: `إجمالي القيمة: ${Number(c.totalAmount || 0).toFixed(2)} ج.م`, align: 'left', big: true, dividerTop: true },
+                    { text: `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')} — شكراً لتعاملكم معنا`, align: 'center', dividerTop: true }
+                ]
+            };
         }
 
         function printQuickClientStatementUSB(index = 0) {
@@ -12970,39 +13370,32 @@ initSalesForm = function() {
             }
         }
 
-        function sendQuickStatementTextToRawBT(fullText) {
-            const encodedText = encodeURIComponent(fullText);
-            const intentUrl = `intent://rawbt/print?text=${encodedText}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
-            const fallbackUrl = `rawbt:${encodedText}`;
-
-            try {
-                window.location.href = fallbackUrl;
-            } catch (e) {
-                window.location.href = intentUrl;
-            }
-
-            setTimeout(() => {
-                if (document.visibilityState === 'visible') {
-                    try { window.location.href = intentUrl; } catch (err) {}
-                }
-            }, 600);
-        }
-
         function printQuickClientStatementRawBT(index = 0) {
             const target = qsCurrentMatches[index];
             if (!target) {
                 if (typeof showToast === 'function') showToast('⚠️ اختر عميلاً من البحث أولاً.', 'warning');
                 return;
             }
-            sendQuickStatementTextToRawBT(buildQuickClientStatementRawBtText(target));
+            try {
+                const base64Png = renderThermalReceiptsToPngBase64(buildQuickClientStatementReceiptSpec(target));
+                sendPngBase64ToRawBT(base64Png);
+            } catch (err) {
+                showToast('❌ تعذر تجهيز كشف العميل لطباعة RawBT: ' + err.message, 'error');
+            }
         }
 
         function printAllMatchedQuickStatementsRawBT() {
             if (!qsCurrentMatches.length) return;
-            const fullText = qsCurrentMatches.map(c => buildQuickClientStatementRawBtText(c)).join('\n\n--------------------------------\n\n');
-            sendQuickStatementTextToRawBT(fullText);
+            try {
+                const specs = qsCurrentMatches.map(c => buildQuickClientStatementReceiptSpec(c));
+                const base64Png = renderThermalReceiptsToPngBase64(specs);
+                sendPngBase64ToRawBT(base64Png);
+            } catch (err) {
+                showToast('❌ تعذر تجهيز الكشوف لطباعة RawBT: ' + err.message, 'error');
+            }
         }
 
 </script>
 </body>
 </html>
+
