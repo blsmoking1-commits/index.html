@@ -1578,7 +1578,7 @@ html {
 
           <p id="pub_heroDesc">
             نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية
-            (وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية
+            (سدود، منوف، شبين الكوم، وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية
             والدقة وتوفير منتجات كبرى الشركات العاملة في السوق.
           </p>
 
@@ -1600,7 +1600,7 @@ html {
           </div>
           <div class="spec-item">
             <span class="spec-label" id="pub_infoLabel3">نطاق التغطية</span>
-            <span class="spec-value" id="pub_infoArea">   المنوفية</span>
+            <span class="spec-value" id="pub_infoArea">منوف • سدود • شبين الكوم • المنوفية</span>
           </div>
           <div class="spec-item">
             <span class="spec-label" id="pub_infoLabel4">كود النشاط</span>
@@ -1631,7 +1631,7 @@ html {
             <div class="num-badge" id="pub_aboutCard1Num">01</div>
             <h4 id="pub_aboutCard1Title">تغطية خطوط السير</h4>
             <p id="pub_aboutCard1Desc">
-              توفير المنتجات للتجار والمحلات في المناطق التابعة
+              توفير المنتجات للتجار والمحلات في سدود، منوف، شبين الكوم والمناطق التابعة
               بصورة مستمرة ومنظمة.
             </p>
           </div>
@@ -1872,7 +1872,7 @@ html {
 
         <div class="form-field">
           <label>خط السير / الخط</label>
-          <input type="text" id="regClientRoute" class="input-box" placeholder="مثال: ..." />
+          <input type="text" id="regClientRoute" class="input-box" placeholder="مثال: منوف / سدود / شبين الكوم..." />
         </div>
 
         <div class="form-field">
@@ -1882,7 +1882,7 @@ html {
 
         <div class="form-field">
           <label>القرية / المركز</label>
-          <input type="text" id="regClientVillage" class="input-box" placeholder="مثال:  / " />
+          <input type="text" id="regClientVillage" class="input-box" placeholder="مثال: سدود / منوف..." />
         </div>
 
         <button type="button" class="btn btn-outline" style="width: 100%; margin-bottom: 8px; font-size: 12.5px;" onclick="captureCustomerGpsLocation()">
@@ -2088,7 +2088,7 @@ html {
             </div>
 
             <div style="display: flex; gap: 8px;">
-                <div class="form-group" style="flex: 1;"><label>القرية / المركز (يُضاف تلقائياً للخط):</label><input type="text" id="clientVillage" placeholder="مثال:  / " oninput="onVillageInputSyncRoute()"></div>
+                <div class="form-group" style="flex: 1;"><label>القرية / المركز (يُضاف تلقائياً للخط):</label><input type="text" id="clientVillage" placeholder="مثال: سدود / أشمون..." oninput="onVillageInputSyncRoute()"></div>
                 <div class="form-group" style="flex: 1;"><label>رقم الفاتورة:</label><input type="text" id="invoiceNo" value="1001" readonly class="readonly-input"></div>
                 <div class="form-group" style="flex: 1;"><label>التاريخ:</label><input type="date" id="invoiceDate" class="readonly-input"></div>
             </div>
@@ -4046,8 +4046,8 @@ html {
             "store": { pass: "store123", name: "مسؤول المخزن", role: "store", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"] },
             "hr": { pass: "hr123", name: "الموارد البشرية (HR)", role: "hr", allowedRoutes: ["ALL"] },
             "accountant": { pass: "acc123", name: "الحسابات", role: "accounting", allowedRoutes: ["ALL"] },
-            "101": { pass: "2025", name: "وحيد", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: [" ", ""], locked: false },
-            "102": { pass: "2025", name: "مصطفي عبد الرازق", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: [", ""], locked: false }
+            "101": { pass: "2025", name: "وحيد", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["شبين الكوم", "سدود"], locked: false },
+            "102": { pass: "2025", name: "مصطفي عبد الرازق", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["منوف", "أشمون"], locked: false }
         };
 
         const lmItemsList = [
@@ -5965,7 +5965,7 @@ html {
                     html += `
                         <div class="form-group" style="margin-bottom:8px;">
                             <label>المندوب: <b>${del.name}</b> (${code}):</label>
-                            <input type="text" id="input_routes_${code}" value="${routesStr}" placeholder="مثال: ALL أ">
+                            <input type="text" id="input_routes_${code}" value="${routesStr}" placeholder="مثال: ALL أو خط شبين, سدود, أشمون">
                         </div>`;
                 }
             }
@@ -11396,8 +11396,8 @@ initSalesForm = function() {
                         branchID: etaIntegrationConfig.branchCode || "0",
                         country: "EG",
                         governorate: "المنوفية",
-                        regionCity: "شبين الكوم",
-                        street: " - ",
+                        regionCity: "منوف",
+                        street: "سدود - منوف",
                         buildingNumber: "1"
                     },
                     type: "B",
@@ -11408,7 +11408,7 @@ initSalesForm = function() {
                     address: {
                         country: "EG",
                         governorate: "المنوفية",
-                        regionCity: inv.village || inv.route || "شبين الكوم ",
+                        regionCity: inv.village || inv.route || "منوف",
                         street: inv.village || "المنوفية",
                         buildingNumber: "1"
                     },
@@ -12069,7 +12069,7 @@ initSalesForm = function() {
       { key: "heroTitlePrefix", label: "العنوان الرئيسي - البداية", el: "pub_heroTitlePrefix", defaultVal: "شركة" },
       { key: "heroTitleHighlight", label: "العنوان الرئيسي - الكلمة الذهبية", el: "pub_heroTitleHighlight", defaultVal: "بلاك هورس" },
       { key: "heroTitleSuffix", label: "العنوان الرئيسي - التكملة", el: "pub_heroTitleSuffix", defaultVal: "لتجارة وتوزيع منتجات التبغ والسجائر" },
-      { key: "heroDesc", label: "النبذة التعريفية الرئيسية", el: "pub_heroDesc", defaultVal: "نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية (كافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية والدقة وتوفير منتجات كبرى الشركات العاملة في السوق." },
+      { key: "heroDesc", label: "النبذة التعريفية الرئيسية", el: "pub_heroDesc", defaultVal: "نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية (سدود، منوف، شبين الكوم، وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية والدقة وتوفير منتجات كبرى الشركات العاملة في السوق." },
       { key: "heroBtn1", label: "نص الزر الأول بالواجهة", el: "pub_heroBtn1", defaultVal: "استعراض الشركات والمنتجات" },
       { key: "heroBtn2", label: "نص الزر الثاني بالواجهة", el: "pub_heroBtn2", defaultVal: "تفاصيل الشركة" },
       { key: "infoCardTitle", label: "عنوان بطاقة البيانات التعريفية", el: "pub_infoCardTitle", defaultVal: "البيانات التعريفية للشركة" },
@@ -12078,7 +12078,7 @@ initSalesForm = function() {
       { key: "infoLabel2", label: "تسمية بند 2", el: "pub_infoLabel2", defaultVal: "النشاط" },
       { key: "infoActivity", label: "قيمة النشاط", el: "pub_infoActivity", defaultVal: "تجارة وتوزيع منتجات التبغ والسجائر" },
       { key: "infoLabel3", label: "تسمية بند 3", el: "pub_infoLabel3", defaultVal: "نطاق التغطية" },
-      { key: "infoArea", label: "قيمة نطاق التغطية", el: "pub_infoArea", defaultVal: " •  • المنوفية},
+      { key: "infoArea", label: "قيمة نطاق التغطية", el: "pub_infoArea", defaultVal: "منوف • سدود • شبين الكوم • المنوفية" },
       { key: "infoLabel4", label: "تسمية بند 4", el: "pub_infoLabel4", defaultVal: "كود النشاط" },
       { key: "infoCode", label: "قيمة كود النشاط", el: "pub_infoCode", defaultVal: "4630" },
       { key: "infoLabel5", label: "تسمية بند 5", el: "pub_infoLabel5", defaultVal: "الرقم الضريبي" },
@@ -12087,7 +12087,7 @@ initSalesForm = function() {
       { key: "aboutTitle", label: "عنوان قسم النبذة", el: "pub_aboutTitle", defaultVal: "نبذة عن شركة بلاك هورس" },
       { key: "aboutDesc", label: "وصف قسم النبذة", el: "pub_aboutDesc", defaultVal: "تعمل شركة بلاك هورس في تجارة وتوزيع منتجات التبغ والسجائر، وتخدم التجار والمحلات في محافظة المنوفية عبر خطوط توزيع منتظمة ونظام متابعة واضح." },
       { key: "aboutCard1Title", label: "بطاقة النبذة 1 - العنوان", el: "pub_aboutCard1Title", defaultVal: "تغطية خطوط السير" },
-      { key: "aboutCard1Desc", label: "بطاقة النبذة 1 - الوصف", el: "pub_aboutCard1Desc", defaultVal: "توفير المنتجات للتجار والمحلات في ،  والمناطق التابعة بصورة مستمرة ومنظمة." },
+      { key: "aboutCard1Desc", label: "بطاقة النبذة 1 - الوصف", el: "pub_aboutCard1Desc", defaultVal: "توفير المنتجات للتجار والمحلات في سدود، منوف، شبين الكوم والمناطق التابعة بصورة مستمرة ومنظمة." },
       { key: "aboutCard2Title", label: "بطاقة النبذة 2 - العنوان", el: "pub_aboutCard2Title", defaultVal: "تنوع الشركات والمنتجات" },
       { key: "aboutCard2Desc", label: "بطاقة النبذة 2 - الوصف", el: "pub_aboutCard2Desc", defaultVal: "توفير أصناف متعددة من الشركات الموردة لتلبية احتياجات السوق بالجملة والتجزئة." },
       { key: "aboutCard3Title", label: "بطاقة النبذة 3 - العنوان", el: "pub_aboutCard3Title", defaultVal: "تنظيم الفواتير والحسابات" },
