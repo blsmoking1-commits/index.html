@@ -1738,7 +1738,7 @@ html {
           </div>
         </div>
 
-        <!-- لوحة عرض منتجات وأسعار الشركة المختارة -->
+        <!-- لوحة عرض منتجات وأسعار الشركة المختارة فقط -->
         <div id="companyShowcasePanel" class="company-showcase-panel hidden">
           <div class="company-showcase-header">
             <div>
@@ -1747,30 +1747,16 @@ html {
               <p id="selectedCompanySub" style="color: var(--text-secondary); font-size: 13px; margin: 4px 0 0 0;"></p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="btn btn-outline toggle-prices-btn" onclick="togglePublicPrices()">
+              <button type="button" id="togglePricesBtn" class="btn btn-outline toggle-prices-btn" onclick="togglePublicPrices()">
                 إخفاء الأسعار
               </button>
               <button type="button" class="btn btn-outline" onclick="closeCompanyCatalog()">
-                ← عرض كل الشركات
+                ✕ إغلاق
               </button>
             </div>
           </div>
           <div class="grid-3" id="companyProductsGrid"></div>
         </div>
-
-        <div class="gallery-bar" id="allProductsGalleryBar">
-          <div>
-            <strong id="pub_galleryTitle">معرض صور العلب والمنتجات</strong>
-            <span id="pub_galleryHint" style="color: var(--text-secondary); font-size: 13px; margin-right: 8px;">
-              اضغط على أي شركة بالأعلى للدخول لصفحة منتجاتها وأسعارها، أو تصفح التشكيلة الكاملة هنا
-            </span>
-          </div>
-          <button id="togglePricesBtn" class="btn btn-outline" onclick="togglePublicPrices()">
-            إخفاء الأسعار
-          </button>
-        </div>
-
-        <div id="publicProductsGrid" style="display:flex; flex-direction:column; gap:24px;"></div>
       </div>
     </section>
 
@@ -2306,6 +2292,34 @@ html {
                     <div class="form-group"><label>تاريخ الانضمام:</label><input type="date" id="adminDirectJoinedAt"></div>
                 </div>
                 <button class="btn btn-success" onclick="adminDirectAddCustomer()">✅ حفظ وتفعيل حساب العميل فوراً</button>
+            </div>
+
+            <div style="background:#faf5ff; border:1.5px solid #c084fc; padding:12px; border-radius:8px; margin-bottom:12px;">
+                <h5 style="margin:0 0 8px 0; color:#6b21a8; font-size:13.5px;">🔗 دمج عميلين (نقل مسحوبات عميل إلى عميل آخر وحفظ اسم واحد وكود واحد):</h5>
+                <div style="font-size:11.5px; color:#581c87; margin-bottom:8px;">
+                    اختر العميل المكرر أو القديم (سيتم نقل كافة فواتيره ومسحوباته ثم حذفه)، واختر العميل الأساسي الذي سيتم الاحتفاظ باسمه وكوده الموحد.
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="color:#991b1b;">1️⃣ العميل المراد دمجه وحذفه (المصدر):</label>
+                        <select id="mergeSourceClientSelect" style="background:#fff; font-weight:bold;"></select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="color:#166534;">2️⃣ العميل الأساسي الموحد (الهدف):</label>
+                        <select id="mergeTargetClientSelect" onchange="onMergeTargetClientChange()" style="background:#fff; font-weight:bold;"></select>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:8px; margin-bottom:8px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>الاسم النهائي الموحد المحفوظ:</label>
+                        <input type="text" id="mergeFinalClientName" placeholder="الاسم النهائي للعميل...">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>الكود النهائي الموحد المحفوظ:</label>
+                        <input type="text" id="mergeFinalClientCode" placeholder="الكود الثابت الموحد...">
+                    </div>
+                </div>
+                <button type="button" class="btn" style="background:#7e22ce; color:#fff; margin-top:4px; font-weight:bold;" onclick="mergeClientsAndWithdrawals()">🔗 دمج المسحوبات وحفظ اسم واحد وكود واحد</button>
             </div>
 
             <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px; border-radius:6px; margin-bottom:12px;">
@@ -8352,7 +8366,7 @@ function exportClientWithdrawalsExcel() {
             if(tabKey === 'warehouse') renderWarehouseTable();
             if(tabKey === 'attendanceLog') renderAttendanceLogTable();
             if(tabKey === 'pendingOrders') renderAdminPendingOrdersTable();
-            if(tabKey === 'clientsManage') renderAdminPortalCustomersTable();
+            if(tabKey === 'clientsManage') { populateMergeClientSelects(); renderAdminPortalCustomersTable(); }
             if(tabKey === 'menof') {
                 const todayMonth = new Date().toISOString().slice(0, 7);
                 if(document.getElementById('menofMonthFilter') && !document.getElementById('menofMonthFilter').value) {
@@ -9743,6 +9757,243 @@ const safeCustName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
             const ok = await showCustomConfirm(`حذف ${checked.length} عميل محدد؟`);
             if(!ok) return;
             checked.forEach(uid => db.ref('portalCustomers/' + uid).remove());
+        }
+
+        function populateMergeClientSelects() {
+            const srcSel = document.getElementById('mergeSourceClientSelect');
+            const tgtSel = document.getElementById('mergeTargetClientSelect');
+            if (!srcSel || !tgtSel) return;
+
+            const prevSrc = srcSel.value;
+            const prevTgt = tgtSel.value;
+
+            const map = new Map();
+            for (let name in cloudClients) {
+                const n = String(name || '').trim();
+                if (n) map.set(n, { name: n, code: cloudClients[name] || '' });
+            }
+            for (let uid in portalCustomersDB) {
+                const c = portalCustomersDB[uid];
+                const n = String(c?.name || '').trim();
+                if (n) {
+                    const ex = map.get(n) || { name: n, code: '' };
+                    map.set(n, { name: n, code: c.clientCode || ex.code || '' });
+                }
+            }
+            (cloudSales || []).forEach(s => {
+                const n = String(s?.client || '').trim();
+                if (n) {
+                    const ex = map.get(n) || { name: n, code: '' };
+                    map.set(n, { name: n, code: ex.code || s.clientCode || '' });
+                }
+            });
+
+            const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            const optsHtml = '<option value="">-- اختر العميل --</option>' + list.map(c =>
+                `<option value="${c.name.replace(/"/g, '&quot;')}" data-code="${String(c.code || '').replace(/"/g, '&quot;')}">${c.name}${c.code ? ' (' + c.code + ')' : ''}</option>`
+            ).join('');
+
+            srcSel.innerHTML = optsHtml;
+            tgtSel.innerHTML = optsHtml;
+            if (prevSrc && map.has(prevSrc)) srcSel.value = prevSrc;
+            if (prevTgt && map.has(prevTgt)) tgtSel.value = prevTgt;
+        }
+
+        function onMergeTargetClientChange() {
+            const tgtSel = document.getElementById('mergeTargetClientSelect');
+            const nameInput = document.getElementById('mergeFinalClientName');
+            const codeInput = document.getElementById('mergeFinalClientCode');
+            if (!tgtSel || !nameInput || !codeInput) return;
+
+            const chosenName = tgtSel.value.trim();
+            if (!chosenName) {
+                nameInput.value = '';
+                codeInput.value = '';
+                return;
+            }
+            const opt = tgtSel.options[tgtSel.selectedIndex];
+            const chosenCode = (opt && opt.getAttribute('data-code')) || cloudClients[chosenName] || ("C-" + Math.floor(1000 + Math.random() * 9000));
+            nameInput.value = chosenName;
+            codeInput.value = chosenCode;
+        }
+
+        async function mergeClientsAndWithdrawals() {
+            const srcName = document.getElementById('mergeSourceClientSelect')?.value.trim();
+            const tgtName = document.getElementById('mergeTargetClientSelect')?.value.trim();
+            const finalName = document.getElementById('mergeFinalClientName')?.value.trim();
+            const finalCode = document.getElementById('mergeFinalClientCode')?.value.trim() || ("C-" + Math.floor(1000 + Math.random() * 9000));
+
+            if (!srcName || !tgtName) {
+                showToast("❌ يرجى اختيار العميل المصدر والعميل الهدف أولاً.", "error");
+                return;
+            }
+            if (srcName === tgtName) {
+                showToast("⚠️ لا يمكن دمج العميل مع نفسه! اختر عميلين مختلفين.", "warning");
+                return;
+            }
+            if (!finalName) {
+                showToast("❌ يرجى كتابة الاسم النهائي الموحد.", "error");
+                return;
+            }
+
+            const normSrc = normalizeArabicText(srcName);
+            const normTgt = normalizeArabicText(tgtName);
+
+            let srcSalesCount = 0;
+            (cloudSales || []).forEach(s => {
+                if (s && s.client && normalizeArabicText(s.client) === normSrc) srcSalesCount++;
+            });
+
+            const ok = await showCustomConfirm(
+                `⚠️ هل تريد دمج مسحوبات العميل (${srcName}) [${srcSalesCount} فاتورة] مع العميل (${tgtName}) وحفظهما باسم واحد: "${finalName}" وكود واحد: "${finalCode}"؟\n(سيتم نقل كل الفواتير والحسابات وحذف الاسم القديم نهائياً)`
+            );
+            if (!ok) return;
+
+            let updatedInvoices = 0;
+
+            for (const s of cloudSales) {
+                if (!s || !s.client) continue;
+                const n = normalizeArabicText(s.client);
+                if (n === normSrc || n === normTgt) {
+                    s.client = finalName;
+                    s.clientCode = finalCode;
+                    updatedInvoices++;
+                    await db.ref('sales/' + s.id).update({ client: finalName, clientCode: finalCode }).catch(() => {});
+                }
+            }
+
+            let shopsChanged = false;
+            (cloudShops || []).forEach(sh => {
+                const shName = sh.name || sh.clientName || '';
+                const n = normalizeArabicText(shName);
+                if (n === normSrc || n === normTgt) {
+                    sh.name = finalName;
+                    if (sh.clientName) sh.clientName = finalName;
+                    sh.clientCode = finalCode;
+                    shopsChanged = true;
+                }
+            });
+            if (shopsChanged) {
+                await db.ref('shops').set(Object.assign({}, cloudShops)).catch(() => {});
+            }
+
+            let pendingChanged = false;
+            (cloudPendingOrders || []).forEach(o => {
+                if (o && o.clientName) {
+                    const n = normalizeArabicText(o.clientName);
+                    if (n === normSrc || n === normTgt) {
+                        o.clientName = finalName;
+                        o.clientCode = finalCode;
+                        pendingChanged = true;
+                    }
+                }
+            });
+            if (pendingChanged) {
+                await db.ref('pendingOrders').set(Object.assign({}, cloudPendingOrders)).catch(() => {});
+            }
+
+            let mergedRoute = cloudClientsRoutes[tgtName] || cloudClientsRoutes[srcName] || '';
+            let mergedPhone = cloudClientsPhones[tgtName] || cloudClientsPhones[srcName] || '';
+            let mergedLoc = cloudClientsLocations[tgtName] || cloudClientsLocations[srcName] || null;
+            let mergedVillage = '';
+            let mergedPass = '123456';
+            let mergedType = 'retail';
+            let mergedJoinedAt = '';
+            let targetUid = null;
+            const uidsToDelete = [];
+
+            for (const uid in portalCustomersDB) {
+                const c = portalCustomersDB[uid];
+                if (!c || !c.name) continue;
+                const n = normalizeArabicText(c.name);
+                if (n === normTgt) {
+                    if (!targetUid) {
+                        targetUid = uid;
+                        mergedRoute = mergedRoute || c.route || '';
+                        mergedPhone = mergedPhone || c.phone || '';
+                        mergedLoc = mergedLoc || c.location || null;
+                        mergedVillage = c.village || '';
+                        mergedPass = c.pass || '123456';
+                        mergedType = c.customerType || 'retail';
+                        mergedJoinedAt = c.joinedAt || '';
+                    } else {
+                        uidsToDelete.push(uid);
+                    }
+                } else if (n === normSrc) {
+                    mergedRoute = mergedRoute || c.route || '';
+                    mergedPhone = mergedPhone || c.phone || '';
+                    mergedLoc = mergedLoc || c.location || null;
+                    if (!mergedVillage && c.village) mergedVillage = c.village;
+                    if (c.joinedAt && (!mergedJoinedAt || c.joinedAt < mergedJoinedAt)) mergedJoinedAt = c.joinedAt;
+                    uidsToDelete.push(uid);
+                }
+            }
+
+            [srcName, tgtName].forEach(oldName => {
+                if (oldName !== finalName) {
+                    delete cloudClients[oldName];
+                    delete cloudClientsRoutes[oldName];
+                    delete cloudClientsPhones[oldName];
+                    delete cloudClientsLocations[oldName];
+                    db.ref('clients/' + oldName).remove().catch(() => {});
+                    db.ref('clientsRoutes/' + oldName).remove().catch(() => {});
+                    db.ref('clientsPhones/' + oldName).remove().catch(() => {});
+                    db.ref('clientsLocations/' + oldName).remove().catch(() => {});
+                }
+            });
+
+            cloudClients[finalName] = finalCode;
+            await db.ref('clients/' + finalName).set(finalCode).catch(() => {});
+            if (mergedRoute) {
+                cloudClientsRoutes[finalName] = mergedRoute;
+                await db.ref('clientsRoutes/' + finalName).set(mergedRoute).catch(() => {});
+            }
+            if (mergedPhone) {
+                cloudClientsPhones[finalName] = mergedPhone;
+                await db.ref('clientsPhones/' + finalName).set(mergedPhone).catch(() => {});
+            }
+            if (mergedLoc) {
+                cloudClientsLocations[finalName] = mergedLoc;
+                await db.ref('clientsLocations/' + finalName).set(mergedLoc).catch(() => {});
+            }
+
+            if (!targetUid) targetUid = "cust_" + Date.now();
+            portalCustomersDB[targetUid] = {
+                ...(portalCustomersDB[targetUid] || {}),
+                uid: targetUid,
+                name: finalName,
+                clientCode: finalCode,
+                route: mergedRoute,
+                village: mergedVillage,
+                phone: mergedPhone,
+                pass: mergedPass,
+                customerType: mergedType,
+                joinedAt: mergedJoinedAt || new Date().toISOString().split('T')[0],
+                location: mergedLoc
+            };
+            await db.ref('portalCustomers/' + targetUid).set(portalCustomersDB[targetUid]).catch(() => {});
+
+            for (const delUid of uidsToDelete) {
+                delete portalCustomersDB[delUid];
+                await db.ref('portalCustomers/' + delUid).remove().catch(() => {});
+            }
+
+            const srcQuotaKey = srcName.replace(/[.#$\[\]\/]/g, '_');
+            if (clientQuotasDB[srcQuotaKey]) {
+                delete clientQuotasDB[srcQuotaKey];
+                await db.ref('clientQuotas/' + srcQuotaKey).remove().catch(() => {});
+            }
+
+            document.getElementById('mergeFinalClientName').value = '';
+            document.getElementById('mergeFinalClientCode').value = '';
+            populateMergeClientSelects();
+            renderAdminPortalCustomersTable();
+            updateClientsDatalist();
+            updateReportClientsSelect();
+            populateRoutesList();
+            if (typeof refreshQuickStatementDatalist === 'function') refreshQuickStatementDatalist();
+
+            showToast(`✅ تم دمج العميلين ونقل (${updatedInvoices}) فاتورة وحفظهما باسم "${finalName}" وكود "${finalCode}" بنجاح!`, "success");
         }
 
         function exportClientsFast() {
@@ -12621,10 +12872,6 @@ initSalesForm = function() {
       });
       renderSelectedCompanyPanel();
       const panel = document.getElementById("companyShowcasePanel");
-      const allBar = document.getElementById("allProductsGalleryBar");
-      const allGrid = document.getElementById("publicProductsGrid");
-      if (allBar) allBar.classList.add("hidden");
-      if (allGrid) allGrid.classList.add("hidden");
       if (panel) {
         panel.classList.remove("hidden");
         panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -12637,11 +12884,7 @@ initSalesForm = function() {
         card.classList.remove("active-company");
       });
       const panel = document.getElementById("companyShowcasePanel");
-      const allBar = document.getElementById("allProductsGalleryBar");
-      const allGrid = document.getElementById("publicProductsGrid");
       if (panel) panel.classList.add("hidden");
-      if (allBar) allBar.classList.remove("hidden");
-      if (allGrid) allGrid.classList.remove("hidden");
     }
 
     function renderSelectedCompanyPanel() {
@@ -12667,40 +12910,6 @@ initSalesForm = function() {
     }
 
     function renderPublicProducts() {
-      const grid = document.getElementById("publicProductsGrid");
-      if (grid) {
-        const defaultOrder = Object.keys(COMPANY_SUBTITLES);
-        const companiesSet = new Set(defaultOrder);
-        productsList.forEach(p => {
-          const c = (p.company || "").trim();
-          if (c) companiesSet.add(c);
-        });
-
-        let sectionsHtml = "";
-        companiesSet.forEach(compName => {
-          const items = productsList.filter(p => (p.company || "").trim() === compName);
-          if (!items.length) return;
-          const subText = COMPANY_SUBTITLES[compName] || ("أصناف ومنتجات " + compName);
-          sectionsHtml += `
-            <div class="company-showcase-panel" style="margin-bottom:0;">
-              <div class="company-showcase-header">
-                <div>
-                  <span class="section-tag" style="margin-bottom:4px; display:inline-block;">شركة مستقلة</span>
-                  <h3 style="color: var(--gold-bright); margin: 0; font-size: 20px;">${compName}</h3>
-                  <p style="color: var(--text-secondary); font-size: 13px; margin: 4px 0 0 0;">${subText}</p>
-                </div>
-                <button type="button" class="btn btn-outline" onclick="openCompanyCatalog('${compName.replace(/'/g, "\'")}')">
-                  عرض ${compName} فقط ➔
-                </button>
-              </div>
-              <div class="grid-3">
-                ${items.map(p => buildProductCardHtml(p, false)).join("")}
-              </div>
-            </div>
-          `;
-        });
-        grid.innerHTML = sectionsHtml;
-      }
       if (selectedPublicCompany) {
         renderSelectedCompanyPanel();
       }
