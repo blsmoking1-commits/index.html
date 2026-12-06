@@ -2938,8 +2938,21 @@ html {
 
         <!-- س) الإعدادات والتحكم -->
         <div id="sectionSettings" style="display: none;">
+            <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; margin-bottom:12px;">
+                <div style="font-size:12.5px; font-weight:bold; color:#0f172a; margin-bottom:8px;">⚙️ اختر القسم المطلوب للتحكم فيه:</div>
+                <div id="settingsMenuGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap:6px;">
+                    <button type="button" id="btnSet_system" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('system')">⚙️ الإعدادات العامة والدفع</button>
+                    <button type="button" id="btnSet_portal" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('portal')">🎛️ تعديل الواجهة والأقسام</button>
+                    <button type="button" id="btnSet_users" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('users')">👥 الموظفين والصلاحيات</button>
+                    <button type="button" id="btnSet_routes" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('routes')">🛣️ خطوط السير</button>
+                    <button type="button" id="btnSet_fleet" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('fleet')">🚗 السيارات والزيت</button>
+                    <button type="button" id="btnSet_taxes" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('taxes')">🏛️ الضرائب والأكواد</button>
+                    <button type="button" id="btnSet_cloud" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('cloud')">☁️ السيرفر والنسخ</button>
+                    <button type="button" id="btnSet_password" class="btn settings-nav-btn" style="margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('password')">🔑 تغيير كلمة السر</button>
+                </div>
+            </div>
             <!-- لوحة التحكم في السيرفر السحابي والبديل (Supabase Failover) -->
-            <div id="adminCloudFailoverBox" style="background:#f0fdf4; border:2px solid #16a34a; padding:14px; border-radius:10px; margin-bottom:14px;">
+            <div id="adminCloudFailoverBox" style="display:none; background:#f0fdf4; border:2px solid #16a34a; padding:14px; border-radius:10px; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <div>
                         <h4 style="margin:0; font-size:14px; color:#166534;">☁️ حالة السيرفر السحابي والنسخ الاحتياطي المزدوج:</h4>
@@ -3318,7 +3331,7 @@ html {
                 </div>
             </div>
 
-            <div class="card" style="box-shadow:none; border:1px solid #cbd5e1; padding:12px;">
+            <div id="settingsPasswordBox" class="card" style="box-shadow:none; border:1px solid #cbd5e1; padding:12px;">
                 <h4 style="margin-top:0; font-size:14px; color:#1e293b;">🔑 تغيير كلمة السر لحسابك:</h4>
                 <div class="form-group"><label>كلمة السر الحالية:</label><input type="password" id="currentPassInput"></div>
                 <div class="form-group"><label>كلمة السر الجديدة:</label><input type="password" id="newPassInput"></div>
@@ -8344,7 +8357,6 @@ function exportClientWithdrawalsExcel() {
             if(document.getElementById('tabWhatsappQuotas')) document.getElementById('tabWhatsappQuotas').style.display = isAdm ? 'block' : 'none';
             if(document.getElementById('tabEtaPrep')) document.getElementById('tabEtaPrep').style.display = (isAdm || isAccounting) ? 'block' : 'none';
             if(document.getElementById('tabTaxAudit')) document.getElementById('tabTaxAudit').style.display = (isAdm || isAccounting) ? 'block' : 'none';
-            if(document.getElementById('adminTaxSettingsBox')) document.getElementById('adminTaxSettingsBox').style.display = isAdm ? 'block' : 'none';
             if(typeof populateEtaLinksForm === 'function') populateEtaLinksForm();
 
             const canAccessWarehouse = (isAdm || isStore);
@@ -8370,37 +8382,78 @@ function exportClientWithdrawalsExcel() {
             const managerReportBox = document.getElementById('adminReportManagerBox');
             if(managerReportBox) managerReportBox.style.display = isAdm ? 'block' : 'none';
 
-            document.getElementById('adminVehiclesOilControlBox').style.display = (isAdm || isFleet) ? 'block' : 'none';
-            document.getElementById('adminSystemControlBox').style.display = isAdm ? 'block' : 'none';
-            if(document.getElementById('adminCloudFailoverBox')) document.getElementById('adminCloudFailoverBox').style.display = isAdm ? 'block' : 'none';
-            document.getElementById('adminRepRoutesControlBox').style.display = (isAdm || isFleet) ? 'block' : 'none';
+            if(document.getElementById('btnSet_fleet')) document.getElementById('btnSet_fleet').style.display = (isAdm || isFleet) ? 'block' : 'none';
+            if(document.getElementById('btnSet_routes')) document.getElementById('btnSet_routes').style.display = (isAdm || isFleet) ? 'block' : 'none';
+            if(document.getElementById('btnSet_system')) document.getElementById('btnSet_system').style.display = isAdm ? 'block' : 'none';
+            if(document.getElementById('btnSet_taxes')) document.getElementById('btnSet_taxes').style.display = isAdm ? 'block' : 'none';
+            if(document.getElementById('btnSet_cloud')) document.getElementById('btnSet_cloud').style.display = isAdm ? 'block' : 'none';
+            if(document.getElementById('btnSet_users')) document.getElementById('btnSet_users').style.display = isAdm ? 'block' : 'none';
+            if(document.getElementById('btnSet_portal')) document.getElementById('btnSet_portal').style.display = isAdm ? 'block' : 'none';
+
             document.getElementById('adminDelegateFilterBox').style.display = (isAdm || isFleet) ? 'block' : 'none';
-            
             if(document.getElementById('adminReportSelectWrapper')) {
                 document.getElementById('adminReportSelectWrapper').style.display = (isAdm || isFleet) ? 'flex' : 'none';
             }
 
             if(isAdm) {
-                document.getElementById('adminUserManagement').style.display = 'block';
-                if (document.getElementById('portalSiteControlPanel')) {
-                    document.getElementById('portalSiteControlPanel').style.display = 'block';
-                    try {
-                        renderAdminManagement();
-                        renderAdminProducts();
-                        renderAdminContacts();
-                        renderAdminTextEditor();
-                        renderAdminDynamicPortalBuilder();
-                    } catch (e) { console.error("Portal admin render:", e); }
-                }
+                try {
+                    renderAdminManagement();
+                    renderAdminProducts();
+                    renderAdminContacts();
+                    renderAdminTextEditor();
+                    renderAdminDynamicPortalBuilder();
+                } catch (e) { console.error("Portal admin render:", e); }
                 updatePendingOrdersBadge();
                 renderAdminUsersTable();
+                openSettingsSubPanel('system');
+            } else if (isFleet) {
+                openSettingsSubPanel('fleet');
             } else {
-                document.getElementById('adminUserManagement').style.display = 'none';
-                if (document.getElementById('portalSiteControlPanel')) {
-                    document.getElementById('portalSiteControlPanel').style.display = 'none';
-                }
+                openSettingsSubPanel('password');
             }
             updateDelegatesSelects();
+        }
+
+        let activeSettingsSubPanel = 'system';
+        function openSettingsSubPanel(panelKey) {
+            activeSettingsSubPanel = panelKey;
+            const panelsMap = {
+                'system': 'adminSystemControlBox',
+                'portal': 'portalSiteControlPanel',
+                'users': 'adminUserManagement',
+                'routes': 'adminRepRoutesControlBox',
+                'fleet': 'adminVehiclesOilControlBox',
+                'taxes': 'adminTaxSettingsBox',
+                'cloud': 'adminCloudFailoverBox',
+                'password': 'settingsPasswordBox'
+            };
+
+            for (const k in panelsMap) {
+                const box = document.getElementById(panelsMap[k]);
+                const btn = document.getElementById('btnSet_' + k);
+                const isSelected = (k === panelKey);
+                if (box) box.style.display = isSelected ? 'block' : 'none';
+                if (btn) {
+                    btn.style.background = isSelected ? '#0f172a' : '#fff';
+                    btn.style.color = isSelected ? '#facc15' : '#0f172a';
+                    btn.style.borderColor = isSelected ? '#0f172a' : '#cbd5e1';
+                }
+            }
+
+            if (panelKey === 'fleet') renderVehiclesOilTable();
+            if (panelKey === 'system') applySystemBranding();
+            if (panelKey === 'users') renderAdminUsersTable();
+            if (panelKey === 'routes') renderRepRoutesInputs();
+            if (panelKey === 'cloud') updateCloudFailoverUI();
+            if (panelKey === 'portal') {
+                try {
+                    renderAdminManagement();
+                    renderAdminProducts();
+                    renderAdminContacts();
+                    renderAdminTextEditor();
+                    renderAdminDynamicPortalBuilder();
+                } catch (e) {}
+            }
         }
 
         function switchTab(tabKey) {
@@ -8466,7 +8519,7 @@ function exportClientWithdrawalsExcel() {
             }
             if(tabKey === 'shops') renderShopsTable();
             if(tabKey === 'lmInvoices') { renderLmFormInputs(); renderLmTable(); }
-            if(tabKey === 'settings') { renderVehiclesOilTable(); applySystemBranding(); }
+            if(tabKey === 'settings') { openSettingsSubPanel(activeSettingsSubPanel || 'password'); }
         }
 
         function updateDelegatesSelects() {
