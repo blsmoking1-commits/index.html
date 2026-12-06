@@ -1560,7 +1560,7 @@ html {
 
           <p id="pub_heroDesc">
             نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية
-            (سدود، منوف، شبين الكوم، وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية
+            (محافظة المنوفية وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية
             والدقة وتوفير منتجات كبرى الشركات العاملة في السوق.
           </p>
 
@@ -1583,7 +1583,7 @@ html {
             </div>
             <div class="spec-item">
               <span class="spec-label" id="pub_infoLabel3">نطاق التغطية</span>
-              <span class="spec-value" id="pub_infoArea">منوف • سدود • شبين الكوم • المنوفية</span>
+              <span class="spec-value" id="pub_infoArea">محافظة المنوفية وكافة خطوط السير</span>
             </div>
             <div class="spec-item">
               <span class="spec-label" id="pub_infoLabel4">كود النشاط</span>
@@ -1615,7 +1615,7 @@ html {
             <div class="num-badge" id="pub_aboutCard1Num">01</div>
             <h4 id="pub_aboutCard1Title">تغطية خطوط السير</h4>
             <p id="pub_aboutCard1Desc">
-              توفير المنتجات للتجار والمحلات في سدود، منوف، شبين الكوم والمناطق التابعة
+              توفير المنتجات للتجار والمحلات في محافظة المنوفية وخطوط السير المعتمدة
               بصورة مستمرة ومنظمة.
             </p>
           </div>
@@ -1859,7 +1859,7 @@ html {
 
         <div class="form-field">
           <label>خط السير / الخط</label>
-          <input type="text" id="regClientRoute" class="input-box" placeholder="مثال: منوف / سدود / شبين الكوم..." />
+          <input type="text" id="regClientRoute" class="input-box" placeholder="مثال: خط 1 / خط 2..." />
         </div>
 
         <div class="form-field">
@@ -1869,7 +1869,7 @@ html {
 
         <div class="form-field">
           <label>القرية / المركز</label>
-          <input type="text" id="regClientVillage" class="input-box" placeholder="مثال: سدود / منوف..." />
+          <input type="text" id="regClientVillage" class="input-box" placeholder="مثال: القرية / المركز..." />
         </div>
 
         <button type="button" class="btn btn-outline" style="width: 100%; margin-bottom: 8px; font-size: 12.5px;" onclick="captureCustomerGpsLocation()">
@@ -2002,7 +2002,7 @@ html {
             <div id="tabDailyReport" class="tab-btn" onclick="switchTab('report')">📊 التقارير</div>
             <div id="tabCarStock" class="tab-btn" onclick="switchTab('carStock')">🚚 السيارة والجرد</div>
             <div id="tabRatios" class="tab-btn" onclick="switchTab('ratios')" style="background:#e0f2fe;">⚖️ النسب</div>
-            <div id="tabMenof" class="tab-btn" onclick="switchTab('menof')" style="display:none; background:#dbeafe;">🏭 منوف (التحميل والذمم)</div>
+            <div id="tabMenof" class="tab-btn" onclick="switchTab('menof')" style="display:none; background:#dbeafe;">🏭 التحميل والذمم (الشحنات)</div>
             <div id="tabDebtsSettlement" class="tab-btn" onclick="switchTab('debtsSettlement')" style="display:none; background:#e0f2fe; color:#0369a1;">🗓 كشف وتصفية الذمامات</div>
             <div id="tabShops" class="tab-btn" onclick="switchTab('shops')" style="display:none; background:#dbeafe;">🏪 المحلات</div>
             <div id="tabLmInvoices" class="tab-btn" onclick="switchTab('lmInvoices')" style="display:none; background:#fef3c7;">🚬 فواتير LM</div>
@@ -2075,7 +2075,7 @@ html {
             </div>
 
             <div style="display: flex; gap: 8px;">
-                <div class="form-group" style="flex: 1;"><label>القرية / المركز (يُضاف تلقائياً للخط):</label><input type="text" id="clientVillage" placeholder="مثال: سدود / أشمون..." oninput="onVillageInputSyncRoute()"></div>
+                <div class="form-group" style="flex: 1;"><label>القرية / المركز (يُضاف تلقائياً للخط):</label><input type="text" id="clientVillage" placeholder="مثال: القرية / المركز..." oninput="onVillageInputSyncRoute()"></div>
                 <div class="form-group" style="flex: 1;"><label>رقم الفاتورة:</label><input type="text" id="invoiceNo" value="1001" readonly class="readonly-input"></div>
                 <div class="form-group" style="flex: 1;"><label>التاريخ:</label><input type="date" id="invoiceDate" class="readonly-input"></div>
             </div>
@@ -2233,11 +2233,11 @@ html {
 
             <!-- لوحة إضافة وتعديل وحذف المخازن (ديناميكية بالكامل) -->
             <div id="warehouseManagePanel" style="display:none; background:#fffbeb; border:1.5px solid #f59e0b; padding:12px; border-radius:8px; margin-bottom:12px;">
-                <h5 style="margin:0 0 8px 0; color:#b45309; font-size:13px;">🏭 إضافة أو تعديل مخزن (منوف، شبين، أشمون، أو أي اسم):</h5>
+                <h5 style="margin:0 0 8px 0; color:#b45309; font-size:13px;">🏭 إضافة أو تعديل مخزن (بأي اسم أو فرع تختاره):</h5>
                 <input type="hidden" id="editWarehouseId" value="">
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:6px; margin-bottom:8px;">
                     <div class="form-group" style="margin-bottom:0;"><label>اسم المخزن:</label><input type="text" id="newWarehouseNameInput" placeholder="مثال: مخزن المنوفية / مخزن شبين..."></div>
-                    <div class="form-group" style="margin-bottom:0;"><label>المكان / العنوان:</label><input type="text" id="newWarehouseLocInput" placeholder="مثال: المنوفية / سدود..."></div>
+                    <div class="form-group" style="margin-bottom:0;"><label>المكان / العنوان:</label><input type="text" id="newWarehouseLocInput" placeholder="مثال: المنوفية..."></div>
                     <div class="form-group" style="margin-bottom:0;"><label>ملاحظات / أمين المخزن:</label><input type="text" id="newWarehouseNotesInput" placeholder="اختياري..."></div>
                 </div>
                 <div style="display:flex; gap:6px; margin-bottom:10px;">
@@ -2674,10 +2674,10 @@ html {
 
           <!-- ل) تبويب منوف (التحميل الشهري + الذمامات الشهرية التراكمية مع الإكسيل) -->
         <div id="sectionMenof" style="display: none;">
-            <h4 style="margin-top:0; font-size:14px; color:#1e293b;">🏭 مخزن وشحنات منوف وكشف التحميل والذمم الشهرية:</h4>
+            <h4 style="margin-top:0; font-size:14px; color:#1e293b;">🏭 المخازن والشحنات وكشف التحميل والذمم الشهرية:</h4>
             
             <div class="filter-box">
-                <h5 style="margin:0 0 8px 0; color:#0f172a;">📥 تسجيل شحنة منوف جديدة / إيداع:</h5>
+                <h5 style="margin:0 0 8px 0; color:#0f172a;">📥 تسجيل شحنة جديدة / إيداع:</h5>
                 <input type="hidden" id="editMenofId" value="">
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
                     <div><label>تاريخ الشحنة:</label><input type="date" id="menofDate"></div>
@@ -2695,13 +2695,13 @@ html {
                     <div><label>سعر البضاعة الإجمالي:</label><span id="menofTotalPrice" style="display:block; padding:9px; font-weight:bold; color:#2563eb;">0 ج.م</span></div>
                 </div>
                 <div style="font-weight:bold; margin-bottom:8px;">صافي الذمة: <span id="menofZimam" style="color:#dc2626;">0 ج.م</span></div>
-                <button class="btn btn-success" onclick="saveMenofLoad()">💾 حفظ شحنة منوف وتغذية المخزن</button>
+                <button class="btn btn-success" onclick="saveMenofLoad()">💾 حفظ الشحنة وتغذية المخزن</button>
             </div>
 
             <div class="filter-box" style="background:#eff6ff; border:1.5px solid #3b82f6; margin-bottom:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <div style="flex:1; min-width:200px;">
-                        <label style="font-weight:bold; font-size:12px; color:#1e40af;">📅 اختر الشهر لعرض تحميلات منوف:</label>
+                        <label style="font-weight:bold; font-size:12px; color:#1e40af;">📅 اختر الشهر لعرض التحميلات:</label>
                         <input type="month" id="menofMonthFilter" onchange="renderMenofTable()" style="font-weight:bold; font-size:13px; background:#fff;">
                     </div>
                     <div style="display:flex; gap:6px; align-items:flex-end;">
@@ -2715,11 +2715,11 @@ html {
                 <div class="stat-card" style="background:#f0f9ff;"><div class="title" style="color:#0369a1;">إجمالي كراتين الشهر</div><div class="val" id="menofTotalCartonsCount" style="color:#0284c7;">0 كرتونة</div></div>
                 <div class="stat-card" style="background:#faf5ff;"><div class="title" style="color:#7e22ce;">إجمالي بضاعة الشهر</div><div class="val" id="menofTotalGoodsSum" style="color:#9333ea;">0 ج.م</div></div>
                 <div class="stat-card" style="background:#f0fdf4;"><div class="title" style="color:#166534;">إجمالي إيداعات الشهر</div><div class="val" id="menofTotalDepositsSum" style="color:#16a34a;">0 ج.م</div></div>
-                <div class="stat-card" style="background:#fff1f2;"><div class="title" style="color:#9f1239;">صافي ذمة منوف للشهر</div><div class="val" id="menofNetZimamTotal" style="color:#dc2626;">0 ج.م</div></div>
+                <div class="stat-card" style="background:#fff1f2;"><div class="title" style="color:#9f1239;">صافي الذمة للشهر</div><div class="val" id="menofNetZimamTotal" style="color:#dc2626;">0 ج.م</div></div>
             </div>
 
             <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:15px;">
-                <h5 style="margin:0 0 6px 0; color:#0f172a;">📊 ملخص التحميل الشهري لمنوف (مقارنة شهور السنة):</h5>
+                <h5 style="margin:0 0 6px 0; color:#0f172a;">📊 ملخص التحميل الشهري (مقارنة شهور السنة):</h5>
                 <div style="overflow-x:auto;">
                     <table class="report-table">
                         <thead style="background:#1e293b; color:#fff;">
@@ -2814,7 +2814,7 @@ html {
                     <div>
                         <label style="font-size:11px; font-weight:bold;">المخزن / الفرع:</label>
                         <select id="branchFilter" onchange="loadMonthlyDebts()">
-                            <option value="منوف" selected>منوف</option>
+                            <option value="الكل" selected>كل المحافظة والفروع</option>
                             <option value="الكل">كل المحافظة والفروع</option>
                         </select>
                     </div>
@@ -4162,8 +4162,8 @@ html {
             "store": { pass: "store123", name: "مسؤول المخزن", role: "store", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"] },
             "hr": { pass: "hr123", name: "الموارد البشرية (HR)", role: "hr", allowedRoutes: ["ALL"] },
             "accountant": { pass: "acc123", name: "الحسابات", role: "accounting", allowedRoutes: ["ALL"] },
-            "101": { pass: "2025", name: "وحيد", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["شبين الكوم", "سدود"], locked: false },
-            "102": { pass: "2025", name: "مصطفي عبد الرازق", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["منوف", "أشمون"], locked: false }
+            "101": { pass: "2025", name: "وحيد", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"], locked: false },
+            "102": { pass: "2025", name: "مصطفي عبد الرازق", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"], locked: false }
         };
 
         const lmItemsList = [
@@ -4204,8 +4204,7 @@ html {
         let cloudVehicles = { ...defaultVehicles };
         let currentMonthDebtsLedger = [];
         const defaultWarehouses = {
-            "main": { id: "main", name: "المخزن الرئيسي (العام)", location: "المنوفية", notes: "المخزن الرئيسي للشركة", isDefault: true },
-            "menof": { id: "menof", name: "مخزن المنوفية", location: "منوف", notes: "مخزن وفرع المنوفية", isDefault: false }
+            "main": { id: "main", name: "المخزن الرئيسي (العام)", location: "المنوفية", notes: "المخزن الرئيسي للشركة", isDefault: true }
         };
         let cloudWarehouses = { ...defaultWarehouses };
         let activeWarehouseId = "main";
@@ -5783,7 +5782,7 @@ html {
                     html += `
                         <div class="form-group" style="margin-bottom:8px;">
                             <label>المندوب: <b>${del.name}</b> (${code}):</label>
-                            <input type="text" id="input_routes_${code}" value="${routesStr}" placeholder="مثال: ALL أو خط شبين, سدود, أشمون">
+                            <input type="text" id="input_routes_${code}" value="${routesStr}" placeholder="مثال: ALL أو خط 1, خط 2">
                         </div>`;
                 }
             }
@@ -5904,7 +5903,7 @@ html {
 
             const branchSel = document.getElementById('branchFilter');
             if (branchSel) {
-                const prevB = branchSel.value || 'منوف';
+                const prevB = branchSel.value || 'الكل';
                 let bOpts = '';
                 const seenLocs = new Set();
                 whEntries.forEach(w => {
@@ -5914,7 +5913,7 @@ html {
                         bOpts += `<option value="${locVal}">${w.name} (${locVal})</option>`;
                     }
                 });
-                if (!seenLocs.has('منوف')) bOpts = '<option value="منوف">منوف</option>' + bOpts;
+                
                 bOpts += '<option value="الكل">كل المحافظة والفروع</option>';
                 branchSel.innerHTML = bOpts;
                 if (Array.from(branchSel.options).some(o => o.value === prevB)) branchSel.value = prevB;
@@ -8949,7 +8948,7 @@ function exportClientWithdrawalsExcel() {
 
             if (targetMenofLoad) db.ref('menofLoads/' + targetMenofLoad.id).set(targetMenofLoad);
             db.ref('productsList').set(products).then(() => {
-                showToast("✅ تم حفظ شحنة منوف وتغذية رصيد المخزن العام تلقائياً!", "success");
+                showToast("✅ تم حفظ الشحنة وتغذية رصيد المخزن المختار تلقائياً!", "success");
                 document.getElementById('editMenofId').value = '';
                 if (document.getElementById('menofProductsDynamicContainer')) document.getElementById('menofProductsDynamicContainer').innerHTML = '';
                 document.getElementById('menofCartons').value = '';
@@ -9071,7 +9070,7 @@ function exportClientWithdrawalsExcel() {
         }
 
         async function deleteMenofLoad(id) {
-            const ok = await showCustomConfirm("⚠️ هل تريد حذف هذا السجل من شحنات منوف؟");
+            const ok = await showCustomConfirm("⚠️ هل تريد حذف هذا السجل من الشحنات؟");
             if (!ok) return;
 
             let rec = cloudMenofLoads.find(m => String(m.id) === String(id));
@@ -9160,7 +9159,7 @@ function exportClientWithdrawalsExcel() {
 
         async function loadMonthlyDebts() {
             const selectedMonth = document.getElementById('selectedMonth')?.value;
-            const branch = document.getElementById('branchFilter')?.value || 'منوف';
+            const branch = document.getElementById('branchFilter')?.value || 'الكل';
             if (!selectedMonth) return;
 
             const [year, month] = selectedMonth.split('-').map(Number);
@@ -9172,11 +9171,10 @@ function exportClientWithdrawalsExcel() {
 
             cloudShops.forEach(s => {
                 if (branch !== "الكل") {
-                    const isMenof = (s.village && s.village.includes("منوف")) ||
-                                    (s.route && s.route.includes("منوف")) ||
-                                    (s.branch && s.branch.includes("منوف")) ||
-                                    (!s.branch && !s.route);
-                    if (!isMenof && s.branch && s.branch !== branch) return;
+                    const matchesBranch = (s.village && s.village.includes(branch)) ||
+                                          (s.route && s.route.includes(branch)) ||
+                                          (s.branch && s.branch.includes(branch));
+                    if (!matchesBranch) return;
                 }
 
                 const clientName = s.name || s.clientName || 'عميل غير محدد';
@@ -9205,10 +9203,10 @@ function exportClientWithdrawalsExcel() {
             cloudSales.forEach(s => {
                 if (s.status === 'cancelled') return;
                 if (branch !== "الكل") {
-                    const isMenof = (s.village && s.village.includes("منوف")) ||
-                                    (s.route && s.route.includes("منوف")) ||
-                                    (s.branch && s.branch.includes("منوف"));
-                    if (!isMenof && s.branch && s.branch !== branch) return;
+                    const matchesBranch = (s.village && s.village.includes(branch)) ||
+                                          (s.route && s.route.includes(branch)) ||
+                                          (s.branch && s.branch.includes(branch));
+                    if (!matchesBranch) return;
                 }
 
                 const clientName = s.client || 'عميل نقدي';
@@ -9284,7 +9282,7 @@ function exportClientWithdrawalsExcel() {
             const stmtHtml = `
                 <div class="receipt-page" style="text-align:center; width:100%; direction:rtl;">
                     <h3 style="margin:0; font-size:16px; font-weight:900;">${cName}</h3>
-                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">كشف حساب ذمة شهري - قطاع منوف</p>
+                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">كشف حساب ذمة شهري - المنوفية</p>
                     <div style="font-size:10px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">الشهر: ${monthStr}</div>
                     <div style="text-align:right; font-size:12px; margin:6px 0; line-height:1.7;">
                         <b>العميل: ${clientName}</b><br>
@@ -9304,7 +9302,7 @@ function exportClientWithdrawalsExcel() {
 
         function exportDebtsToExcel() {
             const selectedMonth = document.getElementById('selectedMonth')?.value || 'الشهر_الحالي';
-            const branch = document.getElementById('branchFilter')?.value || 'منوف';
+            const branch = document.getElementById('branchFilter')?.value || 'الكل';
 
             if (!currentMonthDebtsLedger || currentMonthDebtsLedger.length === 0) {
                 alert("⚠️ لا توجد حسابات أو ذمم لعرضها وتصديرها لهذا الشهر.");
@@ -10876,7 +10874,7 @@ function exportMenofItemLoadsExcel() {
 
     const fromLbl = document.getElementById('menofItemsFromDate')?.value || document.getElementById('menofItemsMonthSelect')?.value || 'الكل';
     const toLbl = document.getElementById('menofItemsToDate')?.value || '';
-    const fileName = `تحميلات_منوف_بالتفصيل_${fromLbl}${toLbl ? '_الى_' + toLbl : ''}.xlsx`;
+    const fileName = `تحميلات_الشحنات_بالتفصيل_${fromLbl}${toLbl ? '_الى_' + toLbl : ''}.xlsx`;
 
     XLSX.writeFile(wb, fileName);
     showToast("✅ تم تصدير ملف الإكسيل (كل تاريخ بتفصيلته + ملخص الأصناف) بنجاح!", "success");
@@ -11481,8 +11479,8 @@ initSalesForm = function() {
                         branchID: etaIntegrationConfig.branchCode || "0",
                         country: "EG",
                         governorate: "المنوفية",
-                        regionCity: "منوف",
-                        street: "سدود - منوف",
+                        regionCity: "المنوفية",
+                        street: "المنوفية",
                         buildingNumber: "1"
                     },
                     type: "B",
@@ -11493,7 +11491,7 @@ initSalesForm = function() {
                     address: {
                         country: "EG",
                         governorate: "المنوفية",
-                        regionCity: inv.village || inv.route || "منوف",
+                        regionCity: inv.village || inv.route || "المنوفية",
                         street: inv.village || "المنوفية",
                         buildingNumber: "1"
                     },
@@ -12154,7 +12152,7 @@ initSalesForm = function() {
       { key: "heroTitlePrefix", label: "العنوان الرئيسي - البداية", el: "pub_heroTitlePrefix", defaultVal: "شركة" },
       { key: "heroTitleHighlight", label: "العنوان الرئيسي - الكلمة الذهبية", el: "pub_heroTitleHighlight", defaultVal: "بلاك هورس" },
       { key: "heroTitleSuffix", label: "العنوان الرئيسي - التكملة", el: "pub_heroTitleSuffix", defaultVal: "لتجارة وتوزيع منتجات التبغ والسجائر" },
-      { key: "heroDesc", label: "النبذة التعريفية الرئيسية", el: "pub_heroDesc", defaultVal: "نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية (سدود، منوف، شبين الكوم، وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية والدقة وتوفير منتجات كبرى الشركات العاملة في السوق." },
+      { key: "heroDesc", label: "النبذة التعريفية الرئيسية", el: "pub_heroDesc", defaultVal: "نعمل وفق منظومة توزيع احترافية تغطي تجار الجملة والقطاعي والمحلات في محافظة المنوفية (محافظة المنوفية وكافة خطوط السير المعتمدة)، مع الالتزام الكامل بالشفافية والدقة وتوفير منتجات كبرى الشركات العاملة في السوق." },
       { key: "heroBtn1", label: "نص الزر الأول بالواجهة", el: "pub_heroBtn1", defaultVal: "استعراض الشركات والمنتجات" },
       { key: "heroBtn2", label: "نص الزر الثاني بالواجهة", el: "pub_heroBtn2", defaultVal: "تفاصيل الشركة" },
       { key: "infoCardTitle", label: "عنوان بطاقة البيانات التعريفية", el: "pub_infoCardTitle", defaultVal: "البيانات التعريفية للشركة" },
@@ -12163,7 +12161,7 @@ initSalesForm = function() {
       { key: "infoLabel2", label: "تسمية بند 2", el: "pub_infoLabel2", defaultVal: "النشاط" },
       { key: "infoActivity", label: "قيمة النشاط", el: "pub_infoActivity", defaultVal: "تجارة وتوزيع منتجات التبغ والسجائر" },
       { key: "infoLabel3", label: "تسمية بند 3", el: "pub_infoLabel3", defaultVal: "نطاق التغطية" },
-      { key: "infoArea", label: "قيمة نطاق التغطية", el: "pub_infoArea", defaultVal: "منوف • سدود • شبين الكوم • المنوفية" },
+      { key: "infoArea", label: "قيمة نطاق التغطية", el: "pub_infoArea", defaultVal: "محافظة المنوفية وكافة خطوط السير" },
       { key: "infoLabel4", label: "تسمية بند 4", el: "pub_infoLabel4", defaultVal: "كود النشاط" },
       { key: "infoCode", label: "قيمة كود النشاط", el: "pub_infoCode", defaultVal: "4630" },
       { key: "infoLabel5", label: "تسمية بند 5", el: "pub_infoLabel5", defaultVal: "الرقم الضريبي" },
@@ -12172,7 +12170,7 @@ initSalesForm = function() {
       { key: "aboutTitle", label: "عنوان قسم النبذة", el: "pub_aboutTitle", defaultVal: "نبذة عن شركة بلاك هورس" },
       { key: "aboutDesc", label: "وصف قسم النبذة", el: "pub_aboutDesc", defaultVal: "تعمل شركة بلاك هورس في تجارة وتوزيع منتجات التبغ والسجائر، وتخدم التجار والمحلات في محافظة المنوفية عبر خطوط توزيع منتظمة ونظام متابعة واضح." },
       { key: "aboutCard1Title", label: "بطاقة النبذة 1 - العنوان", el: "pub_aboutCard1Title", defaultVal: "تغطية خطوط السير" },
-      { key: "aboutCard1Desc", label: "بطاقة النبذة 1 - الوصف", el: "pub_aboutCard1Desc", defaultVal: "توفير المنتجات للتجار والمحلات في سدود، منوف، شبين الكوم والمناطق التابعة بصورة مستمرة ومنظمة." },
+      { key: "aboutCard1Desc", label: "بطاقة النبذة 1 - الوصف", el: "pub_aboutCard1Desc", defaultVal: "توفير المنتجات للتجار والمحلات في محافظة المنوفية وخطوط السير المعتمدة بصورة مستمرة ومنظمة." },
       { key: "aboutCard2Title", label: "بطاقة النبذة 2 - العنوان", el: "pub_aboutCard2Title", defaultVal: "تنوع الشركات والمنتجات" },
       { key: "aboutCard2Desc", label: "بطاقة النبذة 2 - الوصف", el: "pub_aboutCard2Desc", defaultVal: "توفير أصناف متعددة من الشركات الموردة لتلبية احتياجات السوق بالجملة والتجزئة." },
       { key: "aboutCard3Title", label: "بطاقة النبذة 3 - العنوان", el: "pub_aboutCard3Title", defaultVal: "تنظيم الفواتير والحسابات" },
@@ -12892,13 +12890,13 @@ initSalesForm = function() {
     const DEFAULT_INFO_SPECS = [
       { id: 1, label: "الاسم التجاري", value: "شركة بلاك هورس (BLACK HORSE)" },
       { id: 2, label: "النشاط", value: "تجارة وتوزيع منتجات التبغ والسجائر" },
-      { id: 3, label: "نطاق التغطية", value: "منوف • سدود • شبين الكوم • المنوفية" },
+      { id: 3, label: "نطاق التغطية", value: "محافظة المنوفية وكافة خطوط السير" },
       { id: 4, label: "كود النشاط", value: "4630" },
       { id: 5, label: "الرقم الضريبي", value: "474386335" }
     ];
 
     const DEFAULT_ABOUT_CARDS = [
-      { id: 1, num: "01", title: "تغطية خطوط السير", desc: "توفير المنتجات للتجار والمحلات في سدود، منوف، شبين الكوم والمناطق التابعة بصورة مستمرة ومنظمة." },
+      { id: 1, num: "01", title: "تغطية خطوط السير", desc: "توفير المنتجات للتجار والمحلات في محافظة المنوفية وخطوط السير المعتمدة بصورة مستمرة ومنظمة." },
       { id: 2, num: "02", title: "تنوع الشركات والمنتجات", desc: "توفير أصناف متعددة من الشركات الموردة لتلبية احتياجات السوق بالجملة والتجزئة." },
       { id: 3, num: "03", title: "تنظيم الفواتير والحسابات", desc: "متابعة الفواتير والمدفوعات وحسابات العملاء بشكل منظم وواضح." }
     ];
