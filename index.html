@@ -2030,10 +2030,10 @@ html {
             <div id="tabSavedInvoices" class="tab-btn" onclick="switchTab('saved')">📂 الفواتير</div>
             <div id="tabDailyReport" class="tab-btn" onclick="switchTab('report')">📊 التقارير</div>
             <div id="tabCarStock" class="tab-btn" onclick="switchTab('carStock')">🚚 السيارة والجرد</div>
+            <div id="tabFleetMaintenance" class="tab-btn" onclick="switchTab('fleetMaintenance')" style="display:none; background:#fef3c7; color:#92400e;">🚗 الزيت والتفويل والصيانة</div>
             <div id="tabRatios" class="tab-btn" onclick="switchTab('ratios')" style="background:#e0f2fe;">⚖️ النسب</div>
             <div id="tabMenof" class="tab-btn" onclick="switchTab('menof')" style="display:none; background:#dbeafe;">🏭 التحميل والذمم (الشحنات)</div>
             <div id="tabDebtsSettlement" class="tab-btn" onclick="switchTab('debtsSettlement')" style="display:none; background:#e0f2fe; color:#0369a1;">🗓 كشف وتصفية الذمامات</div>
-            <div id="tabShops" class="tab-btn" onclick="switchTab('shops')" style="display:none; background:#dbeafe;">🏪 المحلات</div>
             <div id="tabLmInvoices" class="tab-btn" onclick="switchTab('lmInvoices')" style="display:none; background:#fef3c7;">🚬 فواتير LM</div>
             <div id="tabSettings" class="tab-btn" onclick="switchTab('settings')">⚙️ الإعدادات والتحكم</div>
             <div id="tabWhatsappQuotas" class="tab-btn" onclick="switchTab('whatsappQuotas')" style="display:none; background:#dcfce7; color:#166534;">💬 إشعارات الحصص (واتساب)</div>
@@ -2262,11 +2262,18 @@ html {
 
             <!-- لوحة إضافة وتعديل وحذف المخازن (ديناميكية بالكامل) -->
             <div id="warehouseManagePanel" style="display:none; background:#fffbeb; border:1.5px solid #f59e0b; padding:12px; border-radius:8px; margin-bottom:12px;">
-                <h5 style="margin:0 0 8px 0; color:#b45309; font-size:13px;">🏭 إضافة أو تعديل مخزن (بأي اسم أو فرع تختاره):</h5>
+                <h5 style="margin:0 0 8px 0; color:#b45309; font-size:13px;">🏭 إضافة أو تعديل مخزن (تحديد نوع المخزن: تحميل فقط أو جهة بيع):</h5>
                 <input type="hidden" id="editWarehouseId" value="">
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:6px; margin-bottom:8px;">
-                    <div class="form-group" style="margin-bottom:0;"><label>اسم المخزن:</label><input type="text" id="newWarehouseNameInput" placeholder="مثال: مخزن المنوفية / مخزن شبين..."></div>
-                    <div class="form-group" style="margin-bottom:0;"><label>المكان / العنوان:</label><input type="text" id="newWarehouseLocInput" placeholder="مثال: المنوفية..."></div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:8px;">
+                    <div class="form-group" style="margin-bottom:0;"><label>اسم المخزن:</label><input type="text" id="newWarehouseNameInput" placeholder="مثال: مخزن حسام / مخزن محمد..."></div>
+                    <div class="form-group" style="margin-bottom:0;"><label>المكان / العنوان:</label><input type="text" id="newWarehouseLocInput" placeholder="مثال: شبين / المنوفية..."></div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>نوع المخزن:</label>
+                        <select id="newWarehouseTypeInput" style="font-weight:bold;">
+                            <option value="loading">🚚 مخزن تحميل فقط (ليس جهة بيع)</option>
+                            <option value="sales">🏪 جهة بيع (يحسب التكلفة وسعر البيع والربح)</option>
+                        </select>
+                    </div>
                     <div class="form-group" style="margin-bottom:0;"><label>ملاحظات / أمين المخزن:</label><input type="text" id="newWarehouseNotesInput" placeholder="اختياري..."></div>
                 </div>
                 <div style="display:flex; gap:6px; margin-bottom:10px;">
@@ -2290,23 +2297,55 @@ html {
             </div>
 
             <div id="warehouseInboundStockBox" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; padding:10px; border-radius:8px; margin-bottom:12px;">
-                <h5 style="margin:0 0 8px 0; color:#0f172a; font-size:13px;">📥 وارد بضاعة جديد للمخزن (زيادة رصيد):</h5>
-                <div style="display:grid; grid-template-columns: 1fr 1.2fr 0.8fr; gap:6px; margin-bottom:6px;">
-                    <select id="inboundTargetWarehouseSelect"></select>
-                    <select id="selectWarehouseProductIn"></select>
-                    <input type="number" id="qtyWarehouseProductIn" placeholder="عدد الكراتين..." min="0.1" step="0.1">
+                <h5 style="margin:0 0 8px 0; color:#0f172a; font-size:13px;">📥 إضافة بضاعة لمخزن (أي إضافة لغير الرئيسي تُخصم من المخزن المختار / الرئيسي تلقائياً):</h5>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:6px;">
+                    <div>
+                        <label style="font-size:10.5px; font-weight:bold;">المخزن المستلم (المضاف إليه):</label>
+                        <select id="inboundTargetWarehouseSelect" onchange="onInboundTargetWarehouseChange()"></select>
+                    </div>
+                    <div>
+                        <label style="font-size:10.5px; font-weight:bold; color:#dc2626;">يُخصم من مخزن (المصدر):</label>
+                        <select id="inboundSourceWarehouseSelect" style="font-weight:bold;"></select>
+                    </div>
+                    <div>
+                        <label style="font-size:10.5px; font-weight:bold;">الصنف:</label>
+                        <select id="selectWarehouseProductIn" onchange="onInboundProductSelectChange()"></select>
+                    </div>
+                    <div>
+                        <label style="font-size:10.5px; font-weight:bold;">الكمية (كرتونة):</label>
+                        <input type="number" id="qtyWarehouseProductIn" placeholder="عدد الكراتين..." min="0.1" step="0.1">
+                    </div>
                 </div>
-                <button class="btn btn-primary" onclick="addStockToWarehouseDirect()">📥 إضافة الوارد وتحديث رصيد المخزن</button>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:6px;">
+                    <div>
+                        <label style="font-size:10.5px; font-weight:bold;">تاريخ الإضافة:</label>
+                        <input type="date" id="inboundDateInput">
+                    </div>
+                    <div>
+                        <label style="font-size:10.5px; font-weight:bold;">سعرها / التكلفة للكرتونة (ج.م):</label>
+                        <input type="number" id="inboundBuyPriceInput" placeholder="سعر الشراء / التكلفة..." min="0" step="1">
+                    </div>
+                    <div>
+                        <label style="font-size:10.5px; font-weight:bold; color:#16a34a;">سعر بيعها للكرتونة (ج.م):</label>
+                        <input type="number" id="inboundSellPriceInput" placeholder="سعر البيع..." min="0" step="1">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="addStockToWarehouseDirect()">📥 إضافة البضاعة وتحديث الأرصدة والخصم من المصدر</button>
             </div>
 
             <!-- تحويل بضاعة بين المخازن -->
             <div id="warehouseTransferBox" style="display:none; background:#faf5ff; border:1px solid #d8b4fe; padding:10px; border-radius:8px; margin-bottom:12px;">
-                <h5 style="margin:0 0 8px 0; color:#6b21a8; font-size:13px;">🔄 تحويل بضاعة بين المخازن:</h5>
-                <div style="display:grid; grid-template-columns: 1fr 1fr 1.2fr 0.8fr; gap:6px; margin-bottom:6px;">
-                    <select id="transferFromWarehouseSelect"></select>
-                    <select id="transferToWarehouseSelect"></select>
-                    <select id="transferWarehouseProdSelect"></select>
-                    <input type="number" id="transferWarehouseQtyInput" placeholder="الكراتين..." min="0.1" step="0.1">
+                <h5 style="margin:0 0 8px 0; color:#6b21a8; font-size:13px;">🔄 تحويل بضاعة بين المخازن (مع تسجيل سعر التكلفة والبيع لجهات البيع):</h5>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:6px; margin-bottom:6px;">
+                    <div><label style="font-size:10.5px; font-weight:bold;">من مخزن:</label><select id="transferFromWarehouseSelect"></select></div>
+                    <div><label style="font-size:10.5px; font-weight:bold;">إلى مخزن:</label><select id="transferToWarehouseSelect"></select></div>
+                    <div><label style="font-size:10.5px; font-weight:bold;">الصنف:</label><select id="transferWarehouseProdSelect" onchange="onTransferProductSelectChange()"></select></div>
+                    <div><label style="font-size:10.5px; font-weight:bold;">الكراتين:</label><input type="number" id="transferWarehouseQtyInput" placeholder="الكراتين..." min="0.1" step="0.1"></div>
+                </div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:6px; margin-bottom:6px;">
+                    <div><label style="font-size:10.5px; font-weight:bold;">التاريخ:</label><input type="date" id="transferDateInput"></div>
+                    <div><label style="font-size:10.5px; font-weight:bold;">سعر الكرتونة (تكلفة):</label><input type="number" id="transferBuyPriceInput" placeholder="سعر التكلفة..."></div>
+                    <div><label style="font-size:10.5px; font-weight:bold;">سعر البيع (للكرتونة):</label><input type="number" id="transferSellPriceInput" placeholder="سعر البيع..."></div>
                 </div>
                 <button class="btn" style="background:#7c3aed; color:#fff; margin-top:4px;" onclick="transferStockBetweenWarehouses()">🔄 تنفيذ التحويل بين المخازن</button>
             </div>
@@ -2325,6 +2364,78 @@ html {
                     </thead>
                     <tbody id="warehouseStockTableBody"></tbody>
                 </table>
+            </div>
+
+            <!-- تقرير البضاعة الداخلة لمخزن محمد (جهات البيع) وحساب الربح والخسارة من تاريخ إلى تاريخ -->
+            <div id="salesWarehouseReportPanel" style="background:#f0fdf4; border:2px solid #16a34a; padding:12px; border-radius:10px; margin-top:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                    <div>
+                        <h4 style="margin:0; color:#166534; font-size:14.5px;">🏪 تقرير بضاعة مخزن محمد (جهات البيع) — التكلفة وسعر البيع والربح / الخسارة</h4>
+                        <div style="font-size:11px; color:#15803d;">اختر المخزن والفترة (من تاريخ إلى تاريخ) لمعرفة مقدار البضاعة الداخلة وسعرها وسعر بيعها والفرق (ربح أو خسارة)</div>
+                    </div>
+                    <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 12px; font-size:11.5px;" onclick="exportSalesWarehouseReportExcel()">📥 تصدير التقرير (Excel)</button>
+                </div>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:10px; align-items:end;">
+                    <div>
+                        <label style="font-size:11px; font-weight:bold; color:#166534;">جهة البيع / المخزن:</label>
+                        <select id="whReportWarehouseSelect" onchange="renderSalesWarehouseReport()" style="background:#fff; font-weight:bold;"></select>
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">من تاريخ:</label>
+                        <input type="date" id="whReportFromDate" onchange="renderSalesWarehouseReport()" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">إلى تاريخ:</label>
+                        <input type="date" id="whReportToDate" onchange="renderSalesWarehouseReport()" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">الصنف:</label>
+                        <select id="whReportProdFilter" onchange="renderSalesWarehouseReport()" style="background:#fff;">
+                            <option value="ALL">كل الأصناف</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom:10px;">
+                    <div class="stat-card" style="background:#fff; border-color:#86efac;">
+                        <div class="title">📦 إجمالي مقدار البضاعة الداخلة</div>
+                        <div class="val" id="whRepTotalQty" style="color:#0284c7;">0 كرتونة</div>
+                    </div>
+                    <div class="stat-card" style="background:#fff; border-color:#cbd5e1;">
+                        <div class="title">💵 إجمالي سعرها (التكلفة)</div>
+                        <div class="val" id="whRepTotalBuy" style="color:#334155;">0.00 ج.م</div>
+                    </div>
+                    <div class="stat-card" style="background:#fff; border-color:#93c5fd;">
+                        <div class="title">🏷️ إجمالي سعر بيعها</div>
+                        <div class="val" id="whRepTotalSell" style="color:#1e40af;">0.00 ج.م</div>
+                    </div>
+                    <div class="stat-card" id="whRepDiffCard" style="background:#dcfce7; border-color:#16a34a;">
+                        <div class="title">⚖️ الفرق (ربح / خسارة)</div>
+                        <div class="val" id="whRepTotalDiff" style="color:#15803d;">0.00 ج.م</div>
+                    </div>
+                </div>
+
+                <div style="overflow-x:auto;">
+                    <table class="report-table" style="background:#fff;">
+                        <thead>
+                            <tr style="background:#14532d; color:#fff;">
+                                <th>التاريخ</th>
+                                <th>المخزن</th>
+                                <th>المصدر (الشحنة/المخزن)</th>
+                                <th>الصنف</th>
+                                <th>المقدار (كرتونة)</th>
+                                <th>سعرها (للكرتونة)</th>
+                                <th>إجمالي سعرها</th>
+                                <th>سعر بيعها (للكرتونة)</th>
+                                <th>إجمالي بيعها</th>
+                                <th>الفرق (ربح/خسارة)</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="whSalesReportTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -2643,6 +2754,152 @@ html {
             <button id="btnResetCarStock" class="btn btn-danger" style="width:100%; margin-top:10px; display:none;" onclick="resetLoadedCarStock()">🔄 تصفير الكمية المُحملة (لبدء جرد يوم جديد)</button>
         </div>
 
+        <!-- ي2) تبويب غيار الزيت والتفويل (كم/لتر) والصيانات ومصاريف السيارات من تاريخ إلى تاريخ -->
+        <div id="sectionFleetMaintenance" style="display: none;">
+            <div style="background:#0f172a; color:#fff; padding:12px 14px; border-radius:10px; margin-bottom:12px; border-right:5px solid #f59e0b; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <h4 style="margin:0; font-size:15px; color:#facc15;">🚗 غيار الزيت والتفويل (حساب كم/لتر) والصيانات ومصاريف السيارات</h4>
+                    <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">متابعة غيار الزيت، تسجيل التفويل وحساب استهلاك السيارة (كم/لتر)، تسجيل الصيانات، وحساب مصروف السيارة من تاريخ إلى تاريخ</div>
+                </div>
+                <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 12px; font-size:11.5px;" onclick="exportFleetExpensesExcel()">📥 تصدير مصاريف السيارات (Excel)</button>
+            </div>
+
+            <!-- 1) جدول غيار الزيت السريع للسيارات -->
+            <div class="filter-box" style="background:#fffbeb; border:1.5px solid #f59e0b; margin-bottom:12px;">
+                <h5 style="margin:0 0 8px 0; color:#b45309; font-size:13.5px;">🛢️ حالة غيار الزيت للسيارات (الحد المقرر 1500 كم):</h5>
+                <div style="overflow-x:auto;">
+                    <table class="report-table" style="background:#fff;">
+                        <thead>
+                            <tr>
+                                <th>السيارة</th>
+                                <th>العداد الحالي</th>
+                                <th>عداد آخر غيار زيت</th>
+                                <th>المقطوع</th>
+                                <th>حالة الزيت</th>
+                                <th>تسجيل غيار زيت</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fleetTabOilTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2) نماذج تسجيل التفويل والصيانات جنباً إلى جنب -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:12px; margin-bottom:12px;">
+                <!-- نموذج التفويل وحساب كم/لتر -->
+                <div class="filter-box" style="background:#f0f9ff; border:1.5px solid #0284c7; margin-bottom:0;">
+                    <h5 style="margin:0 0 8px 0; color:#0369a1; font-size:13.5px;">⛽ تسجيل تفويل السيارة (حساب كم / لتر تلقائياً):</h5>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
+                        <div><label style="font-size:11px; font-weight:bold;">السيارة:</label><select id="fuelVehicleSelect" onchange="previewFuelEfficiency()" style="background:#fff; font-weight:bold;"></select></div>
+                        <div><label style="font-size:11px; font-weight:bold;">التاريخ:</label><input type="date" id="fuelDateInput" style="background:#fff;"></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
+                        <div><label style="font-size:11px; font-weight:bold;">قراءة العداد (كم):</label><input type="number" id="fuelOdometerInput" placeholder="مثال: 45200" min="0" oninput="previewFuelEfficiency()" style="background:#fff;"></div>
+                        <div><label style="font-size:11px; font-weight:bold;">اللترات (لتر):</label><input type="number" id="fuelLitersInput" placeholder="مثال: 40" min="0.1" step="0.1" oninput="previewFuelEfficiency()" style="background:#fff;"></div>
+                        <div><label style="font-size:11px; font-weight:bold;">المبلغ المدفوع (ج.م):</label><input type="number" id="fuelCostInput" placeholder="0.00" min="0" step="0.01" style="background:#fff;"></div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:6px;">
+                        <label style="font-size:11px;">ملاحظات (نوع البنزين/السولار/المحطة):</label>
+                        <input type="text" id="fuelNotesInput" placeholder="اختياري..." style="background:#fff;">
+                    </div>
+                    <div id="fuelEfficiencyPreviewBox" style="background:#e0f2fe; border:1px dashed #0284c7; padding:7px; border-radius:6px; font-size:11.5px; color:#0369a1; font-weight:bold; margin-bottom:8px;">
+                        📊 أدخل قراءة العداد وعدد اللترات لحساب معدل الاستهلاك (كم / لتر).
+                    </div>
+                    <button type="button" class="btn btn-primary" style="margin:0;" onclick="saveVehicleFuelRecord()">⛽ حفظ التفويل واحتساب الاستهلاك</button>
+                </div>
+
+                <!-- نموذج تسجيل الصيانات -->
+                <div class="filter-box" style="background:#faf5ff; border:1.5px solid #9333ea; margin-bottom:0;">
+                    <h5 style="margin:0 0 8px 0; color:#6b21a8; font-size:13.5px;">🔧 تسجيل صيانة أو مصروف للسيارة:</h5>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
+                        <div><label style="font-size:11px; font-weight:bold;">السيارة:</label><select id="maintVehicleSelect" style="background:#fff; font-weight:bold;"></select></div>
+                        <div><label style="font-size:11px; font-weight:bold;">التاريخ:</label><input type="date" id="maintDateInput" style="background:#fff;"></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:6px; margin-bottom:6px;">
+                        <div><label style="font-size:11px; font-weight:bold;">بيان / نوع الصيانة:</label><input type="text" id="maintDescInput" placeholder="مثال: تيل فرامل، كاوتش، ميكانيكا..." style="background:#fff;"></div>
+                        <div><label style="font-size:11px; font-weight:bold;">تكلفة الصيانة (ج.م):</label><input type="number" id="maintCostInput" placeholder="0.00" min="0" step="0.01" style="background:#fff;"></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1.5fr; gap:6px; margin-bottom:8px;">
+                        <div><label style="font-size:11px;">العداد وقت الصيانة (كم):</label><input type="number" id="maintOdometerInput" placeholder="اختياري..." min="0" style="background:#fff;"></div>
+                        <div><label style="font-size:11px;">ملاحظات إضافية:</label><input type="text" id="maintNotesInput" placeholder="اسم الورشة أو تفاصيل..." style="background:#fff;"></div>
+                    </div>
+                    <button type="button" class="btn" style="background:#7c3aed; color:#fff; margin:0;" onclick="saveVehicleMaintenanceRecord()">🔧 حفظ سجل الصيانة</button>
+                </div>
+            </div>
+
+            <!-- 3) تقرير مصاريف السيارة واستهلاك الوقود من تاريخ إلى تاريخ -->
+            <div class="filter-box" style="background:#f8fafc; border:1.5px solid #334155;">
+                <h5 style="margin:0 0 8px 0; color:#0f172a; font-size:13.5px;">📊 كشف مصاريف السيارات والاستهلاك (من تاريخ إلى تاريخ):</h5>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:10px; align-items:end;">
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">السيارة:</label>
+                        <select id="fleetReportVehicleFilter" onchange="renderFleetExpensesReport()" style="background:#fff; font-weight:bold;">
+                            <option value="ALL">🚗 كل السيارات</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">النوع:</label>
+                        <select id="fleetReportTypeFilter" onchange="renderFleetExpensesReport()" style="background:#fff;">
+                            <option value="ALL">الكل (تفويل + زيت + صيانة)</option>
+                            <option value="fuel">⛽ تفويل فقط</option>
+                            <option value="oil">🛢️ غيار زيت فقط</option>
+                            <option value="maintenance">🔧 صيانات فقط</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">من تاريخ:</label>
+                        <input type="date" id="fleetReportFromDate" onchange="renderFleetExpensesReport()" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">إلى تاريخ:</label>
+                        <input type="date" id="fleetReportToDate" onchange="renderFleetExpensesReport()" style="background:#fff;">
+                    </div>
+                </div>
+
+                <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); margin-bottom:10px;">
+                    <div class="stat-card" style="background:#e0f2fe;">
+                        <div class="title">⛽ إجمالي التفويل</div>
+                        <div class="val" id="fleetKpiFuelCost" style="color:#0369a1;">0.00 ج.م</div>
+                    </div>
+                    <div class="stat-card" style="background:#fef3c7;">
+                        <div class="title">🛢️ إجمالي غيار الزيت</div>
+                        <div class="val" id="fleetKpiOilCost" style="color:#b45309;">0.00 ج.م</div>
+                    </div>
+                    <div class="stat-card" style="background:#f3e8ff;">
+                        <div class="title">🔧 إجمالي الصيانات</div>
+                        <div class="val" id="fleetKpiMaintCost" style="color:#6b21a8;">0.00 ج.م</div>
+                    </div>
+                    <div class="stat-card" style="background:#fee2e2; border-color:#fca5a5;">
+                        <div class="title" style="color:#991b1b;">💰 إجمالي ما صرفته السيارة</div>
+                        <div class="val" id="fleetKpiTotalCost" style="color:#dc2626; font-size:15px;">0.00 ج.م</div>
+                    </div>
+                    <div class="stat-card" style="background:#dcfce7; border-color:#86efac;">
+                        <div class="title" style="color:#166534;">⚡ متوسط المشي (كم / لتر)</div>
+                        <div class="val" id="fleetKpiAvgKmPerLiter" style="color:#15803d;">0.00 كم/لتر</div>
+                    </div>
+                </div>
+
+                <div style="overflow-x:auto;">
+                    <table class="report-table" style="background:#fff;">
+                        <thead>
+                            <tr style="background:#0f172a; color:#fff;">
+                                <th>التاريخ</th>
+                                <th>السيارة</th>
+                                <th>النوع</th>
+                                <th>البيان / الملاحظات</th>
+                                <th>العداد (كم)</th>
+                                <th>الكمية (لتر)</th>
+                                <th>المعدل (كم/لتر)</th>
+                                <th>التكلفة (ج.م)</th>
+                                <th>حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fleetExpensesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- ك) حساب النسب -->
         <div id="sectionRatios" style="display: none;">
             <h4 style="margin-top:0; font-size:14px; color:#1e293b;">⚖️ حاسبة النسب للتحميل:</h4>
@@ -2891,7 +3148,7 @@ html {
             </div>
         </div>
         <!-- م) تبويب حسابات المحلات -->
-        <div id="sectionShops" style="display: none;">
+        <div id="sectionShops" style="display: none !important;" data-removed-tab="true">
             <h4 style="margin-top:0; font-size:14px; color:#1e293b;">🏪 حسابات المحلات (الجملة والذمم):</h4>
             <div class="filter-box">
                 <input type="hidden" id="editShopId" value="">
@@ -2938,18 +3195,71 @@ html {
 
         <!-- س) الإعدادات والتحكم -->
         <div id="sectionSettings" style="display: none;">
-            <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; margin-bottom:12px;">
-                <div style="font-size:12.5px; font-weight:bold; color:#0f172a; margin-bottom:8px;">⚙️ اختر القسم المطلوب للتحكم فيه:</div>
-                <div id="settingsMenuGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap:6px;">
-                    <button type="button" id="btnSet_system" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('system')">⚙️ الإعدادات العامة والدفع</button>
-                    <button type="button" id="btnSet_portal" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('portal')">🎛️ تعديل الواجهة والأقسام</button>
-                    <button type="button" id="btnSet_users" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('users')">👥 الموظفين والصلاحيات</button>
-                    <button type="button" id="btnSet_routes" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('routes')">🛣️ خطوط السير</button>
-                    <button type="button" id="btnSet_fleet" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('fleet')">🚗 السيارات والزيت</button>
-                    <button type="button" id="btnSet_taxes" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('taxes')">🏛️ الضرائب والأكواد</button>
-                    <button type="button" id="btnSet_cloud" class="btn settings-nav-btn" style="display:none; margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('cloud')">☁️ السيرفر والنسخ</button>
-                    <button type="button" id="btnSet_password" class="btn settings-nav-btn" style="margin:0; padding:8px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('password')">🔑 تغيير كلمة السر</button>
+            <div style="background:linear-gradient(135deg, #0f172a, #1e293b); color:#fff; border-radius:12px; padding:12px 14px; margin-bottom:12px; border:1.5px solid #334155;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                    <div>
+                        <h4 style="margin:0; font-size:15px; color:#facc15;">🎛️ مركز التحكم والإعدادات الشامل</h4>
+                        <div style="font-size:11px; color:#cbd5e1;">تحكم كامل في قواعد العمل، الفواتير والطباعة، التنبيهات، الواجهة والقوائم، الموظفين والصلاحيات، والنسخ الاحتياطي</div>
+                    </div>
+                    <input type="text" id="settingsQuickSearchInput" placeholder="🔍 ابحث في أقسام الإعدادات..." oninput="filterSettingsMenuButtons()" style="width:auto; min-width:210px; padding:6px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:12px;">
                 </div>
+                <div id="settingsMenuGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px;">
+                    <button type="button" id="btnSet_system" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('system')">⚙️ الهوية والدفع العام</button>
+                    <button type="button" id="btnSet_rules" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('rules')">📋 قواعد الفواتير والتنبيهات</button>
+                    <button type="button" id="btnSet_portal" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('portal')">🎨 الواجهة والألوان والقوائم</button>
+                    <button type="button" id="btnSet_users" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('users')">👥 الموظفين والصلاحيات</button>
+                    <button type="button" id="btnSet_routes" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('routes')">🛣️ خطوط السير</button>
+                    <button type="button" id="btnSet_fleet" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('fleet')">🚗 أسطول السيارات</button>
+                    <button type="button" id="btnSet_taxes" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('taxes')">🏛️ الضرائب والأكواد</button>
+                    <button type="button" id="btnSet_cloud" class="btn settings-nav-btn" style="display:none; margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('cloud')">💾 السيرفر والنسخ الاحتياطي</button>
+                    <button type="button" id="btnSet_password" class="btn settings-nav-btn" style="margin:0; padding:9px 6px; font-size:11.5px; background:#fff; color:#0f172a; border:1.5px solid #cbd5e1;" onclick="openSettingsSubPanel('password')">🔑 كلمة السر</button>
+                </div>
+            </div>
+
+            <!-- لوحة قواعد العمل والفواتير والطباعة والتنبيهات -->
+            <div id="adminBusinessRulesBox" style="display:none; background:#f8fafc; border:1.5px solid #0284c7; padding:14px; border-radius:10px; margin-bottom:14px;">
+                <h4 style="margin-top:0; font-size:14.5px; color:#0369a1;">📋 قواعد التشغيل والفواتير والطباعة والتنبيهات:</h4>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">
+                        <b style="font-size:12.5px; color:#0f172a; display:block; margin-bottom:6px;">🧾 سلوك الفواتير والمندوب</b>
+                        <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; margin-bottom:6px; cursor:pointer;">
+                            <input type="checkbox" id="ruleRequireVehicleOdo" checked style="width:auto;"> إلزام اختيار السيارة وقراءة العداد قبل الحفظ
+                        </label>
+                        <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; margin-bottom:6px; cursor:pointer;">
+                            <input type="checkbox" id="ruleAutoRegisterClients" checked style="width:auto;"> تسجيل العميل الجديد تلقائياً عند إصدار الفاتورة
+                        </label>
+                        <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; margin-bottom:6px; cursor:pointer;">
+                            <input type="checkbox" id="ruleEnableSos" checked style="width:auto;"> إظهار زر استغاثة الطوارئ SOS للمناديب
+                        </label>
+                        <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; cursor:pointer;">
+                            <input type="checkbox" id="ruleBarcodeBeep" checked style="width:auto;"> تفعيل الصوت (Beep) عند مسح الباركود
+                        </label>
+                    </div>
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">
+                        <b style="font-size:12.5px; color:#0f172a; display:block; margin-bottom:6px;">📏 الحدود الرقمية والتنبيهات</b>
+                        <div class="form-group" style="margin-bottom:6px;">
+                            <label style="font-size:11px;">عدد الروابط في الكرتونة الواحدة:</label>
+                            <input type="number" id="ruleUnitsPerCarton" value="50" min="1">
+                        </div>
+                        <div class="form-group" style="margin-bottom:6px;">
+                            <label style="font-size:11px;">تنبيه تأخر العميل عن السحب (أيام):</label>
+                            <input type="number" id="ruleClientDelayDays" value="14" min="1">
+                        </div>
+                        <div class="form-group" style="margin-bottom:6px;">
+                            <label style="font-size:11px;">تنبيه انخفاض رصيد المخزن (أقل من كراتين):</label>
+                            <input type="number" id="ruleLowStockCartons" value="5" min="0">
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label style="font-size:11px;">مسافة غيار الزيت الافتراضية (كم):</label>
+                            <input type="number" id="ruleDefaultOilKm" value="1500" min="100">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label style="font-size:12px; font-weight:bold;">🖨️ نص تذييل الفاتورة الحرارية (الريسيت):</label>
+                    <input type="text" id="ruleReceiptFooter" value="شكراً لتعاملكم معنا" placeholder="مثال: شكراً لتعاملكم معنا — خدمة العملاء: 010...">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="saveBusinessRulesSettings()">💾 حفظ قواعد التشغيل والفواتير</button>
             </div>
             <!-- لوحة التحكم في السيرفر السحابي والبديل (Supabase Failover) -->
             <div id="adminCloudFailoverBox" style="display:none; background:#f0fdf4; border:2px solid #16a34a; padding:14px; border-radius:10px; margin-bottom:14px;">
@@ -2960,8 +3270,20 @@ html {
                         <div id="supabaseLastSyncText" style="font-size:11px; color:#475569; margin-top:2px;">آخر مزامنة احتياطية: في انتظار الحركة...</div>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn btn-primary" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="forceFullSyncToSupabase()">🔄 نسخ كافة البيانات الآن لـ Supabase</button>
+                        <button class="btn btn-primary" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="forceFullSyncToSupabase()">🔄 نسخ لـ Supabase</button>
                         <button id="btnSwitchCloudProvider" class="btn btn-warning" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="toggleCloudDatabaseProvider()">⚡ تبديل السيرفر (Firebase ⇄ Supabase)</button>
+                    </div>
+                </div>
+                <hr style="border:0; border-top:1px dashed #86efac; margin:12px 0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div>
+                        <b style="font-size:13px; color:#166534;">💾 النسخ الاحتياطي المحلي الكامل واستعادة قاعدة البيانات (JSON):</b>
+                        <div style="font-size:11px; color:#475569;">احفظ نسخة كاملة من الفواتير والعملاء والمخازن والسيارات والإعدادات على جهازك، أو استعدها في أي وقت</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="exportFullSystemBackupJson()">📥 تحميل نسخة احتياطية كاملة (JSON)</button>
+                        <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="document.getElementById('importBackupJsonInput').click()">📤 استعادة نسخة احتياطية</button>
+                        <input type="file" id="importBackupJsonInput" accept=".json" style="display:none;" onchange="importFullSystemBackupJson(event)">
                     </div>
                 </div>
             </div>
@@ -3288,16 +3610,134 @@ html {
                         <button type="button" class="btn btn-danger" onclick="resetSiteTexts()">↺ استعادة الافتراضي</button>
                     </div>
                 </div>
+
+                <!-- 5. مصمم شكل الواجهة والألوان والخطوط واتجاه القائمة ووضع القسم المنفرد ورفع التصاميم -->
+                <div style="background:#162035; border:1px solid rgba(212,175,55,0.35); padding:12px; border-radius:8px; margin-top:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                        <h5 style="margin:0; color:#f5d76e; font-size:13px;">5. 🎨 مصمم شكل الواجهة، موضع القائمة، وضع القسم المنفرد، ورفع التصاميم:</h5>
+                        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:5px 10px; font-size:11px;" onclick="exportPortalDesignJson()">📥 تصدير التصميم (JSON)</button>
+                            <button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:5px 10px; font-size:11px; color:#070b14;" onclick="document.getElementById('importPortalDesignInput').click()">📤 رفع تصميم يعجبك (JSON)</button>
+                            <input type="file" id="importPortalDesignInput" accept=".json" style="display:none;" onchange="importPortalDesignJson(event)">
+                        </div>
+                    </div>
+
+                    <!-- قوالب تصميم جاهزة -->
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; align-items:center;">
+                        <span style="font-size:11.5px; color:#cbd5e1; font-weight:bold;">قوالب جاهزة:</span>
+                        <button type="button" class="btn btn-ghost" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="applyDesignPreset('royal_dark')">🌌 الملكي الداكن (افتراضي)</button>
+                        <button type="button" class="btn btn-ghost" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="applyDesignPreset('exec_blue')">🌊 الأزرق التنفيذي</button>
+                        <button type="button" class="btn btn-ghost" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="applyDesignPreset('emerald_pro')">🌿 الزمردي الحديث</button>
+                    </div>
+
+                    <!-- إعدادات موضع القائمة ونظام عرض الأقسام -->
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin-bottom:10px; background:#0f172a; padding:8px; border-radius:8px; border:1px solid rgba(255,255,255,0.1);">
+                        <div>
+                            <label style="font-size:11.5px; color:#f5d76e; font-weight:bold;">🧭 موضع القائمة الجانبية بالواجهة:</label>
+                            <select id="themeDrawerSide" onchange="previewUiThemeFromInputs()" style="font-weight:bold;">
+                                <option value="right">➡️ يمين الشاشة (افتراضي)</option>
+                                <option value="left">⬅️ شمال الشاشة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:11.5px; color:#f5d76e; font-weight:bold;">📄 نظام عرض الأقسام عند الضغط عليها:</label>
+                            <select id="themeLayoutMode" onchange="previewUiThemeFromInputs()" style="font-weight:bold;">
+                                <option value="scroll">📜 عرض جميع الأقسام في الصفحة (تمرير عادي)</option>
+                                <option value="single_section">🎯 عند الضغط على قسم يظهر هو فقط في الصفحة</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap:8px; margin-bottom:10px;">
+                        <div><label style="font-size:11px; color:#cbd5e1;">خلفية البوابة الخارجية:</label><input type="color" id="themePortalBg" value="#070b14" oninput="previewUiThemeFromInputs()" style="height:36px; padding:2px;"></div>
+                        <div><label style="font-size:11px; color:#cbd5e1;">لون البطاقات بالبوابة:</label><input type="color" id="themePortalSurface" value="#0f1626" oninput="previewUiThemeFromInputs()" style="height:36px; padding:2px;"></div>
+                        <div><label style="font-size:11px; color:#cbd5e1;">اللون المميز / الذهبي:</label><input type="color" id="themePortalAccent" value="#d4af37" oninput="previewUiThemeFromInputs()" style="height:36px; padding:2px;"></div>
+                        <div><label style="font-size:11px; color:#cbd5e1;">خلفية النظام الداخلي:</label><input type="color" id="themeErpBg" value="#f1f5f9" oninput="previewUiThemeFromInputs()" style="height:36px; padding:2px;"></div>
+                        <div><label style="font-size:11px; color:#cbd5e1;">لون الأزرار الأساسية بالنظام:</label><input type="color" id="themeErpPrimary" value="#2563eb" oninput="previewUiThemeFromInputs()" style="height:36px; padding:2px;"></div>
+                        <div><label style="font-size:11px; color:#cbd5e1;">لون التبويب النشط:</label><input type="color" id="themeErpActiveTab" value="#0f172a" oninput="previewUiThemeFromInputs()" style="height:36px; padding:2px;"></div>
+                        <div><label style="font-size:11px; color:#cbd5e1;">استدارة الحواف (px):</label><input type="number" id="themeRadiusPx" value="12" min="0" max="30" oninput="previewUiThemeFromInputs()"></div>
+                        <div><label style="font-size:11px; color:#cbd5e1;">نوع الخط:</label>
+                            <select id="themeFontFamily" onchange="previewUiThemeFromInputs()">
+                                <option value="'Cairo', sans-serif">Cairo (القاهرة - افتراضي)</option>
+                                <option value="'Segoe UI', Tahoma, Arial, sans-serif">Tahoma / Segoe UI</option>
+                                <option value="Arial, sans-serif">Arial</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <label style="font-size:11px; color:#cbd5e1;">💻 كود CSS مخصص إضافي (اختياري — إذا أردت إضافة تنسيقات خاصة):</label>
+                        <textarea id="themeCustomCss" rows="2" placeholder="مثال: .hero h2 { font-size: 42px; }" oninput="previewUiThemeFromInputs()" style="width:100%; padding:6px; border-radius:6px; background:#0f172a; color:#38bdf8; border:1px solid #334155; font-family:monospace; font-size:11.5px;"></textarea>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-success" style="flex:2; margin:0;" onclick="saveUiThemeConfig()">💾 حفظ تصميم الواجهة للجميع</button>
+                        <button type="button" class="btn btn-danger" style="flex:1; margin:0;" onclick="resetUiThemeConfig()">↺ استعادة التصميم الافتراضي</button>
+                    </div>
+                </div>
+
+                <!-- 6. مصمم القوائم والتبويبات (تعديل الاسم، اللون، الترتيب، الإخفاء/الإظهار) -->
+                <div style="background:#162035; border:1px solid rgba(212,175,55,0.35); padding:12px; border-radius:8px; margin-top:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <h5 style="margin:0; color:#f5d76e; font-size:13px;">6. 📋 مصمم القوائم والتبويبات (تعديل الأسماء، الألوان، الترتيب، والإخفاء):</h5>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:6px 12px; font-size:11.5px;" onclick="saveMenuTabsConfig()">💾 حفظ تصميم القوائم</button>
+                            <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:6px 10px; font-size:11.5px;" onclick="resetMenuTabsConfig()">↺ افتراضي</button>
+                        </div>
+                    </div>
+                    <div id="adminMenuTabsDesignerList" style="display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto; padding:4px;"></div>
+
+                    <!-- إضافة روابط مخصصة للقائمة الجانبية بالبوابة -->
+                    <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.1); padding:10px; border-radius:8px; margin-top:10px;">
+                        <div style="font-size:12px; color:#f5d76e; font-weight:bold; margin-bottom:6px;">➕ إضافة رابط جديد في القائمة الجانبية للبوابة:</div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:6px; align-items:end;">
+                            <div><label style="font-size:11px; color:#cbd5e1;">اسم الرابط:</label><input type="text" id="newCustomNavLabel" placeholder="مثال: عروض الشهر"></div>
+                            <div><label style="font-size:11px; color:#cbd5e1;">الرابط أو القسم (#about / https://...):</label><input type="text" id="newCustomNavHref" placeholder="#partners أو https://..."></div>
+                            <button type="button" class="btn btn-warning" style="color:#070b14; margin:0; padding:8px 12px;" onclick="addCustomDrawerNavLink()">+ إضافة</button>
+                        </div>
+                        <div id="adminCustomDrawerNavList" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+                    </div>
+                </div>
             </div>
 
 
             <div id="adminRepRoutesControlBox" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; padding:12px; border-radius:8px; margin-bottom:12px;">
-                <h4 style="margin-top:0; font-size:13px; color:#1e40af;">🛣️ تعيين وتحديد خطوط السير للمناديب:</h4>
+                <h4 style="margin-top:0; font-size:14px; color:#1e40af;">🛣️ إدارة خطوط السير وتوزيعها على المناديب:</h4>
+                <div style="background:#fff; border:1px solid #93c5fd; border-radius:8px; padding:10px; margin-bottom:10px;">
+                    <div style="font-size:12px; font-weight:bold; color:#1e3a8a; margin-bottom:6px;">➕ إضافة خط سير رئيسي للنظام:</div>
+                    <div style="display:flex; gap:6px; margin-bottom:8px;">
+                        <input type="text" id="newMasterRouteNameInput" placeholder="مثال: خط شبين الكوم، خط أشمون...">
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 14px; font-size:12px;" onclick="addMasterRouteItem()">➕ إضافة خط</button>
+                    </div>
+                    <div id="masterRoutesListChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                </div>
+                <div style="font-size:12px; font-weight:bold; color:#1e3a8a; margin-bottom:6px;">🚚 خطوط السير المخصصة لكل مندوب (اكتب ALL لكل الخطوط أو أسماء الخطوط مفصولة بفاصلة):</div>
                 <div id="repRoutesInputsList"></div>
                 <button class="btn btn-primary" style="margin-top:6px;" onclick="saveAllRepRoutesDirect()">💾 حفظ وتحديث خطوط المناديب</button>
             </div>
 
             <div id="adminUserManagement" style="display:none; border:1px solid #cbd5e1; padding:12px; border-radius:8px; margin-bottom:12px;">
+                <!-- إدارة المسميات الوظيفية وتحديد التبويبات المسموح بها لكل مسمى وظيفي -->
+                <div style="background:#eff6ff; border:1.5px solid #3b82f6; padding:10px; border-radius:8px; margin-bottom:12px;">
+                    <h5 style="margin:0 0 8px 0; color:#1e40af; font-size:13px;">🏷️ إدارة المسميات الوظيفية وتحديد التبويبات المسموح بها لكل مسمى:</h5>
+                    <input type="hidden" id="editCustomRoleKey" value="">
+                    <div style="display:grid; grid-template-columns: 1fr auto; gap:6px; margin-bottom:8px; align-items:end;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>اسم المسمى الوظيفي (جديد أو تعديل حالي):</label>
+                            <input type="text" id="customRoleLabelInput" placeholder="مثال: مشرف توزيع، أمين مخزن شبين، محاسب مبيعات...">
+                        </div>
+                        <div style="display:flex; gap:4px;">
+                            <button type="button" id="btnSaveCustomRole" class="btn btn-success" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="saveCustomRoleDefinition()">💾 حفظ المسمى وصلاحياته</button>
+                            <button type="button" id="btnCancelEditCustomRole" class="btn btn-danger" style="width:auto; margin:0; padding:8px 10px; font-size:11px; display:none; background:#64748b;" onclick="cancelEditCustomRole()">إلغاء</button>
+                        </div>
+                    </div>
+                    <div style="font-size:11.5px; font-weight:bold; color:#1e3a8a; margin-bottom:4px;">☑️ حدد التبويبات التي يراها ويتعامل عليها هذا المسمى الوظيفي:</div>
+                    <div id="customRoleTabsCheckboxes" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap:5px; background:#fff; padding:8px; border-radius:6px; border:1px solid #bfdbfe; margin-bottom:8px;"></div>
+                    <details open style="background:#fff; border:1px solid #93c5fd; border-radius:6px; padding:8px; margin-bottom:8px;">
+                        <summary style="cursor:pointer; font-size:12px; font-weight:bold; color:#1e40af;">🔐 الصلاحيات التفصيلية الدقيقة (الإجراءات، الأسعار، المخازن المسموحة، أقسام الإعدادات):</summary>
+                        <div id="customRoleGranularPermsBox" style="margin-top:8px;"></div>
+                    </details>
+                    <div id="customRolesListContainer" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                </div>
+
                 <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px; border-radius:6px; margin-bottom:10px;">
                     <h5 style="margin:0 0 8px 0; color:#0f172a;">➕ إنشاء حساب موظف جديد (مربوط بـ Firebase Auth وقاعدة البيانات):</h5>
                     <div class="form-group"><label>كود المستخدم:</label><input type="text" id="newAccCode" placeholder="مثال: fleet1 أو hr1 أو store1 أو 103"></div>
@@ -3306,8 +3746,8 @@ html {
                     <div class="form-group"><label>رقم الهاتف (للدخول السريع):</label><input type="text" id="newAccPhone" placeholder="مثال: 01012345678 (اختياري)"></div>
                     <div class="form-group"><label>كلمة السر (6 أحرف/أرقام على الأقل للربط مع Firebase):</label><input type="password" id="newAccPass" placeholder="أدخل كلمة السر..."></div>
                     <div class="form-group">
-                        <label>نوع الحساب والصلاحية:</label>
-                        <select id="newAccRole">
+                        <label>المسمى الوظيفي والصلاحية:</label>
+                        <select id="newAccRole" onchange="onNewAccRoleChange()">
                             <option value="delegate">مندوب مبيعات</option>
                             <option value="admin">مدير النظام (صلاحيات كاملة)</option>
                             <option value="store">مسؤول المخزن (أمين مخزن)</option>
@@ -3317,6 +3757,14 @@ html {
                             <option value="viewer">مشاهد فقط</option>
                         </select>
                     </div>
+                    <div class="form-group" style="background:#fff; border:1px solid #cbd5e1; padding:8px; border-radius:6px;">
+                        <label style="color:#0f172a; margin-bottom:6px;">☑️ التبويبات المسموح لهذا الموظف رؤيتها والتعامل عليها (تُعبأ تلقائياً من المسمى الوظيفي ويمكنك تخصيصها):</label>
+                        <div id="newAccAllowedTabsBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:4px;"></div>
+                    </div>
+                    <details style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px; margin-bottom:8px;">
+                        <summary style="cursor:pointer; font-size:12px; font-weight:bold; color:#0f172a;">🔐 تخصيص الصلاحيات التفصيلية الدقيقة لهذا الموظف (تُعبأ من المسمى الوظيفي):</summary>
+                        <div id="newAccGranularPermsBox" style="margin-top:8px;"></div>
+                    </details>
                     <button class="btn btn-primary" onclick="createNewUserAccount()">إنشاء حساب الموظف</button>
                 </div>
 
@@ -3389,6 +3837,25 @@ html {
                     ارفع ملف الإكسيل الذي يحتوي على أعمدة: <b>(اسم العميل - رقم التليفون - الحصة - ميعاد التسليم)</b>، وسيقوم النظام بتجهيز الرسالة لكل عميل لإرسالها بضغطة زر أو بالتتابع التلقائي.
                 </p>
 
+                <!-- اختيار نوع رسالة الواتساب: مخصص (تحديد عدد الأيام) أو تارجت / هدف شهري -->
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; background:#ecfdf5; padding:10px; border-radius:8px; border:1.5px solid #10b981; margin-bottom:10px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:12px; font-weight:bold; color:#065f46;">📌 نوع الإشعار / الرسالة (تُرسل في جدول منسق):</label>
+                        <select id="waMessageModeSelect" onchange="onWaMessageModeChange()" style="background:#fff; font-weight:bold; border:1.5px solid #059669;">
+                            <option value="custom">📅 مخصص (تحديد عدد الأيام)</option>
+                            <option value="monthly_target">🎯 تارجت / هدف شهري</option>
+                        </select>
+                    </div>
+                    <div id="waCustomDaysWrap" class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:12px; font-weight:bold; color:#065f46;">🔢 مخصص لمدة كام يوم:</label>
+                        <input type="number" id="waCustomDaysInput" value="7" min="1" max="365" oninput="renderWhatsappQuotaTable()" style="background:#fff; font-weight:bold;">
+                    </div>
+                    <div id="waTargetMonthWrap" class="form-group" style="margin-bottom:0; display:none;">
+                        <label style="font-size:12px; font-weight:bold; color:#065f46;">🗓️ شهر التارجت / الهدف:</label>
+                        <input type="month" id="waTargetMonthInput" oninput="renderWhatsappQuotaTable()" style="background:#fff; font-weight:bold;">
+                    </div>
+                </div>
+
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; background:#fff; padding:10px; border-radius:8px; border:1px solid #bbf7d0; margin-bottom:10px;">
                     <div class="form-group" style="margin-bottom:0;">
                         <label style="font-size:12px; font-weight:bold; color:#166534;">1️⃣ اختر ملف الإكسيل (.xlsx / .xls / .csv):</label>
@@ -3405,16 +3872,15 @@ html {
                 </div>
 
                 <div class="form-group" style="margin-bottom:10px;">
-                    <label style="font-size:12px; font-weight:bold; color:#166534;">📝 قالب الرسالة (يمكنك تعديله بحرية — المتغيرات: <code>{العميل}</code> ، <code>{الحصة}</code> ، <code>{الميعاد}</code> ، <code>{الشركة}</code>):</label>
-                    <textarea id="waMessageTemplateInput" rows="3" oninput="renderWhatsappQuotaTable()" style="width:100%; padding:8px; border:1px solid #86efac; border-radius:6px; font-family:inherit; font-size:12.5px;">السلام عليكم أستاذ {العميل}،
-نحيطكم علماً من {الشركة} بأن حصتكم المقررة هي: {الحصة}.
-ميعاد التسليم المحدد: {الميعاد}.
-نشكركم لتعاونكم الدائم معنا.</textarea>
+                    <label style="font-size:12px; font-weight:bold; color:#166534;">📝 ملاحظة / مقدمة اختيارية قبل الجدول المنسق (المتغيرات: <code>{العميل}</code> ، <code>{الحصة}</code> ، <code>{الميعاد}</code> ، <code>{الشركة}</code> ، <code>{النوع}</code> ، <code>{المدة}</code>):</label>
+                    <textarea id="waMessageTemplateInput" rows="2" oninput="renderWhatsappQuotaTable()" style="width:100%; padding:8px; border:1px solid #86efac; border-radius:6px; font-family:inherit; font-size:12.5px;">السلام عليكم أستاذ {العميل}،
+نحيطكم علماً من {الشركة} بتفاصيل ({النوع} - {المدة}) في الجدول المنسق التالي:</textarea>
                 </div>
 
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     <button id="btnStartAutoWaSend" class="btn btn-success" style="width:auto; margin:0; padding:8px 14px; font-size:12.5px; display:none;" onclick="startSequentialWhatsappSend()">🚀 بدء فتح المحادثات بالتتابع (للغير مرسل)</button>
                     <button id="btnStopAutoWaSend" class="btn btn-danger" style="width:auto; margin:0; padding:8px 14px; font-size:12.5px; display:none;" onclick="stopSequentialWhatsappSend()">⏹️ إيقاف التتابع</button>
+                    <button class="btn" style="background:#059669; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="loadSystemClientsToWhatsappQuotas()">📥 سحب العملاء وحصصهم من النظام</button>
                     <button class="btn" style="background:#0284c7; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="addManualWhatsappQuotaRow()">➕ إضافة عميل يدوياً</button>
                     <button class="btn" style="background:#64748b; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="clearWhatsappQuotaList()">🗑️ مسح القائمة</button>
                     <span id="waQuotaStatsBadge" style="font-size:12px; font-weight:bold; color:#166534; margin-right:auto;">الإجمالي: 0 | تم الإرسال: 0</span>
@@ -3852,6 +4318,11 @@ html {
             <input type="hidden" id="modalOilVehicleKey">
             <div class="form-group"><label>اسم السيارة:</label><input type="text" id="modalOilVehicleName" class="readonly-input" readonly></div>
             <div class="form-group"><label>قراءة العداد الحالية عند غيار الزيت (كم):</label><input type="number" id="modalOilNewKm" placeholder="أدخل قراءة العداد الحالية..."></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+                <div class="form-group"><label>تاريخ غيار الزيت:</label><input type="date" id="modalOilDate"></div>
+                <div class="form-group"><label>تكلفة غيار الزيت (ج.م):</label><input type="number" id="modalOilCost" placeholder="0" min="0" step="0.01"></div>
+            </div>
+            <div class="form-group"><label>ملاحظات (نوع الزيت / الفلتر):</label><input type="text" id="modalOilNotes" placeholder="اختياري..."></div>
             <button class="btn btn-success" onclick="confirmOilChangeReset()">✅ تأكيد غيار الزيت واحتساب 1500 كم جديدة</button>
             <button class="btn btn-danger" style="background:#64748b; margin-top:6px;" onclick="closeOilChangeModal()">إلغاء</button>
         </div>
@@ -3915,8 +4386,8 @@ html {
             <div class="form-group"><label>رقم الهاتف:</label><input type="text" id="modalEditUserPhone" placeholder="010..."></div>
             <div class="form-group"><label>كلمة السر:</label><input type="password" id="modalEditUserPass"></div>
             <div class="form-group">
-                <label>نوع الحساب والصلاحية:</label>
-                <select id="modalEditUserRole">
+                <label>المسمى الوظيفي والصلاحية:</label>
+                <select id="modalEditUserRole" onchange="onEditUserRoleChange()">
                     <option value="delegate">مندوب مبيعات</option>
                     <option value="admin">مدير النظام (صلاحيات كاملة)</option>
                     <option value="store">مسؤول المخزن (أمين مخزن)</option>
@@ -3926,6 +4397,14 @@ html {
                     <option value="viewer">مشاهد فقط</option>
                 </select>
             </div>
+            <div class="form-group" style="background:#f8fafc; border:1px solid #cbd5e1; padding:8px; border-radius:6px;">
+                <label style="color:#0f172a; margin-bottom:6px;">☑️ التبويبات المسموح لهذا الموظف التعامل عليها:</label>
+                <div id="editUserAllowedTabsBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:4px;"></div>
+            </div>
+            <details open style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:8px; margin-bottom:10px;">
+                <summary style="cursor:pointer; font-size:12px; font-weight:bold; color:#0f172a;">🔐 الصلاحيات التفصيلية الدقيقة للموظف:</summary>
+                <div id="editUserGranularPermsBox" style="margin-top:8px;"></div>
+            </details>
             <div class="form-group">
                 <label>حالة الحساب:</label>
                 <select id="modalEditUserLocked">
@@ -4250,8 +4729,13 @@ html {
         let cloudVehicles = { ...defaultVehicles };
         let currentMonthDebtsLedger = [];
         const defaultWarehouses = {
-            "main": { id: "main", name: "المخزن الرئيسي (العام)", location: "المنوفية", notes: "المخزن الرئيسي للشركة", isDefault: true }
+            "main": { id: "main", name: "المخزن الرئيسي (العام)", location: "المنوفية", notes: "مخزن تحميل فقط — يستقبل من التحميل ويغذي باقي المخازن", warehouseType: "loading", isDefault: true },
+            "hossam": { id: "hossam", name: "مخزن حسام", location: "شبين", notes: "مخزن تحميل فقط — يخصم من المخزن المختار", warehouseType: "loading" },
+            "mohamed": { id: "mohamed", name: "مخزن محمد", location: "المنوفية", notes: "جهة بيع — يأخذ من كل شحنة ويحسب التكلفة وسعر البيع والربح/الخسارة", warehouseType: "sales" }
         };
+        let warehouseTransactions = [];
+        let fleetExpensesLog = [];
+        let customRolesDB = {};
         let cloudWarehouses = { ...defaultWarehouses };
         let activeWarehouseId = "main";
 
@@ -5422,6 +5906,7 @@ html {
             const cRibbon = parseFloat(document.getElementById('sysInputRibbonPrice').value) || 480;
 
             systemSettings = {
+                ...systemSettings,
                 companyName: cName,
                 companySubtitle: cSub,
                 taxInfo: cTax,
@@ -5599,12 +6084,54 @@ html {
         db.ref('warehouses').on('value', (s) => {
             if (s.val() && typeof s.val() === 'object' && Object.keys(s.val()).length > 0) {
                 cloudWarehouses = s.val();
+                let changed = false;
+                if (cloudWarehouses.main && !cloudWarehouses.main.warehouseType) {
+                    cloudWarehouses.main.warehouseType = 'loading';
+                    changed = true;
+                }
+                if (!cloudWarehouses.hossam && Object.keys(cloudWarehouses).length === 1 && cloudWarehouses.main) {
+                    cloudWarehouses.hossam = { ...defaultWarehouses.hossam };
+                    cloudWarehouses.mohamed = { ...defaultWarehouses.mohamed };
+                    changed = true;
+                }
+                if (cloudWarehouses.hossam && !cloudWarehouses.hossam.warehouseType) {
+                    cloudWarehouses.hossam.warehouseType = 'loading';
+                    changed = true;
+                }
+                if (cloudWarehouses.mohamed && !cloudWarehouses.mohamed.warehouseType) {
+                    cloudWarehouses.mohamed.warehouseType = 'sales';
+                    changed = true;
+                }
+                if (changed) db.ref('warehouses').set(cloudWarehouses).catch(() => {});
             } else {
                 cloudWarehouses = { ...defaultWarehouses };
                 db.ref('warehouses').set(cloudWarehouses);
             }
             populateAllWarehouseSelects();
-            if (currentActiveTab === 'warehouse') renderWarehouseTable();
+            if (currentActiveTab === 'warehouse') {
+                renderWarehouseTable();
+                renderSalesWarehouseReport();
+            }
+        });
+
+        db.ref('warehouseTransactions').on('value', (s) => {
+            warehouseTransactions = s.val() ? Object.values(s.val()).filter(Boolean) : [];
+            if (currentActiveTab === 'warehouse') renderSalesWarehouseReport();
+        });
+
+        db.ref('fleetExpensesLog').on('value', (s) => {
+            fleetExpensesLog = s.val() ? Object.values(s.val()).filter(Boolean) : [];
+            if (currentActiveTab === 'fleetMaintenance') {
+                renderFleetTabOilTable();
+                renderFleetExpensesReport();
+            }
+        });
+
+        db.ref('customRoles').on('value', (s) => {
+            customRolesDB = s.val() || {};
+            if (typeof ensureDefaultCustomRoles === 'function') ensureDefaultCustomRoles();
+            if (typeof refreshAllRoleDropdowns === 'function') refreshAllRoleDropdowns();
+            if (currentActiveTab === 'settings') renderCustomRolesUI();
         });
 
         db.ref('productsList').on('value', (s) => {
@@ -6674,16 +7201,45 @@ async function handleLogin() {
                 }
             }
 
-            if (codeLower === "admin" || codeLower === "admin@blackhorse.com" || codeLower === "hosamrezoo@gmail.com") {
+            if (codeLower === "admin@blsmoking.com") {
                 try {
+                    await auth.signInWithEmailAndPassword("admin@blsmoking.com", pass);
+                    const dDB = (typeof cloudDelegates === 'object' && cloudDelegates) ? cloudDelegates : {};
+                    const matched = dDB["blsmoking_admin"] || Object.values(dDB).find(u => u && u.email && u.email.toLowerCase() === "admin@blsmoking.com");
+                    currentDelegate = {
+                        code: "blsmoking_admin",
+                        name: (matched && matched.name) ? matched.name : "حساب بل سموكينج (عرض فقط)",
+                        email: "admin@blsmoking.com",
+                        role: (matched && matched.role && matched.role !== 'admin') ? matched.role : "viewer",
+                        allowedTabs: (matched && matched.allowedTabs) ? matched.allowedTabs : ['saved', 'report'],
+                        perms: (matched && matched.perms) ? matched.perms : { inv_view_all: true },
+                        allowedRoutes: (matched && matched.allowedRoutes) ? matched.allowedRoutes : ["ALL"]
+                    };
+                } catch (e) {
+                    showToast("❌ خطأ في تسجيل الدخول: " + (e ? e.code : "كلمة السر غير صحيحة"), "error");
+                    return;
+                }
+            } else if (codeLower === "admin" || codeLower === "admin@blackhorse.com" || codeLower === "hosamrezoo@gmail.com") {
+                const adminCandidates = rawInput.includes('@')
+                    ? [codeLower, "hosamrezoo@gmail.com", "admin@blackhorse.com"]
+                    : ["hosamrezoo@gmail.com", "admin@blackhorse.com"];
+                let adminSignedIn = false;
+                let signedInAdminEmail = adminCandidates[0];
+                let lastAdminErr = null;
+                for (const candidateEmail of [...new Set(adminCandidates)]) {
                     try {
-                        await auth.signInWithEmailAndPassword("hosamrezoo@gmail.com", pass);
-                    } catch (primaryAuthErr) {
-                        await auth.signInWithEmailAndPassword("admin@blackhorse.com", pass);
+                        await auth.signInWithEmailAndPassword(candidateEmail, pass);
+                        adminSignedIn = true;
+                        signedInAdminEmail = candidateEmail;
+                        break;
+                    } catch (e) {
+                        lastAdminErr = e;
                     }
-                    currentDelegate = { code: "admin", name: "حسام (المدير)", email: "admin@blackhorse.com", role: "admin", allowedRoutes: ["ALL"] };
-                } catch (error) {
-                    showToast("❌ خطأ في دخول المدير: " + error.code, "error");
+                }
+                if (adminSignedIn) {
+                    currentDelegate = { code: "admin", name: "حسام (المدير)", email: signedInAdminEmail, role: "admin", allowedRoutes: ["ALL"] };
+                } else {
+                    showToast("❌ خطأ في دخول المدير: " + (lastAdminErr ? lastAdminErr.code : "كلمة السر غير صحيحة"), "error");
                     return;
                 }
             } else {
@@ -6748,18 +7304,39 @@ async function handleLogin() {
                         showToast("❌ كلمة السر غير صحيحة!", "error"); 
                         return; 
                     }
-                } else if (rawInput.includes('@')) {
-                    try {
-                        const cred = await auth.signInWithEmailAndPassword(rawInput, pass);
-                        const fbEmail = (cred.user && cred.user.email) ? cred.user.email.toLowerCase() : codeLower;
-                        currentDelegate = {
-                            code: fbEmail.split('@')[0],
-                            name: fbEmail,
-                            email: fbEmail,
-                            role: 'delegate',
-                            allowedRoutes: ["ALL"]
-                        };
-                    } catch (err) {
+                } else if (rawInput.includes('@') || codeLower === "sales") {
+                    const tryEmails = rawInput.includes('@')
+                        ? [codeLower]
+                        : ["sales@blsmoking.com", "sales@blackhorse.com"];
+                    let cred = null;
+                    for (const em of tryEmails) {
+                        try {
+                            cred = await auth.signInWithEmailAndPassword(em, pass);
+                            break;
+                        } catch (e) {}
+                    }
+                    if (cred) {
+                        const fbEmail = (cred.user && cred.user.email) ? cred.user.email.toLowerCase() : tryEmails[0];
+                        const prefix = fbEmail.split('@')[0];
+                        if (prefix === 'admin') {
+                            currentDelegate = {
+                                code: 'admin',
+                                name: 'حسام (المدير)',
+                                email: fbEmail,
+                                role: 'admin',
+                                allowedRoutes: ["ALL"]
+                            };
+                        } else {
+                            const matchedUser = dDB[prefix] || Object.values(dDB).find(u => u && u.email && u.email.toLowerCase() === fbEmail);
+                            currentDelegate = {
+                                code: prefix,
+                                name: (matchedUser && matchedUser.name) ? matchedUser.name : (prefix === 'sales' ? 'المبيعات (Sales)' : fbEmail),
+                                email: fbEmail,
+                                role: (matchedUser && matchedUser.role) ? matchedUser.role : 'delegate',
+                                allowedRoutes: (matchedUser && matchedUser.allowedRoutes) ? matchedUser.allowedRoutes : ["ALL"]
+                            };
+                        }
+                    } else {
                         showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا!", "error");
                         return;
                     }
@@ -8376,7 +8953,7 @@ function exportClientWithdrawalsExcel() {
             document.getElementById('tabRatios').style.display = isViewer ? 'none' : 'block';
             document.getElementById('tabMenof').style.display = (isAdm || isAccounting) ? 'block' : 'none';
             if(document.getElementById('tabDebtsSettlement')) document.getElementById('tabDebtsSettlement').style.display = (isAdm || isAccounting) ? 'block' : 'none';
-            document.getElementById('tabShops').style.display = (isAdm || isAccounting) ? 'block' : 'none';
+            // tabShops removed per user request
             document.getElementById('tabLmInvoices').style.display = (isAdm || isAccounting) ? 'block' : 'none';
             
             const managerReportBox = document.getElementById('adminReportManagerBox');
@@ -8472,7 +9049,7 @@ function exportClientWithdrawalsExcel() {
                 'ratios': { btn: 'tabRatios', sec: 'sectionRatios' },
                 'menof': { btn: 'tabMenof', sec: 'sectionMenof' },
                 'debtsSettlement': { btn: 'tabDebtsSettlement', sec: 'sectionDebtsSettlement' },
-                'shops': { btn: 'tabShops', sec: 'sectionShops' },
+                
                 'lmInvoices': { btn: 'tabLmInvoices', sec: 'sectionLmInvoices' },
                 'settings': { btn: 'tabSettings', sec: 'sectionSettings' },
                 'whatsappQuotas': { btn: 'tabWhatsappQuotas', sec: 'sectionWhatsappQuotas' },
@@ -14125,6 +14702,2378 @@ initSalesForm = function() {
             const fullText = qsCurrentMatches.map(c => buildQuickClientStatementRawBtText(c)).join('\n\n--------------------------------\n\n');
             sendQuickStatementTextToRawBT(fullText);
         }
+
+
+
+// ==================== التحديثات المتكاملة: المخازن + مخزن محمد + الزيت والتفويل + المسميات الوظيفية + واتساب الجدول + مصمم الواجهة والقوائم ====================
+
+// 1) المخازن: الرئيسي للتحميل + مخزن حسام (شبين) تحميل فقط + مخزن محمد (جهة بيع) وحساب الربح/الخسارة
+function isSalesWarehouse(whId) {
+    const w = cloudWarehouses && cloudWarehouses[whId];
+    if (!w) return false;
+    return w.warehouseType === 'sales';
+}
+
+function getWarehouseTypeBadge(whId) {
+    return isSalesWarehouse(whId)
+        ? '<span style="background:#dcfce7; color:#15803d; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:bold;">🏪 جهة بيع</span>'
+        : '<span style="background:#e0f2fe; color:#0369a1; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:bold;">🚚 تحميل فقط</span>';
+}
+
+function logWarehouseInboundTransaction({ warehouseId, sourceWarehouseId, sourceLabel, productCode, productName, qtyCartons, buyPrice, sellPrice, date }) {
+    if (!warehouseId || qtyCartons <= 0) return;
+    const bPrice = parseFloat(buyPrice) || 0;
+    const sPrice = parseFloat(sellPrice) || 0;
+    const totalBuy = parseFloat((qtyCartons * bPrice).toFixed(2));
+    const totalSell = parseFloat((qtyCartons * sPrice).toFixed(2));
+    const diff = parseFloat((totalSell - totalBuy).toFixed(2));
+    const tx = {
+        id: 'wtx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        date: date || new Date().toISOString().split('T')[0],
+        warehouseId,
+        warehouseName: cloudWarehouses[warehouseId]?.name || warehouseId,
+        sourceWarehouseId: sourceWarehouseId || '',
+        sourceLabel: sourceLabel || (cloudWarehouses[sourceWarehouseId]?.name || 'شحنة / وارد'),
+        productCode: String(productCode || ''),
+        productName: productName || '',
+        qtyCartons: parseFloat(qtyCartons),
+        buyPrice: bPrice,
+        sellPrice: sPrice,
+        totalBuy,
+        totalSell,
+        diff,
+        createdAt: Date.now()
+    };
+    warehouseTransactions.push(tx);
+    db.ref('warehouseTransactions/' + tx.id).set(tx).catch(() => {});
+}
+
+const _origPopulateAllWarehouseSelects = populateAllWarehouseSelects;
+populateAllWarehouseSelects = function() {
+    _origPopulateAllWarehouseSelects();
+    const whEntries = Object.values(cloudWarehouses || {});
+    if (whEntries.length === 0) return;
+
+    // Default menofTargetWarehouseSelect to 'main' (المخزن الرئيسي يأخذ تفاصيل البضاعة من التحميل)
+    const menofSel = document.getElementById('menofTargetWarehouseSelect');
+    if (menofSel && cloudWarehouses['main'] && (!menofSel.dataset.userPicked)) {
+        menofSel.value = 'main';
+    }
+
+    // Inbound Source Select (يخصم من انهي مخزن)
+    const inbSrcSel = document.getElementById('inboundSourceWarehouseSelect');
+    if (inbSrcSel) {
+        const prev = inbSrcSel.value;
+        inbSrcSel.innerHTML = whEntries.map(w => `<option value="${w.id}">خصم من: ${w.name}${w.location ? ' (' + w.location + ')' : ''}</option>`).join('') +
+            '<option value="NONE">➕ بدون خصم (وارد خارجي للرئيسي فقط)</option>';
+        if (prev && (prev === 'NONE' || cloudWarehouses[prev])) inbSrcSel.value = prev;
+        onInboundTargetWarehouseChange();
+    }
+
+    // Report Warehouse Select (مخزن محمد / جهات البيع)
+    const repWhSel = document.getElementById('whReportWarehouseSelect');
+    if (repWhSel) {
+        const prevR = repWhSel.value;
+        const salesWhs = whEntries.filter(w => w.warehouseType === 'sales');
+        const listToUse = salesWhs.length > 0 ? whEntries : whEntries;
+        repWhSel.innerHTML = listToUse.map(w => `<option value="${w.id}">${w.name} (${w.warehouseType === 'sales' ? 'جهة بيع' : 'تحميل فقط'})</option>`).join('') +
+            '<option value="ALL">📊 كل المخازن</option>';
+        if (prevR && (prevR === 'ALL' || cloudWarehouses[prevR])) {
+            repWhSel.value = prevR;
+        } else if (cloudWarehouses['mohamed']) {
+            repWhSel.value = 'mohamed';
+        } else if (salesWhs.length > 0) {
+            repWhSel.value = salesWhs[0].id;
+        }
+    }
+
+    const repProdSel = document.getElementById('whReportProdFilter');
+    if (repProdSel) {
+        const prevP = repProdSel.value || 'ALL';
+        repProdSel.innerHTML = '<option value="ALL">كل الأصناف</option>' +
+            (products || []).map(p => `<option value="${p.code}">${p.name}</option>`).join('');
+        repProdSel.value = (prevP === 'ALL' || products.some(p => p.code === prevP)) ? prevP : 'ALL';
+    }
+
+    const inbDate = document.getElementById('inboundDateInput');
+    if (inbDate && !inbDate.value) inbDate.value = new Date().toISOString().split('T')[0];
+    const trDate = document.getElementById('transferDateInput');
+    if (trDate && !trDate.value) trDate.value = new Date().toISOString().split('T')[0];
+
+    onInboundProductSelectChange();
+    onTransferProductSelectChange();
+};
+
+function onInboundTargetWarehouseChange() {
+    const targetWh = document.getElementById('inboundTargetWarehouseSelect')?.value || 'main';
+    const srcSel = document.getElementById('inboundSourceWarehouseSelect');
+    if (!srcSel) return;
+    if (targetWh === 'main') {
+        srcSel.value = 'NONE';
+    } else {
+        // أي إضافة عند أي مخزن تخصم من الرئيسي تلقائياً (أو يختار مخزن حسام من القائمة)
+        srcSel.value = cloudWarehouses['main'] ? 'main' : (Object.keys(cloudWarehouses)[0] || 'NONE');
+    }
+}
+
+function onInboundProductSelectChange() {
+    const code = document.getElementById('selectWarehouseProductIn')?.value;
+    const prod = products.find(p => p.code === code);
+    const buyEl = document.getElementById('inboundBuyPriceInput');
+    const sellEl = document.getElementById('inboundSellPriceInput');
+    if (prod) {
+        const basePrice = parseFloat(prod.price) || systemSettings.defaultCartonPrice || 23925;
+        if (buyEl && !buyEl.value) buyEl.value = basePrice;
+        if (sellEl && !sellEl.value) sellEl.value = basePrice;
+    }
+}
+
+function onTransferProductSelectChange() {
+    const code = document.getElementById('transferWarehouseProdSelect')?.value;
+    const prod = products.find(p => p.code === code);
+    const buyEl = document.getElementById('transferBuyPriceInput');
+    const sellEl = document.getElementById('transferSellPriceInput');
+    if (prod) {
+        const basePrice = parseFloat(prod.price) || systemSettings.defaultCartonPrice || 23925;
+        if (buyEl) buyEl.value = basePrice;
+        if (sellEl) sellEl.value = basePrice;
+    }
+}
+
+// Override renderWarehousesSummaryCards & renderWarehousesManageList to show warehouseType badge
+renderWarehousesSummaryCards = function() {
+    const box = document.getElementById('warehousesSummaryCards');
+    if (!box) return;
+    const whEntries = Object.values(cloudWarehouses || {});
+    box.innerHTML = whEntries.map(w => {
+        let totalCartons = 0;
+        let totalValue = 0;
+        products.forEach(p => {
+            const st = getProductWarehouseStock(p, w.id);
+            totalCartons += st;
+            totalValue += st * (parseFloat(p.price) || systemSettings.defaultCartonPrice || 23925);
+        });
+        const isAct = (activeWarehouseId === w.id);
+        return `
+            <div onclick="selectWarehouseCard('${w.id}')" style="cursor:pointer; background:${isAct ? '#dbeafe' : '#fff'}; border:${isAct ? '2px solid #2563eb' : '1px solid #cbd5e1'}; border-radius:8px; padding:8px; text-align:center;">
+                <div style="font-size:12px; font-weight:bold; color:#0f172a;">📦 ${w.name}</div>
+                <div style="margin:3px 0;">${getWarehouseTypeBadge(w.id)}</div>
+                <div style="font-size:10.5px; color:#64748b;">📍 ${w.location || 'فرع'}</div>
+                <div style="font-size:13px; font-weight:900; color:#16a34a; margin-top:3px;">${Number(totalCartons.toFixed(2))} كرتونة</div>
+                <div style="font-size:10px; color:#1e40af;">${Math.round(totalValue).toLocaleString()} ج.م</div>
+            </div>
+        `;
+    }).join('');
+};
+
+renderWarehousesManageList = function() {
+    const box = document.getElementById('warehousesManageList');
+    if (!box) return;
+    const whEntries = Object.values(cloudWarehouses || {});
+    box.innerHTML = whEntries.map(w => `
+        <div style="background:#fff; border:1px solid #fde68a; border-radius:8px; padding:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <div>
+                <b style="font-size:12.5px; color:#0f172a;">${w.name}</b> ${getWarehouseTypeBadge(w.id)}
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">📍 ${w.location || '-'} ${w.notes ? '| ' + w.notes : ''}</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+                <button type="button" class="btn btn-warning" style="padding:3px 7px; font-size:10.5px; width:auto; margin:0;" onclick="editWarehouseItem('${w.id}')">✏️</button>
+                ${whEntries.length > 1 && w.id !== 'main' ? `<button type="button" class="btn btn-danger" style="padding:3px 7px; font-size:10.5px; width:auto; margin:0;" onclick="deleteWarehouseItem('${w.id}')">🗑️</button>` : ''}
+            </div>
+        </div>
+    `).join('');
+};
+
+saveWarehouseItem = function() {
+    const editId = document.getElementById('editWarehouseId')?.value.trim();
+    const name = document.getElementById('newWarehouseNameInput')?.value.trim();
+    const location = document.getElementById('newWarehouseLocInput')?.value.trim();
+    const warehouseType = document.getElementById('newWarehouseTypeInput')?.value || 'loading';
+    const notes = document.getElementById('newWarehouseNotesInput')?.value.trim();
+
+    if (!name) { showToast("❌ يرجى كتابة اسم المخزن.", "error"); return; }
+
+    const id = editId || ('wh_' + Date.now());
+    const existing = cloudWarehouses[id] || {};
+    cloudWarehouses[id] = {
+        ...existing,
+        id,
+        name,
+        location: location || 'المنوفية',
+        warehouseType,
+        notes: notes || ''
+    };
+
+    db.ref('warehouses/' + id).set(cloudWarehouses[id]).then(() => {
+        showToast(editId ? `✅ تم تحديث بيانات المخزن (${name})` : `✅ تم إضافة المخزن (${name}) بنجاح!`, "success");
+        cancelEditWarehouse();
+        activeWarehouseId = id;
+        populateAllWarehouseSelects();
+        renderWarehouseTable();
+    });
+};
+
+const _origEditWarehouseItem = editWarehouseItem;
+editWarehouseItem = function(id) {
+    _origEditWarehouseItem(id);
+    const w = cloudWarehouses[id];
+    if (w && document.getElementById('newWarehouseTypeInput')) {
+        document.getElementById('newWarehouseTypeInput').value = w.warehouseType || 'loading';
+    }
+};
+
+// Override addStockToWarehouseDirect: any addition to a non-main warehouse deducts from selected source (default: main)!
+addStockToWarehouseDirect = function() {
+    if (!currentDelegate || (currentDelegate.code !== 'admin' && currentDelegate.role !== 'admin' && currentDelegate.role !== 'store')) {
+        showToast("❌ غير مصرح لك بتوريد بضاعة للمخزن!", "error");
+        return;
+    }
+    const targetWh = document.getElementById('inboundTargetWarehouseSelect')?.value || (activeWarehouseId !== 'ALL' ? activeWarehouseId : 'main');
+    let sourceWh = document.getElementById('inboundSourceWarehouseSelect')?.value || (targetWh !== 'main' ? 'main' : 'NONE');
+    if (targetWh !== 'main' && sourceWh === 'NONE') {
+        sourceWh = cloudWarehouses['main'] ? 'main' : 'NONE';
+    }
+    if (sourceWh === targetWh) sourceWh = 'NONE';
+
+    const code = document.getElementById('selectWarehouseProductIn').value;
+    const qty = parseFloat(document.getElementById('qtyWarehouseProductIn').value) || 0;
+    const date = document.getElementById('inboundDateInput')?.value || new Date().toISOString().split('T')[0];
+
+    if (qty <= 0) { showToast("أدخل كمية كراتين صحيحة.", "error"); return; }
+
+    let prod = products.find(p => p.code === code);
+    if (!prod) return;
+
+    if (sourceWh !== 'NONE') {
+        const srcAvail = getProductWarehouseStock(prod, sourceWh);
+        if (srcAvail < qty) {
+            showToast(`❌ الرصيد في (${cloudWarehouses[sourceWh]?.name || sourceWh}) هو ${srcAvail} كرتونة فقط ولا يكفي لخصم ${qty} كرتونة!`, "error");
+            return;
+        }
+        setProductWarehouseStock(prod, sourceWh, srcAvail - qty);
+    }
+
+    const curSt = getProductWarehouseStock(prod, targetWh);
+    setProductWarehouseStock(prod, targetWh, curSt + qty);
+
+    const buyPrice = parseFloat(document.getElementById('inboundBuyPriceInput')?.value) || parseFloat(prod.price) || systemSettings.defaultCartonPrice || 23925;
+    const sellPrice = parseFloat(document.getElementById('inboundSellPriceInput')?.value) || buyPrice;
+
+    if (isSalesWarehouse(targetWh) || targetWh === 'mohamed') {
+        logWarehouseInboundTransaction({
+            warehouseId: targetWh,
+            sourceWarehouseId: sourceWh,
+            sourceLabel: sourceWh !== 'NONE' ? (cloudWarehouses[sourceWh]?.name || sourceWh) : 'وارد مباشر',
+            productCode: prod.code,
+            productName: prod.name,
+            qtyCartons: qty,
+            buyPrice,
+            sellPrice,
+            date
+        });
+    }
+
+    db.ref('productsList').set(products).then(() => {
+        const srcMsg = sourceWh !== 'NONE' ? ` وتم الخصم من (${cloudWarehouses[sourceWh]?.name || sourceWh})` : '';
+        showToast(`✅ تم إضافة ${qty} كرتونة إلى (${cloudWarehouses[targetWh]?.name || 'المخزن'})${srcMsg}!`, "success");
+        document.getElementById('qtyWarehouseProductIn').value = '';
+        renderWarehouseTable();
+        renderSalesWarehouseReport();
+    });
+};
+
+// Override transferStockBetweenWarehouses to also log sales warehouse transactions
+transferStockBetweenWarehouses = function() {
+    if (!currentDelegate || (currentDelegate.code !== 'admin' && currentDelegate.role !== 'admin' && currentDelegate.role !== 'store')) {
+        showToast("❌ غير مصرح لك بالتحويل بين المخازن!", "error");
+        return;
+    }
+    const fromWh = document.getElementById('transferFromWarehouseSelect')?.value;
+    const toWh = document.getElementById('transferToWarehouseSelect')?.value;
+    const pCode = document.getElementById('transferWarehouseProdSelect')?.value;
+    const qty = parseFloat(document.getElementById('transferWarehouseQtyInput')?.value) || 0;
+    const date = document.getElementById('transferDateInput')?.value || new Date().toISOString().split('T')[0];
+
+    if (!fromWh || !toWh || fromWh === toWh) {
+        showToast("❌ اختر مخزنين مختلفين للتحويل بينهما.", "error");
+        return;
+    }
+    if (qty <= 0) { showToast("❌ أدخل كمية كراتين صحيحة للتحويل.", "error"); return; }
+
+    const prod = products.find(p => p.code === pCode);
+    if (!prod) return;
+    const fromQty = getProductWarehouseStock(prod, fromWh);
+    if (fromQty < qty) {
+        showToast(`❌ الرصيد المتاح في (${cloudWarehouses[fromWh]?.name || fromWh}) هو ${fromQty} كرتونة فقط!`, "error");
+        return;
+    }
+
+    setProductWarehouseStock(prod, fromWh, fromQty - qty);
+    setProductWarehouseStock(prod, toWh, getProductWarehouseStock(prod, toWh) + qty);
+
+    const buyPrice = parseFloat(document.getElementById('transferBuyPriceInput')?.value) || parseFloat(prod.price) || systemSettings.defaultCartonPrice || 23925;
+    const sellPrice = parseFloat(document.getElementById('transferSellPriceInput')?.value) || buyPrice;
+
+    if (isSalesWarehouse(toWh) || toWh === 'mohamed') {
+        logWarehouseInboundTransaction({
+            warehouseId: toWh,
+            sourceWarehouseId: fromWh,
+            sourceLabel: `تحويل من ${cloudWarehouses[fromWh]?.name || fromWh}`,
+            productCode: prod.code,
+            productName: prod.name,
+            qtyCartons: qty,
+            buyPrice,
+            sellPrice,
+            date
+        });
+    }
+
+    db.ref('productsList').set(products).then(() => {
+        showToast(`✅ تم تحويل ${qty} كرتونة من (${prod.name}) من ${cloudWarehouses[fromWh]?.name} إلى ${cloudWarehouses[toWh]?.name}!`, "success");
+        document.getElementById('transferWarehouseQtyInput').value = '';
+        renderWarehouseTable();
+        renderSalesWarehouseReport();
+    });
+};
+
+// Hook saveMenofLoad so shipments default to 'main' and if targeting a sales warehouse (e.g. mohamed) log transaction
+const _origSaveMenofLoad = saveMenofLoad;
+saveMenofLoad = function() {
+    const targetWh = document.getElementById('menofTargetWarehouseSelect')?.value || 'main';
+    const date = document.getElementById('menofDate')?.value || new Date().toISOString().split('T')[0];
+    const rows = document.querySelectorAll('#menofProductsDynamicContainer > div');
+    const capturedItems = [];
+    rows.forEach(row => {
+        const code = row.querySelector('.menof-prod-code')?.value;
+        const qty = parseFloat(row.querySelector('.menof-prod-qty')?.value) || 0;
+        if (code && qty > 0) capturedItems.push({ code, qty });
+    });
+
+    _origSaveMenofLoad();
+
+    if ((isSalesWarehouse(targetWh) || targetWh === 'mohamed') && capturedItems.length > 0) {
+        const defaultPrice = systemSettings.defaultCartonPrice || 23925;
+        capturedItems.forEach(it => {
+            const pObj = products.find(p => p.code === it.code);
+            const pr = pObj ? (parseFloat(pObj.price) || defaultPrice) : defaultPrice;
+            logWarehouseInboundTransaction({
+                warehouseId: targetWh,
+                sourceWarehouseId: 'shipment',
+                sourceLabel: `شحنة تحميل (${date})`,
+                productCode: it.code,
+                productName: pObj ? pObj.name : it.code,
+                qtyCartons: it.qty,
+                buyPrice: pr,
+                sellPrice: pr,
+                date
+            });
+        });
+    }
+};
+
+function renderSalesWarehouseReport() {
+    const tbody = document.getElementById('whSalesReportTableBody');
+    if (!tbody) return;
+
+    const whFilter = document.getElementById('whReportWarehouseSelect')?.value || 'mohamed';
+    const fromDate = document.getElementById('whReportFromDate')?.value || '';
+    const toDate = document.getElementById('whReportToDate')?.value || '';
+    const prodFilter = document.getElementById('whReportProdFilter')?.value || 'ALL';
+
+    const filtered = (warehouseTransactions || []).filter(tx => {
+        if (!tx) return false;
+        if (whFilter !== 'ALL' && tx.warehouseId !== whFilter) return false;
+        if (fromDate && tx.date < fromDate) return false;
+        if (toDate && tx.date > toDate) return false;
+        if (prodFilter !== 'ALL' && String(tx.productCode) !== String(prodFilter)) return false;
+        return true;
+    });
+
+    let sumQty = 0, sumBuy = 0, sumSell = 0, sumDiff = 0;
+    filtered.forEach(tx => {
+        sumQty += parseFloat(tx.qtyCartons) || 0;
+        sumBuy += parseFloat(tx.totalBuy) || 0;
+        sumSell += parseFloat(tx.totalSell) || 0;
+        sumDiff += parseFloat(tx.diff) || 0;
+    });
+
+    if (document.getElementById('whRepTotalQty')) document.getElementById('whRepTotalQty').innerText = `${Number(sumQty.toFixed(2))} كرتونة (${Math.round(sumQty * 50)} رابطة)`;
+    if (document.getElementById('whRepTotalBuy')) document.getElementById('whRepTotalBuy').innerText = `${sumBuy.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
+    if (document.getElementById('whRepTotalSell')) document.getElementById('whRepTotalSell').innerText = `${sumSell.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
+
+    const diffEl = document.getElementById('whRepTotalDiff');
+    const diffCard = document.getElementById('whRepDiffCard');
+    if (diffEl && diffCard) {
+        const label = sumDiff > 0 ? 'ربح' : (sumDiff < 0 ? 'خسارة' : 'متعادل');
+        diffEl.innerText = `${sumDiff >= 0 ? '+' : ''}${sumDiff.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م (${label})`;
+        diffEl.style.color = sumDiff >= 0 ? '#15803d' : '#dc2626';
+        diffCard.style.background = sumDiff >= 0 ? '#dcfce7' : '#fee2e2';
+        diffCard.style.borderColor = sumDiff >= 0 ? '#16a34a' : '#ef4444';
+    }
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" style="color:#64748b; padding:14px;">لا توجد بضاعة داخلة مسجلة في الفترة المختارة.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = filtered.slice().reverse().map(tx => {
+        const diffVal = parseFloat(tx.diff) || 0;
+        const diffBadge = diffVal > 0
+            ? `<span style="color:#15803d; font-weight:bold;">+${diffVal.toFixed(2)} (ربح)</span>`
+            : (diffVal < 0
+                ? `<span style="color:#dc2626; font-weight:bold;">${diffVal.toFixed(2)} (خسارة)</span>`
+                : `<span style="color:#64748b;">0.00</span>`);
+        return `
+            <tr>
+                <td>${tx.date}</td>
+                <td><b>${tx.warehouseName || tx.warehouseId}</b></td>
+                <td>${tx.sourceLabel || '-'}</td>
+                <td><b>${tx.productName}</b></td>
+                <td style="color:#0284c7; font-weight:bold;">${tx.qtyCartons} ك</td>
+                <td>${Number(tx.buyPrice).toLocaleString()}</td>
+                <td><b>${Number(tx.totalBuy).toLocaleString()}</b></td>
+                <td>${Number(tx.sellPrice).toLocaleString()}</td>
+                <td><b style="color:#1e40af;">${Number(tx.totalSell).toLocaleString()}</b></td>
+                <td>${diffBadge}</td>
+                <td style="white-space:nowrap;">
+                    <button type="button" class="btn btn-warning" style="padding:2px 6px; font-size:10px; width:auto; margin:0 2px;" onclick="editWarehouseTransactionPrices('${tx.id}')">✏️</button>
+                    <button type="button" class="btn btn-danger" style="padding:2px 6px; font-size:10px; width:auto; margin:0 2px;" onclick="deleteWarehouseTransaction('${tx.id}')">🗑️</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function editWarehouseTransactionPrices(txId) {
+    const tx = warehouseTransactions.find(t => t.id === txId);
+    if (!tx) return;
+    const newBuy = prompt(`تعديل سعر الشراء/التكلفة للكرتونة (${tx.productName}):`, tx.buyPrice);
+    if (newBuy === null) return;
+    const newSell = prompt(`تعديل سعر البيع للكرتونة (${tx.productName}):`, tx.sellPrice);
+    if (newSell === null) return;
+    tx.buyPrice = parseFloat(newBuy) || 0;
+    tx.sellPrice = parseFloat(newSell) || 0;
+    tx.totalBuy = parseFloat((tx.qtyCartons * tx.buyPrice).toFixed(2));
+    tx.totalSell = parseFloat((tx.qtyCartons * tx.sellPrice).toFixed(2));
+    tx.diff = parseFloat((tx.totalSell - tx.totalBuy).toFixed(2));
+    db.ref('warehouseTransactions/' + tx.id).set(tx).then(() => {
+        showToast("✅ تم تحديث الأسعار واحتساب الربح/الخسارة!", "success");
+        renderSalesWarehouseReport();
+    });
+}
+
+async function deleteWarehouseTransaction(txId) {
+    const ok = await showCustomConfirm("⚠️ حذف هذا القيد من سجل حركة المخزن؟");
+    if (!ok) return;
+    warehouseTransactions = warehouseTransactions.filter(t => t.id !== txId);
+    db.ref('warehouseTransactions/' + txId).remove().then(() => renderSalesWarehouseReport());
+}
+
+function exportSalesWarehouseReportExcel() {
+    const whFilter = document.getElementById('whReportWarehouseSelect')?.value || 'mohamed';
+    const fromDate = document.getElementById('whReportFromDate')?.value || '';
+    const toDate = document.getElementById('whReportToDate')?.value || '';
+    const rows = (warehouseTransactions || []).filter(tx => {
+        if (!tx) return false;
+        if (whFilter !== 'ALL' && tx.warehouseId !== whFilter) return false;
+        if (fromDate && tx.date < fromDate) return false;
+        if (toDate && tx.date > toDate) return false;
+        return true;
+    }).map((tx, i) => ({
+        "م": i + 1,
+        "التاريخ": tx.date,
+        "المخزن": tx.warehouseName,
+        "المصدر": tx.sourceLabel,
+        "الصنف": tx.productName,
+        "المقدار (كرتونة)": tx.qtyCartons,
+        "سعرها (للكرتونة)": tx.buyPrice,
+        "إجمالي سعرها": tx.totalBuy,
+        "سعر بيعها (للكرتونة)": tx.sellPrice,
+        "إجمالي بيعها": tx.totalSell,
+        "الفرق (ربح / خسارة)": tx.diff
+    }));
+    if (!rows.length) { showToast("⚠️ لا توجد بيانات للتصدير.", "warning"); return; }
+    const ws = XLSX.utils.json_to_sheet(rows);
+    if (!ws['!views']) ws['!views'] = [];
+    ws['!views'].push({ rightToLeft: true });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "تقرير_المخزن");
+    XLSX.writeFile(wb, `تقرير_مخزن_${whFilter}_${fromDate || 'all'}.xlsx`);
+}
+
+// 2) تبويب الزيت والتفويل (حساب كم/لتر) والصيانات ومصاريف السيارات من تاريخ إلى تاريخ
+function populateFleetMaintenanceSelects() {
+    const vEntries = Object.values(cloudVehicles || {});
+    const opts = '<option value="">-- اختر السيارة --</option>' + vEntries.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+    ['fuelVehicleSelect', 'maintVehicleSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (prev && cloudVehicles[prev]) el.value = prev;
+    });
+    const repEl = document.getElementById('fleetReportVehicleFilter');
+    if (repEl) {
+        const prev = repEl.value || 'ALL';
+        repEl.innerHTML = '<option value="ALL">🚗 كل السيارات</option>' + vEntries.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+        repEl.value = (prev === 'ALL' || cloudVehicles[prev]) ? prev : 'ALL';
+    }
+    const today = new Date().toISOString().split('T')[0];
+    if (document.getElementById('fuelDateInput') && !document.getElementById('fuelDateInput').value) document.getElementById('fuelDateInput').value = today;
+    if (document.getElementById('maintDateInput') && !document.getElementById('maintDateInput').value) document.getElementById('maintDateInput').value = today;
+}
+
+const _origUpdateVehicleSelectOptions = updateVehicleSelectOptions;
+updateVehicleSelectOptions = function() {
+    _origUpdateVehicleSelectOptions();
+    populateFleetMaintenanceSelects();
+    if (currentActiveTab === 'fleetMaintenance') renderFleetTabOilTable();
+};
+
+function renderFleetTabOilTable() {
+    const tbody = document.getElementById('fleetTabOilTableBody');
+    if (!tbody) return;
+    let html = '';
+    for (let key in cloudVehicles) {
+        let v = cloudVehicles[key];
+        let curKm = parseFloat(v.currentKm) || 0;
+        let lastOil = parseFloat(v.lastOilKm) || 0;
+        let driven = curKm - lastOil;
+        let limit = v.interval || 1500;
+        let remaining = limit - driven;
+        let badge = driven >= limit
+            ? `<span style="color:#dc2626; font-weight:bold; background:#ffe4e6; padding:2px 6px; border-radius:4px;">🚨 يلزم غيار زيت (${driven} كم)</span>`
+            : `<span style="color:#16a34a; font-weight:bold;">🟢 سليم (متبقي ${remaining} كم)</span>`;
+        html += `<tr>
+            <td><b>${v.name}</b></td>
+            <td style="font-weight:bold; color:#2563eb;">${curKm} كم</td>
+            <td>${lastOil} كم</td>
+            <td><b>${driven} كم</b></td>
+            <td>${badge}</td>
+            <td><button class="btn btn-warning" style="padding:4px 8px; font-size:11px; width:auto; margin:0;" onclick="openOilChangeModal('${key}')">🛢️ تسجيل غيار زيت</button></td>
+        </tr>`;
+    }
+    tbody.innerHTML = html || '<tr><td colspan="6">لا توجد سيارات مسجلة.</td></tr>';
+}
+
+const _origOpenOilChangeModal = openOilChangeModal;
+openOilChangeModal = function(vKey) {
+    _origOpenOilChangeModal(vKey);
+    if (document.getElementById('modalOilDate')) document.getElementById('modalOilDate').value = new Date().toISOString().split('T')[0];
+    if (document.getElementById('modalOilCost')) document.getElementById('modalOilCost').value = '';
+    if (document.getElementById('modalOilNotes')) document.getElementById('modalOilNotes').value = '';
+};
+
+const _origConfirmOilChangeReset = confirmOilChangeReset;
+confirmOilChangeReset = function() {
+    const vKey = document.getElementById('modalOilVehicleKey')?.value;
+    const newKm = parseFloat(document.getElementById('modalOilNewKm')?.value) || 0;
+    const oilDate = document.getElementById('modalOilDate')?.value || new Date().toISOString().split('T')[0];
+    const oilCost = parseFloat(document.getElementById('modalOilCost')?.value) || 0;
+    const oilNotes = document.getElementById('modalOilNotes')?.value.trim() || 'غيار زيت مجدول';
+
+    _origConfirmOilChangeReset();
+
+    if (vKey && !isNaN(newKm) && newKm >= 0) {
+        const expRec = {
+            id: 'fexp_' + Date.now(),
+            type: 'oil',
+            vehicleKey: vKey,
+            vehicleName: cloudVehicles[vKey]?.name || vKey,
+            date: oilDate,
+            odometer: newKm,
+            liters: 0,
+            kmPerLiter: 0,
+            cost: oilCost,
+            desc: `غيار زيت (${oilNotes})`,
+            createdAt: Date.now()
+        };
+        fleetExpensesLog.push(expRec);
+        db.ref('fleetExpensesLog/' + expRec.id).set(expRec).catch(() => {});
+        if (currentActiveTab === 'fleetMaintenance') {
+            renderFleetTabOilTable();
+            renderFleetExpensesReport();
+        }
+    }
+};
+
+function getLastFuelOdometerForVehicle(vKey) {
+    const fuelLogs = (fleetExpensesLog || [])
+        .filter(e => e && e.type === 'fuel' && e.vehicleKey === vKey && (parseFloat(e.odometer) || 0) > 0)
+        .sort((a, b) => (parseFloat(b.odometer) || 0) - (parseFloat(a.odometer) || 0));
+    if (fuelLogs.length > 0) return parseFloat(fuelLogs[0].odometer) || 0;
+    return parseFloat(cloudVehicles[vKey]?.currentKm) || 0;
+}
+
+function previewFuelEfficiency() {
+    const vKey = document.getElementById('fuelVehicleSelect')?.value;
+    const odo = parseFloat(document.getElementById('fuelOdometerInput')?.value) || 0;
+    const liters = parseFloat(document.getElementById('fuelLitersInput')?.value) || 0;
+    const box = document.getElementById('fuelEfficiencyPreviewBox');
+    if (!box) return;
+    if (!vKey) {
+        box.innerText = '📊 اختر السيارة وأدخل العداد واللترات لحساب معدل المشي (كم / لتر).';
+        return;
+    }
+    const prevOdo = getLastFuelOdometerForVehicle(vKey);
+    if (odo > prevOdo && liters > 0) {
+        const dist = odo - prevOdo;
+        const kmPerL = (dist / liters).toFixed(2);
+        box.innerHTML = `🚗 المسافة منذ آخر تفويلة (${prevOdo} كم): <b>${dist} كم</b> | معدل المشي: <b style="color:#15803d;">${kmPerL} كم / لتر</b>`;
+    } else if (prevOdo > 0) {
+        box.innerText = `ℹ️ آخر عداد تفويل مسجل للسيارة: ${prevOdo} كم. أدخل عداداً أكبر منه وعدد اللترات لحساب كم/لتر.`;
+    } else {
+        box.innerText = 'ℹ️ أول تفويلة مسجلة للسيارة — سيتم استخدامها كمرجع لحساب كم/لتر في التفويلة القادمة.';
+    }
+}
+
+function saveVehicleFuelRecord() {
+    const vKey = document.getElementById('fuelVehicleSelect')?.value;
+    const date = document.getElementById('fuelDateInput')?.value || new Date().toISOString().split('T')[0];
+    const odo = parseFloat(document.getElementById('fuelOdometerInput')?.value) || 0;
+    const liters = parseFloat(document.getElementById('fuelLitersInput')?.value) || 0;
+    const cost = parseFloat(document.getElementById('fuelCostInput')?.value) || 0;
+    const notes = document.getElementById('fuelNotesInput')?.value.trim() || '';
+
+    if (!vKey) { showToast("❌ اختر السيارة أولاً.", "error"); return; }
+    if (liters <= 0 && cost <= 0) { showToast("❌ أدخل عدد اللترات أو التكلفة.", "error"); return; }
+
+    const prevOdo = getLastFuelOdometerForVehicle(vKey);
+    const dist = (odo > prevOdo && prevOdo > 0) ? (odo - prevOdo) : 0;
+    const kmPerLiter = (dist > 0 && liters > 0) ? parseFloat((dist / liters).toFixed(2)) : 0;
+
+    const rec = {
+        id: 'fexp_' + Date.now(),
+        type: 'fuel',
+        vehicleKey: vKey,
+        vehicleName: cloudVehicles[vKey]?.name || vKey,
+        date,
+        odometer: odo,
+        distanceDriven: dist,
+        liters,
+        kmPerLiter,
+        cost,
+        desc: notes ? `تفويل (${notes})` : 'تفويل وقود',
+        createdAt: Date.now()
+    };
+
+    if (odo > (parseFloat(cloudVehicles[vKey]?.currentKm) || 0)) {
+        cloudVehicles[vKey].currentKm = odo;
+        db.ref('vehicles/' + vKey + '/currentKm').set(odo).catch(() => {});
+    }
+
+    fleetExpensesLog.push(rec);
+    db.ref('fleetExpensesLog/' + rec.id).set(rec).then(() => {
+        showToast(kmPerLiter > 0 ? `✅ تم حفظ التفويل! معدل السيارة: ${kmPerLiter} كم/لتر` : "✅ تم حفظ التفويل بنجاح!", "success");
+        document.getElementById('fuelOdometerInput').value = '';
+        document.getElementById('fuelLitersInput').value = '';
+        document.getElementById('fuelCostInput').value = '';
+        document.getElementById('fuelNotesInput').value = '';
+        renderFleetTabOilTable();
+        renderFleetExpensesReport();
+        checkGlobalOilChangeAlerts();
+    });
+}
+
+function saveVehicleMaintenanceRecord() {
+    const vKey = document.getElementById('maintVehicleSelect')?.value;
+    const date = document.getElementById('maintDateInput')?.value || new Date().toISOString().split('T')[0];
+    const desc = document.getElementById('maintDescInput')?.value.trim();
+    const cost = parseFloat(document.getElementById('maintCostInput')?.value) || 0;
+    const odo = parseFloat(document.getElementById('maintOdometerInput')?.value) || 0;
+    const notes = document.getElementById('maintNotesInput')?.value.trim() || '';
+
+    if (!vKey) { showToast("❌ اختر السيارة أولاً.", "error"); return; }
+    if (!desc) { showToast("❌ اكتب بيان الصيانة.", "error"); return; }
+
+    const rec = {
+        id: 'fexp_' + Date.now(),
+        type: 'maintenance',
+        vehicleKey: vKey,
+        vehicleName: cloudVehicles[vKey]?.name || vKey,
+        date,
+        odometer: odo,
+        liters: 0,
+        kmPerLiter: 0,
+        cost,
+        desc: notes ? `${desc} (${notes})` : desc,
+        createdAt: Date.now()
+    };
+
+    if (odo > (parseFloat(cloudVehicles[vKey]?.currentKm) || 0)) {
+        cloudVehicles[vKey].currentKm = odo;
+        db.ref('vehicles/' + vKey + '/currentKm').set(odo).catch(() => {});
+    }
+
+    fleetExpensesLog.push(rec);
+    db.ref('fleetExpensesLog/' + rec.id).set(rec).then(() => {
+        showToast("✅ تم تسجيل الصيانة بنجاح!", "success");
+        document.getElementById('maintDescInput').value = '';
+        document.getElementById('maintCostInput').value = '';
+        document.getElementById('maintOdometerInput').value = '';
+        document.getElementById('maintNotesInput').value = '';
+        renderFleetTabOilTable();
+        renderFleetExpensesReport();
+    });
+}
+
+function renderFleetExpensesReport() {
+    const tbody = document.getElementById('fleetExpensesTableBody');
+    if (!tbody) return;
+
+    const vFilter = document.getElementById('fleetReportVehicleFilter')?.value || 'ALL';
+    const tFilter = document.getElementById('fleetReportTypeFilter')?.value || 'ALL';
+    const fromDate = document.getElementById('fleetReportFromDate')?.value || '';
+    const toDate = document.getElementById('fleetReportToDate')?.value || '';
+
+    const filtered = (fleetExpensesLog || []).filter(e => {
+        if (!e) return false;
+        if (vFilter !== 'ALL' && e.vehicleKey !== vFilter) return false;
+        if (tFilter !== 'ALL' && e.type !== tFilter) return false;
+        if (fromDate && e.date < fromDate) return false;
+        if (toDate && e.date > toDate) return false;
+        return true;
+    });
+
+    let fuelCost = 0, oilCost = 0, maintCost = 0, sumDist = 0, sumLitersWithDist = 0;
+    filtered.forEach(e => {
+        const c = parseFloat(e.cost) || 0;
+        if (e.type === 'fuel') {
+            fuelCost += c;
+            if ((parseFloat(e.distanceDriven) || 0) > 0 && (parseFloat(e.liters) || 0) > 0) {
+                sumDist += parseFloat(e.distanceDriven);
+                sumLitersWithDist += parseFloat(e.liters);
+            }
+        } else if (e.type === 'oil') {
+            oilCost += c;
+        } else if (e.type === 'maintenance') {
+            maintCost += c;
+        }
+    });
+
+    const totalCost = fuelCost + oilCost + maintCost;
+    const avgKmL = sumLitersWithDist > 0 ? (sumDist / sumLitersWithDist).toFixed(2) : '0.00';
+
+    if (document.getElementById('fleetKpiFuelCost')) document.getElementById('fleetKpiFuelCost').innerText = fuelCost.toFixed(2) + ' ج.م';
+    if (document.getElementById('fleetKpiOilCost')) document.getElementById('fleetKpiOilCost').innerText = oilCost.toFixed(2) + ' ج.م';
+    if (document.getElementById('fleetKpiMaintCost')) document.getElementById('fleetKpiMaintCost').innerText = maintCost.toFixed(2) + ' ج.م';
+    if (document.getElementById('fleetKpiTotalCost')) document.getElementById('fleetKpiTotalCost').innerText = totalCost.toFixed(2) + ' ج.م';
+    if (document.getElementById('fleetKpiAvgKmPerLiter')) document.getElementById('fleetKpiAvgKmPerLiter').innerText = avgKmL + ' كم/لتر';
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b; padding:14px;">لا توجد مصاريف أو تفويلات مسجلة في هذه الفترة.</td></tr>';
+        return;
+    }
+
+    const typeLabels = {
+        fuel: '<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:bold;">⛽ تفويل</span>',
+        oil: '<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-weight:bold;">🛢️ غيار زيت</span>',
+        maintenance: '<span style="background:#f3e8ff; color:#6b21a8; padding:2px 6px; border-radius:4px; font-weight:bold;">🔧 صيانة</span>'
+    };
+
+    tbody.innerHTML = filtered.slice().reverse().map(e => `
+        <tr>
+            <td>${e.date}</td>
+            <td><b>${e.vehicleName}</b></td>
+            <td>${typeLabels[e.type] || e.type}</td>
+            <td>${e.desc || '-'}</td>
+            <td>${e.odometer ? e.odometer + ' كم' : '-'}</td>
+            <td>${e.liters ? e.liters + ' لتر' : '-'}</td>
+            <td style="color:#15803d; font-weight:bold;">${e.kmPerLiter ? e.kmPerLiter + ' كم/لتر' : '-'}</td>
+            <td style="color:#dc2626; font-weight:bold;">${(parseFloat(e.cost) || 0).toFixed(2)} ج.م</td>
+            <td><button type="button" class="btn btn-danger" style="padding:2px 6px; font-size:10px; width:auto; margin:0;" onclick="deleteFleetExpense('${e.id}')">🗑️</button></td>
+        </tr>
+    `).join('');
+}
+
+async function deleteFleetExpense(id) {
+    const ok = await showCustomConfirm("⚠️ حذف هذا القيد من مصاريف السيارة؟");
+    if (!ok) return;
+    fleetExpensesLog = fleetExpensesLog.filter(e => e.id !== id);
+    db.ref('fleetExpensesLog/' + id).remove().then(() => renderFleetExpensesReport());
+}
+
+function exportFleetExpensesExcel() {
+    const vFilter = document.getElementById('fleetReportVehicleFilter')?.value || 'ALL';
+    const fromDate = document.getElementById('fleetReportFromDate')?.value || '';
+    const toDate = document.getElementById('fleetReportToDate')?.value || '';
+    const rows = (fleetExpensesLog || []).filter(e => {
+        if (!e) return false;
+        if (vFilter !== 'ALL' && e.vehicleKey !== vFilter) return false;
+        if (fromDate && e.date < fromDate) return false;
+        if (toDate && e.date > toDate) return false;
+        return true;
+    }).map((e, i) => ({
+        "م": i + 1,
+        "التاريخ": e.date,
+        "السيارة": e.vehicleName,
+        "النوع": e.type === 'fuel' ? 'تفويل' : (e.type === 'oil' ? 'غيار زيت' : 'صيانة'),
+        "البيان": e.desc || '-',
+        "العداد (كم)": e.odometer || 0,
+        "اللترات": e.liters || 0,
+        "كم / لتر": e.kmPerLiter || 0,
+        "التكلفة (ج.م)": e.cost || 0
+    }));
+    if (!rows.length) { showToast("⚠️ لا توجد بيانات للتصدير.", "warning"); return; }
+    const ws = XLSX.utils.json_to_sheet(rows);
+    if (!ws['!views']) ws['!views'] = [];
+    ws['!views'].push({ rightToLeft: true });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "مصاريف_السيارات");
+    XLSX.writeFile(wb, `مصاريف_السيارات_${fromDate || 'all'}.xlsx`);
+}
+
+// 3) المسميات الوظيفية الديناميكية وتحديد التبويبات المسموحة لكل مسمى ولكل موظف
+const SYSTEM_TABS_REGISTRY = [
+    { key: 'invoice', btnId: 'tabNewInvoice', label: '📝 فاتورة' },
+    { key: 'clientQuota', btnId: 'tabClientQuota', label: '🎯 محصص العملاء' },
+    { key: 'warehouse', btnId: 'tabWarehouse', label: '📦 المخزن وتزويد الأصناف' },
+    { key: 'clientsManage', btnId: 'tabClientsManage', label: '👥 إدارة العملاء' },
+    { key: 'pendingOrders', btnId: 'tabPendingOrders', label: '🔔 طلبات العملاء وموافقات الحصص' },
+    { key: 'saved', btnId: 'tabSavedInvoices', label: '📂 الفواتير' },
+    { key: 'report', btnId: 'tabDailyReport', label: '📊 التقارير' },
+    { key: 'carStock', btnId: 'tabCarStock', label: '🚚 السيارة والجرد' },
+    { key: 'fleetMaintenance', btnId: 'tabFleetMaintenance', label: '🚗 الزيت والتفويل والصيانة' },
+    { key: 'ratios', btnId: 'tabRatios', label: '⚖️ النسب' },
+    { key: 'menof', btnId: 'tabMenof', label: '🏭 التحميل والذمم (الشحنات)' },
+    { key: 'debtsSettlement', btnId: 'tabDebtsSettlement', label: '🗓 كشف وتصفية الذمامات' },
+    { key: 'lmInvoices', btnId: 'tabLmInvoices', label: '🚬 فواتير LM' },
+    { key: 'whatsappQuotas', btnId: 'tabWhatsappQuotas', label: '💬 إشعارات الحصص (واتساب)' },
+    { key: 'etaPrep', btnId: 'tabEtaPrep', label: '📤 تجهيز ومتابعة المنظومة' },
+    { key: 'taxAudit', btnId: 'tabTaxAudit', label: '🔒 حسبة ومراجعة الضرائب (خاص)' },
+    { key: 'settings', btnId: 'tabSettings', label: '⚙️ الإعدادات والتحكم' }
+];
+
+const DEFAULT_BUILT_IN_ROLES = {
+    admin: { key: 'admin', label: '👑 مدير النظام (صلاحيات كاملة)', builtIn: true, allowedTabs: SYSTEM_TABS_REGISTRY.map(t => t.key) },
+    delegate: { key: 'delegate', label: 'مندوب مبيعات', builtIn: true, allowedTabs: ['invoice', 'saved', 'report', 'carStock', 'ratios', 'settings'] },
+    store: { key: 'store', label: '📦 مسؤول المخزن (أمين مخزن)', builtIn: true, allowedTabs: ['warehouse', 'carStock', 'saved', 'report', 'ratios', 'settings'] },
+    fleet: { key: 'fleet', label: '🚚 مدير الحركة والأسطول', builtIn: true, allowedTabs: ['fleetMaintenance', 'carStock', 'saved', 'report', 'settings'] },
+    hr: { key: 'hr', label: 'موارد بشرية (HR)', builtIn: true, allowedTabs: ['saved', 'report', 'settings'] },
+    accounting: { key: 'accounting', label: 'الحسابات', builtIn: true, allowedTabs: ['menof', 'debtsSettlement', 'lmInvoices', 'etaPrep', 'taxAudit', 'saved', 'report', 'settings'] },
+    viewer: { key: 'viewer', label: 'مشاهد فقط', builtIn: true, allowedTabs: ['saved', 'report', 'settings'] }
+};
+
+function ensureDefaultCustomRoles() {
+    let changed = false;
+    for (const k in DEFAULT_BUILT_IN_ROLES) {
+        if (!customRolesDB[k]) {
+            customRolesDB[k] = JSON.parse(JSON.stringify(DEFAULT_BUILT_IN_ROLES[k]));
+            changed = true;
+        }
+    }
+    if (changed && typeof db !== 'undefined') {
+        db.ref('customRoles').set(customRolesDB).catch(() => {});
+    }
+}
+ensureDefaultCustomRoles();
+
+function renderTabCheckboxesInto(containerId, selectedTabsArr) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    const set = new Set(Array.isArray(selectedTabsArr) ? selectedTabsArr : []);
+    box.innerHTML = SYSTEM_TABS_REGISTRY.map(t => `
+        <label style="display:flex; align-items:center; gap:5px; font-size:11px; font-weight:bold; color:#0f172a; cursor:pointer;">
+            <input type="checkbox" class="role-tab-cb" value="${t.key}" ${set.has(t.key) ? 'checked' : ''} style="width:auto; margin:0;">
+            <span>${t.label}</span>
+        </label>
+    `).join('');
+}
+
+function getCheckedTabsFrom(containerId) {
+    const box = document.getElementById(containerId);
+    if (!box) return [];
+    return Array.from(box.querySelectorAll('input.role-tab-cb:checked')).map(cb => cb.value);
+}
+
+function refreshAllRoleDropdowns() {
+    ensureDefaultCustomRoles();
+    const rolesArr = Object.values(customRolesDB);
+    ['newAccRole', 'modalEditUserRole'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = rolesArr.map(r => `<option value="${r.key}">${r.label}</option>`).join('');
+        if (prev && customRolesDB[prev]) sel.value = prev;
+    });
+    onNewAccRoleChange();
+}
+
+function renderCustomRolesUI() {
+    ensureDefaultCustomRoles();
+    if (!document.getElementById('editCustomRoleKey')?.value) {
+        renderTabCheckboxesInto('customRoleTabsCheckboxes', ['invoice', 'saved', 'report', 'settings']);
+    }
+    const listBox = document.getElementById('customRolesListContainer');
+    if (listBox) {
+        listBox.innerHTML = Object.values(customRolesDB).map(r => `
+            <div style="background:#fff; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-size:11.5px; display:flex; align-items:center; gap:6px;">
+                <b>${r.label}</b>
+                <span style="color:#0369a1; font-size:10.5px;">(${(r.allowedTabs || []).length} تبويبات)</span>
+                <button type="button" class="btn btn-warning" style="padding:2px 6px; font-size:10px; width:auto; margin:0;" onclick="editCustomRoleDefinition('${r.key}')">✏️ تعديل</button>
+                ${!r.builtIn ? `<button type="button" class="btn btn-danger" style="padding:2px 6px; font-size:10px; width:auto; margin:0;" onclick="deleteCustomRoleDefinition('${r.key}')">🗑️</button>` : ''}
+            </div>
+        `).join('');
+    }
+    refreshAllRoleDropdowns();
+}
+
+function saveCustomRoleDefinition() {
+    const editKey = document.getElementById('editCustomRoleKey')?.value.trim();
+    const label = document.getElementById('customRoleLabelInput')?.value.trim();
+    const allowedTabs = getCheckedTabsFrom('customRoleTabsCheckboxes');
+
+    if (!label) { showToast("❌ اكتب اسم المسمى الوظيفي أولاً.", "error"); return; }
+    if (allowedTabs.length === 0) { showToast("❌ اختر تبويباً واحداً على الأقل لهذا المسمى.", "error"); return; }
+
+    const key = editKey || ('role_' + Date.now());
+    const existing = customRolesDB[key] || {};
+    customRolesDB[key] = {
+        key,
+        label,
+        builtIn: Boolean(existing.builtIn),
+        allowedTabs
+    };
+    db.ref('customRoles/' + key).set(customRolesDB[key]).then(() => {
+        showToast(`✅ تم حفظ المسمى الوظيفي (${label}) وصلاحياته (${allowedTabs.length} تبويبات)!`, "success");
+        cancelEditCustomRole();
+        renderCustomRolesUI();
+    });
+}
+
+function editCustomRoleDefinition(roleKey) {
+    const r = customRolesDB[roleKey];
+    if (!r) return;
+    document.getElementById('editCustomRoleKey').value = r.key;
+    document.getElementById('customRoleLabelInput').value = r.label;
+    renderTabCheckboxesInto('customRoleTabsCheckboxes', r.allowedTabs || []);
+    document.getElementById('btnSaveCustomRole').innerText = '💾 تحديث المسمى';
+    document.getElementById('btnCancelEditCustomRole').style.display = 'inline-block';
+}
+
+function cancelEditCustomRole() {
+    document.getElementById('editCustomRoleKey').value = '';
+    document.getElementById('customRoleLabelInput').value = '';
+    renderTabCheckboxesInto('customRoleTabsCheckboxes', ['invoice', 'saved', 'report', 'settings']);
+    document.getElementById('btnSaveCustomRole').innerText = '💾 حفظ المسمى وصلاحياته';
+    document.getElementById('btnCancelEditCustomRole').style.display = 'none';
+}
+
+async function deleteCustomRoleDefinition(roleKey) {
+    if (customRolesDB[roleKey]?.builtIn) return;
+    const ok = await showCustomConfirm(`⚠️ حذف المسمى الوظيفي (${customRolesDB[roleKey]?.label})؟`);
+    if (!ok) return;
+    delete customRolesDB[roleKey];
+    db.ref('customRoles/' + roleKey).remove().then(() => renderCustomRolesUI());
+}
+
+function onNewAccRoleChange() {
+    const roleKey = document.getElementById('newAccRole')?.value || 'delegate';
+    const roleDef = customRolesDB[roleKey] || DEFAULT_BUILT_IN_ROLES[roleKey];
+    renderTabCheckboxesInto('newAccAllowedTabsBox', roleDef ? roleDef.allowedTabs : ['invoice', 'settings']);
+}
+
+function onEditUserRoleChange() {
+    const roleKey = document.getElementById('modalEditUserRole')?.value || 'delegate';
+    const roleDef = customRolesDB[roleKey] || DEFAULT_BUILT_IN_ROLES[roleKey];
+    renderTabCheckboxesInto('editUserAllowedTabsBox', roleDef ? roleDef.allowedTabs : ['invoice', 'settings']);
+}
+
+// Wrap createNewUserAccount, openEditUserModal, saveEditedUser, renderAdminUsersTable
+const _origCreateNewUserAccount = createNewUserAccount;
+createNewUserAccount = async function() {
+    const code = document.getElementById('newAccCode')?.value.trim();
+    const allowedTabs = getCheckedTabsFrom('newAccAllowedTabsBox');
+    await _origCreateNewUserAccount();
+    if (code && cloudDelegates[code]) {
+        cloudDelegates[code].allowedTabs = allowedTabs;
+        db.ref('delegates/' + code + '/allowedTabs').set(allowedTabs).catch(() => {});
+    }
+};
+
+const _origOpenEditUserModal = openEditUserModal;
+openEditUserModal = function(code) {
+    refreshAllRoleDropdowns();
+    _origOpenEditUserModal(code);
+    const u = cloudDelegates[code];
+    if (!u) return;
+    const roleDef = customRolesDB[u.role] || DEFAULT_BUILT_IN_ROLES[u.role];
+    const tabsToCheck = Array.isArray(u.allowedTabs) ? u.allowedTabs : (roleDef ? roleDef.allowedTabs : ['invoice', 'settings']);
+    renderTabCheckboxesInto('editUserAllowedTabsBox', tabsToCheck);
+};
+
+const _origSaveEditedUser = saveEditedUser;
+saveEditedUser = async function() {
+    const code = document.getElementById('modalEditUserOrigCode')?.value;
+    const allowedTabs = getCheckedTabsFrom('editUserAllowedTabsBox');
+    if (code && cloudDelegates[code]) {
+        cloudDelegates[code].allowedTabs = allowedTabs;
+    }
+    await _origSaveEditedUser();
+};
+
+const _origSetupUserTabs = setupUserTabs;
+setupUserTabs = function() {
+    _origSetupUserTabs();
+    if (currentPortalCustomer || !currentDelegate) return;
+
+    const isAdm = (currentDelegate.code === 'admin' || currentDelegate.role === 'admin');
+    const delRecord = cloudDelegates[currentDelegate.code] || currentDelegate;
+    const roleKey = delRecord.role || currentDelegate.role || 'delegate';
+    const roleDef = customRolesDB[roleKey] || DEFAULT_BUILT_IN_ROLES[roleKey];
+    const allowedTabs = isAdm
+        ? SYSTEM_TABS_REGISTRY.map(t => t.key)
+        : (Array.isArray(delRecord.allowedTabs) && delRecord.allowedTabs.length > 0
+            ? delRecord.allowedTabs
+            : (roleDef ? roleDef.allowedTabs : ['invoice', 'saved', 'report', 'settings']));
+
+    const allowedSet = new Set(allowedTabs);
+    SYSTEM_TABS_REGISTRY.forEach(t => {
+        const btn = document.getElementById(t.btnId);
+        if (btn) btn.style.display = allowedSet.has(t.key) ? 'block' : 'none';
+    });
+
+    // Update fleet maintenance & warehouse admin sub-panels visibility if user has access to those tabs
+    if (allowedSet.has('warehouse')) {
+        const canEditWh = (isAdm || roleKey === 'store' || allowedSet.has('warehouse'));
+        if (document.getElementById('btnToggleManageWarehouses')) document.getElementById('btnToggleManageWarehouses').style.display = canEditWh ? 'inline-block' : 'none';
+        if (document.getElementById('btnScanNewProdWarehouse')) document.getElementById('btnScanNewProdWarehouse').style.display = canEditWh ? 'inline-block' : 'none';
+        if (document.getElementById('warehouseAdminControls')) document.getElementById('warehouseAdminControls').style.display = canEditWh ? 'block' : 'none';
+        if (document.getElementById('warehouseInboundStockBox')) document.getElementById('warehouseInboundStockBox').style.display = canEditWh ? 'block' : 'none';
+        if (document.getElementById('warehouseTransferBox')) document.getElementById('warehouseTransferBox').style.display = canEditWh ? 'block' : 'none';
+    }
+
+    // Switch to first allowed tab if current active tab is hidden
+    if (!allowedSet.has(currentActiveTab) && allowedTabs.length > 0) {
+        switchTab(allowedTabs[0]);
+    }
+    if (typeof applyMenuTabsConfig === 'function') applyMenuTabsConfig();
+};
+
+const _origSwitchTab = switchTab;
+switchTab = function(tabKey) {
+    if (tabKey === 'shops') return; // تبويب المحلات ملغي
+    _origSwitchTab(tabKey);
+    if (tabKey === 'fleetMaintenance') {
+        const el = document.getElementById('sectionFleetMaintenance');
+        if (el) el.style.display = 'block';
+        const btn = document.getElementById('tabFleetMaintenance');
+        if (btn) btn.classList.add('active');
+        populateFleetMaintenanceSelects();
+        renderFleetTabOilTable();
+        renderFleetExpensesReport();
+    } else {
+        const el = document.getElementById('sectionFleetMaintenance');
+        if (el) el.style.display = 'none';
+        const btn = document.getElementById('tabFleetMaintenance');
+        if (btn) btn.classList.remove('active');
+    }
+    if (tabKey === 'warehouse') {
+        renderSalesWarehouseReport();
+    }
+    if (tabKey === 'whatsappQuotas') {
+        const mEl = document.getElementById('waTargetMonthInput');
+        if (mEl && !mEl.value) mEl.value = new Date().toISOString().slice(0, 7);
+    }
+};
+
+const _origOpenSettingsSubPanel = openSettingsSubPanel;
+openSettingsSubPanel = function(panelKey) {
+    _origOpenSettingsSubPanel(panelKey);
+    if (panelKey === 'users') renderCustomRolesUI();
+    if (panelKey === 'portal') {
+        loadUiThemeIntoInputs();
+        renderAdminMenuTabsDesigner();
+    }
+};
+
+// 4) واتساب: مخصص (تحديد عدد الأيام) + تارجت / هدف شهري في جدول منسق
+function onWaMessageModeChange() {
+    const mode = document.getElementById('waMessageModeSelect')?.value || 'custom';
+    const customWrap = document.getElementById('waCustomDaysWrap');
+    const monthWrap = document.getElementById('waTargetMonthWrap');
+    if (customWrap) customWrap.style.display = mode === 'custom' ? 'block' : 'none';
+    if (monthWrap) monthWrap.style.display = mode === 'monthly_target' ? 'block' : 'none';
+    if (monthWrap && mode === 'monthly_target') {
+        const mEl = document.getElementById('waTargetMonthInput');
+        if (mEl && !mEl.value) mEl.value = new Date().toISOString().slice(0, 7);
+    }
+    renderWhatsappQuotaTable();
+}
+
+function loadSystemClientsToWhatsappQuotas() {
+    const added = [];
+    const seen = new Set();
+    for (const uid in portalCustomersDB) {
+        const c = portalCustomersDB[uid];
+        if (!c || !c.name) continue;
+        const phone = c.phone || cloudClientsPhones[c.name] || '';
+        const qInfo = typeof getClientQuotaInfo === 'function' ? getClientQuotaInfo(c.name) : null;
+        const quotaStr = (qInfo && qInfo.cartonsLimit > 0) ? `${qInfo.cartonsLimit} كرتونة` : 'حسب الطلب';
+        const waPhone = formatEgyptWhatsappPhone(phone);
+        if (!seen.has(c.name)) {
+            seen.add(c.name);
+            added.push({
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                client: c.name,
+                rawPhone: phone,
+                waPhone,
+                quota: quotaStr,
+                delivery: 'حسب جدول خط السير',
+                sent: false
+            });
+        }
+    }
+    if (!added.length) {
+        showToast("⚠️ لا يوجد عملاء مسجلون في النظام بعد.", "warning");
+        return;
+    }
+    waQuotaRows = added;
+    renderWhatsappQuotaTable();
+    showToast(`✅ تم سحب ${added.length} عميل وحصصهم من النظام بنجاح!`, "success");
+}
+
+function buildFormattedWhatsappTableText(row) {
+    const mode = document.getElementById('waMessageModeSelect')?.value || 'custom';
+    const days = parseInt(document.getElementById('waCustomDaysInput')?.value) || 7;
+    const monthVal = document.getElementById('waTargetMonthInput')?.value || new Date().toISOString().slice(0, 7);
+
+    const modeTitle = mode === 'monthly_target' ? '🎯 التارجت / الهدف الشهري' : `📅 حصة مخصصة (${days} يوم)`;
+    const periodVal = mode === 'monthly_target' ? `شهر ${monthVal}` : `لمدة ${days} يوم`;
+
+    const rawItems = String(row.quota || '-')
+        .split(/[+\n،,]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    const itemsLines = rawItems.length > 0 ? rawItems : ['-'];
+
+    let tableTxt = `┌──────────────────────────────┐\n`;
+    tableTxt += `│ *${modeTitle}* │\n`;
+    tableTxt += `├──────────────┬───────────────┤\n`;
+    tableTxt += `│ العميل       │ ${row.client || '-'} \n`;
+    tableTxt += `│ الفترة       │ ${periodVal} \n`;
+    tableTxt += `│ التسليم      │ ${row.delivery || '-'} \n`;
+    tableTxt += `├──────────────┼───────────────┤\n`;
+    tableTxt += `│ البند / الصنف│ الكمية / الحصة│\n`;
+    tableTxt += `├──────────────┼───────────────┤\n`;
+    itemsLines.forEach((item, idx) => {
+        tableTxt += `│ ${idx + 1}) ${item} \n`;
+    });
+    tableTxt += `└──────────────────────────────┘`;
+    return { modeTitle, periodVal, itemsLines, tableTxt };
+}
+
+buildWhatsappQuotaMessage = function(row) {
+    const tpl = document.getElementById('waMessageTemplateInput')?.value || '';
+    const comp = document.getElementById('waCompanyNameInput')?.value || (systemSettings?.companyName || 'شركة بلاك هورس');
+    const { modeTitle, periodVal, tableTxt } = buildFormattedWhatsappTableText(row);
+    const header = tpl
+        .replace(/\{العميل\}/g, row.client || 'عميلنا العزيز')
+        .replace(/\{الحصة\}/g, row.quota || '-')
+        .replace(/\{الميعاد\}/g, row.delivery || '-')
+        .replace(/\{الشركة\}/g, comp)
+        .replace(/\{النوع\}/g, modeTitle)
+        .replace(/\{المدة\}/g, periodVal);
+    return `${header}\n\n${tableTxt}\n\nشكراً لتعاملكم الدائم معنا.`;
+};
+
+// 5) مصمم شكل الواجهة والألوان والخطوط + مصمم القوائم والتبويبات
+const DEFAULT_UI_THEME = {
+    portalBg: '#070b14',
+    portalSurface: '#0f1626',
+    portalAccent: '#d4af37',
+    erpBg: '#f1f5f9',
+    erpPrimary: '#2563eb',
+    erpActiveTab: '#0f172a',
+    radiusPx: 12,
+    fontFamily: "'Cairo', sans-serif"
+};
+
+function applyUiTheme(themeObj) {
+    const t = { ...DEFAULT_UI_THEME, ...(themeObj || {}) };
+    let styleEl = document.getElementById('dynamicAdminUiThemeStyle');
+    if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamicAdminUiThemeStyle';
+        document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `
+        #bhPortalRoot {
+            --bg-main: ${t.portalBg} !important;
+            --bg-surface: ${t.portalSurface} !important;
+            --gold: ${t.portalAccent} !important;
+            font-family: ${t.fontFamily} !important;
+        }
+        #bhPortalRoot .glass-card, #bhPortalRoot .company-profile-card, #bhPortalRoot .pack-card, #bhPortalRoot .btn {
+            border-radius: ${t.radiusPx}px !important;
+        }
+        body.erp-active, #bhErpRoot {
+            background-color: ${t.erpBg} !important;
+            font-family: ${t.fontFamily} !important;
+        }
+        #bhErpRoot .card, #bhErpRoot .filter-box, #bhErpRoot .btn, #bhErpRoot .tab-btn {
+            border-radius: ${t.radiusPx}px !important;
+        }
+        #bhErpRoot .btn-primary {
+            background-color: ${t.erpPrimary} !important;
+        }
+        #bhErpRoot .tab-btn.active {
+            background-color: ${t.erpActiveTab} !important;
+            border-color: ${t.erpActiveTab} !important;
+            color: #ffffff !important;
+        }
+    `;
+}
+
+function loadUiThemeIntoInputs() {
+    const t = { ...DEFAULT_UI_THEME, ...(systemSettings.uiTheme || {}) };
+    if (document.getElementById('themePortalBg')) document.getElementById('themePortalBg').value = t.portalBg;
+    if (document.getElementById('themePortalSurface')) document.getElementById('themePortalSurface').value = t.portalSurface;
+    if (document.getElementById('themePortalAccent')) document.getElementById('themePortalAccent').value = t.portalAccent;
+    if (document.getElementById('themeErpBg')) document.getElementById('themeErpBg').value = t.erpBg;
+    if (document.getElementById('themeErpPrimary')) document.getElementById('themeErpPrimary').value = t.erpPrimary;
+    if (document.getElementById('themeErpActiveTab')) document.getElementById('themeErpActiveTab').value = t.erpActiveTab;
+    if (document.getElementById('themeRadiusPx')) document.getElementById('themeRadiusPx').value = t.radiusPx;
+    if (document.getElementById('themeFontFamily')) document.getElementById('themeFontFamily').value = t.fontFamily;
+}
+
+function readUiThemeInputs() {
+    return {
+        portalBg: document.getElementById('themePortalBg')?.value || DEFAULT_UI_THEME.portalBg,
+        portalSurface: document.getElementById('themePortalSurface')?.value || DEFAULT_UI_THEME.portalSurface,
+        portalAccent: document.getElementById('themePortalAccent')?.value || DEFAULT_UI_THEME.portalAccent,
+        erpBg: document.getElementById('themeErpBg')?.value || DEFAULT_UI_THEME.erpBg,
+        erpPrimary: document.getElementById('themeErpPrimary')?.value || DEFAULT_UI_THEME.erpPrimary,
+        erpActiveTab: document.getElementById('themeErpActiveTab')?.value || DEFAULT_UI_THEME.erpActiveTab,
+        radiusPx: parseInt(document.getElementById('themeRadiusPx')?.value) || 12,
+        fontFamily: document.getElementById('themeFontFamily')?.value || DEFAULT_UI_THEME.fontFamily
+    };
+}
+
+function previewUiThemeFromInputs() {
+    applyUiTheme(readUiThemeInputs());
+}
+
+function saveUiThemeConfig() {
+    const uiTheme = readUiThemeInputs();
+    systemSettings.uiTheme = uiTheme;
+    localStorage.setItem('bh_ui_theme_v1', JSON.stringify(uiTheme));
+    applyUiTheme(uiTheme);
+    db.ref('systemSettings/uiTheme').set(uiTheme).then(() => {
+        showToast("✅ تم حفظ تصميم الواجهة وتطبيقه للجميع!", "success");
+    });
+}
+
+function resetUiThemeConfig() {
+    systemSettings.uiTheme = { ...DEFAULT_UI_THEME };
+    localStorage.removeItem('bh_ui_theme_v1');
+    applyUiTheme(DEFAULT_UI_THEME);
+    loadUiThemeIntoInputs();
+    db.ref('systemSettings/uiTheme').set(DEFAULT_UI_THEME).then(() => {
+        showToast("↺ تم استعادة التصميم الافتراضي للواجهة.", "info");
+    });
+}
+
+// مصمم القوائم والتبويبات
+function getEffectiveMenuTabsConfig() {
+    const saved = (systemSettings.menuConfig && Array.isArray(systemSettings.menuConfig.tabs))
+        ? systemSettings.menuConfig.tabs
+        : JSON.parse(localStorage.getItem('bh_menu_tabs_v1') || 'null');
+
+    const map = {};
+    if (Array.isArray(saved)) saved.forEach(item => { if (item && item.key) map[item.key] = item; });
+
+    const ordered = [];
+    if (Array.isArray(saved)) {
+        saved.forEach(item => {
+            const reg = SYSTEM_TABS_REGISTRY.find(r => r.key === item.key);
+            if (reg) ordered.push({ ...reg, ...item });
+        });
+    }
+    SYSTEM_TABS_REGISTRY.forEach(reg => {
+        if (!map[reg.key]) ordered.push({ key: reg.key, btnId: reg.btnId, label: reg.label, bg: '', color: '', hiddenGlobally: false });
+    });
+    return ordered;
+}
+
+function applyMenuTabsConfig() {
+    const container = document.getElementById('tabMenuContainer');
+    if (!container) return;
+    const cfg = getEffectiveMenuTabsConfig();
+    cfg.forEach(item => {
+        const el = document.getElementById(item.btnId);
+        if (!el) return;
+        // Preserve badge inside tabPendingOrders
+        const badge = el.querySelector('#badgePendingCount');
+        if (badge) {
+            el.innerHTML = `${item.label} `;
+            el.appendChild(badge);
+        } else {
+            el.textContent = item.label;
+        }
+        if (item.bg) el.style.backgroundColor = item.bg;
+        if (item.color) el.style.color = item.color;
+        if (item.hiddenGlobally) el.style.display = 'none';
+        container.appendChild(el);
+    });
+
+    // Apply custom drawer links
+    const customNavBox = document.getElementById('drawerCustomLinksContainer');
+    const customLinks = (systemSettings.menuConfig && Array.isArray(systemSettings.menuConfig.drawerLinks))
+        ? systemSettings.menuConfig.drawerLinks
+        : JSON.parse(localStorage.getItem('bh_custom_drawer_links_v1') || '[]');
+    if (customNavBox && Array.isArray(customLinks) && customLinks.length > 0) {
+        const existingHtml = customNavBox.innerHTML;
+        const extraHtml = customLinks.map(l => `
+            <a href="${l.href || '#'}" ${String(l.href || '').startsWith('http') ? 'target="_blank"' : ''} class="drawer-link" onclick="closeDrawer()">
+                <span>${l.label}</span><span>←</span>
+            </a>
+        `).join('');
+        if (!customNavBox.dataset.extraApplied) {
+            customNavBox.innerHTML = existingHtml + extraHtml;
+        }
+    }
+}
+
+let _editingMenuTabsDraft = [];
+function renderAdminMenuTabsDesigner() {
+    const box = document.getElementById('adminMenuTabsDesignerList');
+    if (!box) return;
+    _editingMenuTabsDraft = getEffectiveMenuTabsConfig();
+    box.innerHTML = _editingMenuTabsDraft.map((item, idx) => `
+        <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.12); padding:6px 8px; border-radius:6px; display:grid; grid-template-columns: 1.5fr 70px 70px auto auto auto; gap:6px; align-items:center;">
+            <input type="text" value="${String(item.label).replace(/"/g, '&quot;')}" onchange="_editingMenuTabsDraft[${idx}].label = this.value" style="padding:4px 6px; font-size:11.5px;">
+            <input type="color" value="${item.bg || '#f8fafc'}" title="لون الخلفية" onchange="_editingMenuTabsDraft[${idx}].bg = this.value" style="height:28px; padding:1px;">
+            <input type="color" value="${item.color || '#0f172a'}" title="لون النص" onchange="_editingMenuTabsDraft[${idx}].color = this.value" style="height:28px; padding:1px;">
+            <label style="font-size:10.5px; color:#cbd5e1; display:flex; align-items:center; gap:3px; cursor:pointer;">
+                <input type="checkbox" ${item.hiddenGlobally ? 'checked' : ''} onchange="_editingMenuTabsDraft[${idx}].hiddenGlobally = this.checked" style="width:auto;"> إخفاء
+            </label>
+            <button type="button" class="btn btn-ghost" style="padding:3px 7px; font-size:11px; margin:0;" onclick="moveMenuTabOrder(${idx}, -1)">▲</button>
+            <button type="button" class="btn btn-ghost" style="padding:3px 7px; font-size:11px; margin:0;" onclick="moveMenuTabOrder(${idx}, 1)">▼</button>
+        </div>
+    `).join('');
+
+    renderCustomDrawerLinksAdminList();
+}
+
+function moveMenuTabOrder(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= _editingMenuTabsDraft.length) return;
+    const temp = _editingMenuTabsDraft[idx];
+    _editingMenuTabsDraft[idx] = _editingMenuTabsDraft[target];
+    _editingMenuTabsDraft[target] = temp;
+    systemSettings.menuConfig = { ...(systemSettings.menuConfig || {}), tabs: _editingMenuTabsDraft };
+    renderAdminMenuTabsDesigner();
+}
+
+function saveMenuTabsConfig() {
+    const drawerLinks = (systemSettings.menuConfig && systemSettings.menuConfig.drawerLinks)
+        ? systemSettings.menuConfig.drawerLinks
+        : JSON.parse(localStorage.getItem('bh_custom_drawer_links_v1') || '[]');
+    systemSettings.menuConfig = { tabs: _editingMenuTabsDraft, drawerLinks };
+    localStorage.setItem('bh_menu_tabs_v1', JSON.stringify(_editingMenuTabsDraft));
+    applyMenuTabsConfig();
+    db.ref('systemSettings/menuConfig').set(systemSettings.menuConfig).then(() => {
+        showToast("✅ تم حفظ تصميم القوائم والتبويبات وترتيبها بنجاح!", "success");
+    });
+}
+
+function resetMenuTabsConfig() {
+    localStorage.removeItem('bh_menu_tabs_v1');
+    if (systemSettings.menuConfig) delete systemSettings.menuConfig.tabs;
+    db.ref('systemSettings/menuConfig/tabs').remove().then(() => {
+        renderAdminMenuTabsDesigner();
+        applyMenuTabsConfig();
+        showToast("↺ تم استعادة القوائم الافتراضية.", "info");
+    });
+}
+
+function addCustomDrawerNavLink() {
+    const label = document.getElementById('newCustomNavLabel')?.value.trim();
+    const href = document.getElementById('newCustomNavHref')?.value.trim() || '#';
+    if (!label) { showToast("❌ اكتب اسم الرابط أولاً.", "error"); return; }
+    const drawerLinks = (systemSettings.menuConfig && Array.isArray(systemSettings.menuConfig.drawerLinks))
+        ? systemSettings.menuConfig.drawerLinks
+        : JSON.parse(localStorage.getItem('bh_custom_drawer_links_v1') || '[]');
+    drawerLinks.push({ id: Date.now(), label, href });
+    systemSettings.menuConfig = { ...(systemSettings.menuConfig || {}), drawerLinks };
+    localStorage.setItem('bh_custom_drawer_links_v1', JSON.stringify(drawerLinks));
+    db.ref('systemSettings/menuConfig/drawerLinks').set(drawerLinks).catch(() => {});
+    document.getElementById('newCustomNavLabel').value = '';
+    document.getElementById('newCustomNavHref').value = '';
+    renderCustomDrawerLinksAdminList();
+    renderPublicCustomSections();
+    applyMenuTabsConfig();
+}
+
+function deleteCustomDrawerNavLink(id) {
+    let drawerLinks = (systemSettings.menuConfig && Array.isArray(systemSettings.menuConfig.drawerLinks))
+        ? systemSettings.menuConfig.drawerLinks
+        : JSON.parse(localStorage.getItem('bh_custom_drawer_links_v1') || '[]');
+    drawerLinks = drawerLinks.filter(l => l.id !== id);
+    systemSettings.menuConfig = { ...(systemSettings.menuConfig || {}), drawerLinks };
+    localStorage.setItem('bh_custom_drawer_links_v1', JSON.stringify(drawerLinks));
+    db.ref('systemSettings/menuConfig/drawerLinks').set(drawerLinks).catch(() => {});
+    renderCustomDrawerLinksAdminList();
+    renderPublicCustomSections();
+    applyMenuTabsConfig();
+}
+
+function renderCustomDrawerLinksAdminList() {
+    const box = document.getElementById('adminCustomDrawerNavList');
+    if (!box) return;
+    const drawerLinks = (systemSettings.menuConfig && Array.isArray(systemSettings.menuConfig.drawerLinks))
+        ? systemSettings.menuConfig.drawerLinks
+        : JSON.parse(localStorage.getItem('bh_custom_drawer_links_v1') || '[]');
+    box.innerHTML = drawerLinks.map(l => `
+        <span style="background:#162035; border:1px solid rgba(212,175,55,0.4); padding:4px 8px; border-radius:6px; font-size:11.5px; display:inline-flex; align-items:center; gap:6px;">
+            <b>${l.label}</b> <small style="color:#94a3b8;">(${l.href})</small>
+            <button type="button" style="background:none; border:none; color:#ef4444; cursor:pointer; font-weight:bold;" onclick="deleteCustomDrawerNavLink(${l.id})">✕</button>
+        </span>
+    `).join('');
+}
+
+const _origApplySystemBrandingThemeHook = applySystemBranding;
+applySystemBranding = function() {
+    _origApplySystemBrandingThemeHook();
+    const cachedTheme = JSON.parse(localStorage.getItem('bh_ui_theme_v1') || 'null');
+    applyUiTheme(systemSettings.uiTheme || cachedTheme || DEFAULT_UI_THEME);
+    applyMenuTabsConfig();
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+    const cachedTheme = JSON.parse(localStorage.getItem('bh_ui_theme_v1') || 'null');
+    if (cachedTheme) applyUiTheme(cachedTheme);
+    applyMenuTabsConfig();
+});
+
+
+// ==================== نظام الصلاحيات التفصيلية الدقيقة (Granular RBAC Matrix) ====================
+const GRANULAR_PERMS_GROUPS = [
+    {
+        groupKey: 'invoices',
+        title: '🧾 صلاحيات الفواتير والمبيعات',
+        perms: [
+            { key: 'inv_create', label: 'إنشاء وحفظ فواتير جديدة' },
+            { key: 'inv_edit_price', label: 'تعديل أسعار البيع داخل الفاتورة' },
+            { key: 'inv_edit_saved', label: 'تعديل الفواتير المحفوظة' },
+            { key: 'inv_cancel', label: 'إلغاء الفواتير' },
+            { key: 'inv_print', label: 'الطباعة الحرارية / RawBT / بلوتوث' },
+            { key: 'inv_view_all', label: 'رؤية فواتير جميع المناديب (وليس فواتيره فقط)' }
+        ]
+    },
+    {
+        groupKey: 'warehouses',
+        title: '📦 صلاحيات المخازن والشحنات',
+        perms: [
+            { key: 'wh_add_product', label: 'إضافة / تعديل / حذف أصناف المخزن' },
+            { key: 'wh_inbound', label: 'إضافة وارد بضاعة والخصم من المخزن' },
+            { key: 'wh_transfer', label: 'تحويل البضاعة بين المخازن' },
+            { key: 'wh_manage_list', label: 'إضافة / تعديل / حذف المخازن نفسها' },
+            { key: 'wh_view_profit', label: 'رؤية تقرير مخزن محمد (سعر الشراء والبيع والربح/الخسارة)' },
+            { key: 'menof_edit', label: 'تسجيل وتعديل وحذف الشحنات' }
+        ]
+    },
+    {
+        groupKey: 'fleet',
+        title: '🚚 صلاحيات السيارات والجرد والصيانة',
+        perms: [
+            { key: 'car_load_return', label: 'تحميل ورد بضاعة لسيارات المناديب وتصفير الجرد' },
+            { key: 'fleet_add_fuel', label: 'تسجيل تفويل السيارات' },
+            { key: 'fleet_add_maint', label: 'تسجيل الصيانات وغيار الزيت' },
+            { key: 'fleet_delete_exp', label: 'حذف قيود مصاريف السيارات' }
+        ]
+    },
+    {
+        groupKey: 'clients',
+        title: '👥 صلاحيات العملاء والحصص والواتساب',
+        perms: [
+            { key: 'cust_add_edit', label: 'إضافة وتعديل بيانات العملاء' },
+            { key: 'cust_delete', label: 'حذف العملاء' },
+            { key: 'cust_export_excel', label: 'تصدير التقارير والبيانات إلى Excel' },
+            { key: 'quota_manage', label: 'إدارة حصص العملاء وتشغيل/إيقاف نظام الأهداف' },
+            { key: 'orders_approve', label: 'الموافقة والرفض على طلبات العملاء وتجاوز الحصص' },
+            { key: 'wa_send', label: 'إرسال إشعارات الحصص والتارجت عبر واتساب' }
+        ]
+    },
+    {
+        groupKey: 'settings_panels',
+        title: '⚙️ صلاحيات أقسام الإعدادات والتحكم',
+        perms: [
+            { key: 'set_system', label: 'الإعدادات العامة والدفع الإلكتروني' },
+            { key: 'set_portal', label: 'تعديل الواجهة والأقسام ومصمم الألوان والقوائم' },
+            { key: 'set_users', label: 'إدارة الموظفين والمسميات الوظيفية والصلاحيات' },
+            { key: 'set_routes', label: 'تحديد خطوط السير للمناديب' },
+            { key: 'set_fleet', label: 'إدارة أسطول السيارات وإضافة/حذف مركبات' },
+            { key: 'set_taxes', label: 'إعدادات الضرائب والأكواد' },
+            { key: 'set_cloud', label: 'السيرفر والنسخ الاحتياطي (Firebase / Supabase)' }
+        ]
+    },
+    {
+        groupKey: 'finance',
+        title: '💰 صلاحيات التقارير المالية والضرائب',
+        perms: [
+            { key: 'rep_view_totals', label: 'رؤية الإجماليات المالية بالتقارير' },
+            { key: 'tax_view_audit', label: 'فتح ومراجعة حسبة الضرائب وميزان المحاسب' }
+        ]
+    }
+];
+
+const ALL_GRANULAR_PERM_KEYS = GRANULAR_PERMS_GROUPS.flatMap(g => g.perms.map(p => p.key));
+
+function buildPermsMapFromList(enabledKeys) {
+    const set = new Set(enabledKeys || []);
+    const map = {};
+    ALL_GRANULAR_PERM_KEYS.forEach(k => { map[k] = set.has(k); });
+    return map;
+}
+
+const DEFAULT_ROLE_GRANULAR_PERMS = {
+    admin: buildPermsMapFromList(ALL_GRANULAR_PERM_KEYS),
+    delegate: buildPermsMapFromList(['inv_create', 'inv_edit_price', 'inv_print', 'rep_view_totals']),
+    store: buildPermsMapFromList(['wh_add_product', 'wh_inbound', 'wh_transfer', 'wh_manage_list', 'wh_view_profit', 'car_load_return', 'cust_export_excel']),
+    fleet: buildPermsMapFromList(['inv_view_all', 'car_load_return', 'fleet_add_fuel', 'fleet_add_maint', 'fleet_delete_exp', 'set_fleet', 'set_routes']),
+    hr: buildPermsMapFromList(['inv_view_all', 'cust_export_excel']),
+    accounting: buildPermsMapFromList(['inv_view_all', 'wh_view_profit', 'menof_edit', 'cust_export_excel', 'rep_view_totals', 'tax_view_audit']),
+    viewer: buildPermsMapFromList(['inv_view_all'])
+};
+
+function getRoleDefaultPerms(roleKey) {
+    const r = customRolesDB && customRolesDB[roleKey];
+    if (r && r.perms && typeof r.perms === 'object') return { ...r.perms };
+    return { ...(DEFAULT_ROLE_GRANULAR_PERMS[roleKey] || DEFAULT_ROLE_GRANULAR_PERMS.delegate) };
+}
+
+function getRoleDefaultWarehouses(roleKey) {
+    const r = customRolesDB && customRolesDB[roleKey];
+    if (r && Array.isArray(r.allowedWarehouses) && r.allowedWarehouses.length > 0) return [...r.allowedWarehouses];
+    return ['ALL'];
+}
+
+function hasPerm(permKey) {
+    if (!currentDelegate) return false;
+    if (currentDelegate.code === 'admin' || currentDelegate.role === 'admin') return true;
+    const delRec = (cloudDelegates && cloudDelegates[currentDelegate.code]) || currentDelegate;
+    if (delRec.perms && typeof delRec.perms === 'object' && permKey in delRec.perms) {
+        return Boolean(delRec.perms[permKey]);
+    }
+    const roleKey = delRec.role || currentDelegate.role || 'delegate';
+    const rolePerms = getRoleDefaultPerms(roleKey);
+    return Boolean(rolePerms[permKey]);
+}
+
+function isWarehouseAllowedForUser(whId) {
+    if (!currentDelegate) return true;
+    if (currentDelegate.code === 'admin' || currentDelegate.role === 'admin') return true;
+    const delRec = (cloudDelegates && cloudDelegates[currentDelegate.code]) || currentDelegate;
+    const roleKey = delRec.role || currentDelegate.role || 'delegate';
+    const allowedWh = (Array.isArray(delRec.allowedWarehouses) && delRec.allowedWarehouses.length > 0)
+        ? delRec.allowedWarehouses
+        : getRoleDefaultWarehouses(roleKey);
+    if (allowedWh.includes('ALL')) return true;
+    return allowedWh.includes(whId);
+}
+
+function renderGranularPermsMatrixInto(containerId, permsMap, allowedWarehousesArr) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    const pMap = permsMap || {};
+    const whSet = new Set(Array.isArray(allowedWarehousesArr) && allowedWarehousesArr.length > 0 ? allowedWarehousesArr : ['ALL']);
+    const whEntries = Object.values(cloudWarehouses || defaultWarehouses);
+
+    let html = `
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="toggleAllGranularPermsIn('${containerId}', true)">✅ تحديد جميع الصلاحيات</button>
+            <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px; font-size:11px; background:#64748b;" onclick="toggleAllGranularPermsIn('${containerId}', false)">⬜ إلغاء تحديد الكل</button>
+        </div>
+        <div style="background:#f0fdf4; border:1px solid #86efac; padding:7px; border-radius:6px; margin-bottom:8px;">
+            <div style="font-size:11.5px; font-weight:bold; color:#166534; margin-bottom:4px;">🏢 المخازن المسموح بالتعامل عليها (نطاق البيانات):</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <label style="display:flex; align-items:center; gap:4px; font-size:11px; font-weight:bold; cursor:pointer;">
+                    <input type="checkbox" class="gp-wh-cb" value="ALL" ${whSet.has('ALL') ? 'checked' : ''} style="width:auto;"> كل المخازن
+                </label>
+                ${whEntries.map(w => `
+                    <label style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;">
+                        <input type="checkbox" class="gp-wh-cb" value="${w.id}" ${whSet.has(w.id) ? 'checked' : ''} style="width:auto;"> ${w.name}
+                    </label>
+                `).join('')}
+            </div>
+        </div>
+    `;
+
+    html += `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:8px;">`;
+    GRANULAR_PERMS_GROUPS.forEach(grp => {
+        html += `
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:7px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:5px;">
+                    <b style="font-size:11.5px; color:#0f172a;">${grp.title}</b>
+                    <button type="button" style="background:#e2e8f0; border:none; border-radius:4px; padding:1px 6px; font-size:10px; cursor:pointer; font-weight:bold;" onclick="toggleGroupGranularPerms('${containerId}', '${grp.groupKey}')">الكل</button>
+                </div>
+                <div class="gp-group-${grp.groupKey}" style="display:flex; flex-direction:column; gap:3px;">
+                    ${grp.perms.map(p => `
+                        <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:#334155; cursor:pointer;">
+                            <input type="checkbox" class="gp-perm-cb" value="${p.key}" ${pMap[p.key] ? 'checked' : ''} style="width:auto; margin:0;">
+                            <span>${p.label}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    });
+    html += `</div>`;
+    box.innerHTML = html;
+}
+
+function toggleAllGranularPermsIn(containerId, checked) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    box.querySelectorAll('input.gp-perm-cb').forEach(cb => { cb.checked = checked; });
+}
+
+function toggleGroupGranularPerms(containerId, groupKey) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    const cbs = Array.from(box.querySelectorAll(`.gp-group-${groupKey} input.gp-perm-cb`));
+    const allChecked = cbs.every(cb => cb.checked);
+    cbs.forEach(cb => { cb.checked = !allChecked; });
+}
+
+function readGranularPermsFrom(containerId) {
+    const box = document.getElementById(containerId);
+    const perms = {};
+    let allowedWarehouses = ['ALL'];
+    if (!box) return { perms, allowedWarehouses };
+    box.querySelectorAll('input.gp-perm-cb').forEach(cb => {
+        perms[cb.value] = cb.checked;
+    });
+    const checkedWh = Array.from(box.querySelectorAll('input.gp-wh-cb:checked')).map(cb => cb.value);
+    if (checkedWh.length > 0) allowedWarehouses = checkedWh;
+    return { perms, allowedWarehouses };
+}
+
+// Hook Custom Roles UI & User Management UI to include Granular Perms
+const _origRenderCustomRolesUI = renderCustomRolesUI;
+renderCustomRolesUI = function() {
+    _origRenderCustomRolesUI();
+    if (!document.getElementById('editCustomRoleKey')?.value) {
+        renderGranularPermsMatrixInto('customRoleGranularPermsBox', DEFAULT_ROLE_GRANULAR_PERMS.delegate, ['ALL']);
+    }
+};
+
+const _origEditCustomRoleDefinition = editCustomRoleDefinition;
+editCustomRoleDefinition = function(roleKey) {
+    _origEditCustomRoleDefinition(roleKey);
+    renderGranularPermsMatrixInto('customRoleGranularPermsBox', getRoleDefaultPerms(roleKey), getRoleDefaultWarehouses(roleKey));
+};
+
+const _origCancelEditCustomRole = cancelEditCustomRole;
+cancelEditCustomRole = function() {
+    _origCancelEditCustomRole();
+    renderGranularPermsMatrixInto('customRoleGranularPermsBox', DEFAULT_ROLE_GRANULAR_PERMS.delegate, ['ALL']);
+};
+
+const _origSaveCustomRoleDefinition = saveCustomRoleDefinition;
+saveCustomRoleDefinition = function() {
+    const editKey = document.getElementById('editCustomRoleKey')?.value.trim();
+    const label = document.getElementById('customRoleLabelInput')?.value.trim();
+    const allowedTabs = getCheckedTabsFrom('customRoleTabsCheckboxes');
+    const { perms, allowedWarehouses } = readGranularPermsFrom('customRoleGranularPermsBox');
+    if (!label) { showToast("❌ اكتب اسم المسمى الوظيفي أولاً.", "error"); return; }
+    if (allowedTabs.length === 0) { showToast("❌ اختر تبويباً واحداً على الأقل لهذا المسمى.", "error"); return; }
+
+    const key = editKey || ('role_' + Date.now());
+    const existing = customRolesDB[key] || {};
+    customRolesDB[key] = {
+        key,
+        label,
+        builtIn: Boolean(existing.builtIn),
+        allowedTabs,
+        perms,
+        allowedWarehouses
+    };
+    db.ref('customRoles/' + key).set(customRolesDB[key]).then(() => {
+        showToast(`✅ تم حفظ المسمى الوظيفي (${label}) وكافة صلاحياته الدقيقة!`, "success");
+        cancelEditCustomRole();
+        renderCustomRolesUI();
+    });
+};
+
+const _origOnNewAccRoleChange = onNewAccRoleChange;
+onNewAccRoleChange = function() {
+    _origOnNewAccRoleChange();
+    const roleKey = document.getElementById('newAccRole')?.value || 'delegate';
+    renderGranularPermsMatrixInto('newAccGranularPermsBox', getRoleDefaultPerms(roleKey), getRoleDefaultWarehouses(roleKey));
+};
+
+const _origOnEditUserRoleChange = onEditUserRoleChange;
+onEditUserRoleChange = function() {
+    _origOnEditUserRoleChange();
+    const roleKey = document.getElementById('modalEditUserRole')?.value || 'delegate';
+    renderGranularPermsMatrixInto('editUserGranularPermsBox', getRoleDefaultPerms(roleKey), getRoleDefaultWarehouses(roleKey));
+};
+
+const _origCreateNewUserAccountGranular = createNewUserAccount;
+createNewUserAccount = async function() {
+    const code = document.getElementById('newAccCode')?.value.trim();
+    const { perms, allowedWarehouses } = readGranularPermsFrom('newAccGranularPermsBox');
+    await _origCreateNewUserAccountGranular();
+    if (code && cloudDelegates[code]) {
+        cloudDelegates[code].perms = perms;
+        cloudDelegates[code].allowedWarehouses = allowedWarehouses;
+        db.ref('delegates/' + code).update({ perms, allowedWarehouses }).catch(() => {});
+    }
+};
+
+const _origOpenEditUserModalGranular = openEditUserModal;
+openEditUserModal = function(code) {
+    _origOpenEditUserModalGranular(code);
+    const u = cloudDelegates[code];
+    if (!u) return;
+    const roleKey = u.role || 'delegate';
+    const perms = (u.perms && typeof u.perms === 'object') ? u.perms : getRoleDefaultPerms(roleKey);
+    const whs = (Array.isArray(u.allowedWarehouses) && u.allowedWarehouses.length > 0) ? u.allowedWarehouses : getRoleDefaultWarehouses(roleKey);
+    renderGranularPermsMatrixInto('editUserGranularPermsBox', perms, whs);
+};
+
+const _origSaveEditedUserGranular = saveEditedUser;
+saveEditedUser = async function() {
+    const code = document.getElementById('modalEditUserOrigCode')?.value;
+    const { perms, allowedWarehouses } = readGranularPermsFrom('editUserGranularPermsBox');
+    if (code && cloudDelegates[code]) {
+        cloudDelegates[code].perms = perms;
+        cloudDelegates[code].allowedWarehouses = allowedWarehouses;
+    }
+    await _origSaveEditedUserGranular();
+};
+
+// Apply Granular Permissions inside setupUserTabs & UI
+const _origSetupUserTabsGranular = setupUserTabs;
+setupUserTabs = function() {
+    _origSetupUserTabsGranular();
+    if (currentPortalCustomer || !currentDelegate) return;
+
+    // Settings sub-panel buttons controlled by granular permissions
+    const setMap = {
+        'btnSet_system': 'set_system',
+        'btnSet_portal': 'set_portal',
+        'btnSet_users': 'set_users',
+        'btnSet_routes': 'set_routes',
+        'btnSet_fleet': 'set_fleet',
+        'btnSet_taxes': 'set_taxes',
+        'btnSet_cloud': 'set_cloud'
+    };
+    let firstVisibleSetting = 'password';
+    for (const btnId in setMap) {
+        const el = document.getElementById(btnId);
+        if (!el) continue;
+        const allowed = hasPerm(setMap[btnId]);
+        el.style.display = allowed ? 'block' : 'none';
+        if (allowed && firstVisibleSetting === 'password') {
+            firstVisibleSetting = btnId.replace('btnSet_', '');
+        }
+    }
+    openSettingsSubPanel(firstVisibleSetting);
+
+    // Granular UI visibility inside tabs
+    if (document.getElementById('warehouseAdminControls')) document.getElementById('warehouseAdminControls').style.display = hasPerm('wh_add_product') ? 'block' : 'none';
+    if (document.getElementById('btnScanNewProdWarehouse')) document.getElementById('btnScanNewProdWarehouse').style.display = hasPerm('wh_add_product') ? 'inline-block' : 'none';
+    if (document.getElementById('warehouseInboundStockBox')) document.getElementById('warehouseInboundStockBox').style.display = hasPerm('wh_inbound') ? 'block' : 'none';
+    if (document.getElementById('warehouseTransferBox')) document.getElementById('warehouseTransferBox').style.display = hasPerm('wh_transfer') ? 'block' : 'none';
+    if (document.getElementById('btnToggleManageWarehouses')) document.getElementById('btnToggleManageWarehouses').style.display = hasPerm('wh_manage_list') ? 'inline-block' : 'none';
+    if (document.getElementById('salesWarehouseReportPanel')) document.getElementById('salesWarehouseReportPanel').style.display = hasPerm('wh_view_profit') ? 'block' : 'none';
+
+    if (document.getElementById('adminCarSetupBox')) document.getElementById('adminCarSetupBox').style.display = hasPerm('car_load_return') ? 'block' : 'none';
+    if (document.getElementById('btnResetCarStock')) document.getElementById('btnResetCarStock').style.display = hasPerm('car_load_return') ? 'block' : 'none';
+
+    if (document.getElementById('adminDelegateFilterBox')) document.getElementById('adminDelegateFilterBox').style.display = hasPerm('inv_view_all') ? 'block' : 'none';
+    if (document.getElementById('adminReportSelectWrapper')) document.getElementById('adminReportSelectWrapper').style.display = hasPerm('inv_view_all') ? 'flex' : 'none';
+    if (document.getElementById('adminReportManagerBox')) document.getElementById('adminReportManagerBox').style.display = hasPerm('cust_export_excel') ? 'block' : 'none';
+
+    if (document.getElementById('btnThermalPrint')) document.getElementById('btnThermalPrint').style.display = hasPerm('inv_print') ? 'block' : 'none';
+    if (document.getElementById('btnRawbtPrint')) document.getElementById('btnRawbtPrint').style.display = hasPerm('inv_print') ? 'block' : 'none';
+    if (document.getElementById('btnEscPrint')) document.getElementById('btnEscPrint').style.display = hasPerm('inv_print') ? 'block' : 'none';
+    if (document.getElementById('btnIphone4BarcodePrint')) document.getElementById('btnIphone4BarcodePrint').style.display = hasPerm('inv_print') ? 'block' : 'none';
+    if (document.getElementById('btnSaveInvoiceMain')) document.getElementById('btnSaveInvoiceMain').style.display = hasPerm('inv_create') ? 'block' : 'none';
+};
+
+// Lock invoice price inputs if !hasPerm('inv_edit_price')
+const _origInitSalesFormGranular = initSalesForm;
+initSalesForm = function() {
+    _origInitSalesFormGranular();
+    if (currentDelegate && !hasPerm('inv_edit_price')) {
+        products.forEach((p, idx) => {
+            const pEl = document.getElementById(`price_${idx}`);
+            if (pEl) {
+                pEl.readOnly = true;
+                pEl.style.backgroundColor = '#f1f5f9';
+                pEl.style.color = '#475569';
+                pEl.title = 'غير مصرح لك بتعديل السعر';
+            }
+        });
+    }
+};
+
+// Enforce action-level permissions
+const _origOpenEditInvoiceModal = openEditInvoiceModal;
+openEditInvoiceModal = function(id) {
+    if (!hasPerm('inv_edit_saved')) {
+        showToast("❌ ليس لديك صلاحية تعديل الفواتير المحفوظة.", "error");
+        return;
+    }
+    _origOpenEditInvoiceModal(id);
+};
+
+const _origDeletePortalCustomer = deletePortalCustomer;
+deletePortalCustomer = async function(uid) {
+    if (!hasPerm('cust_delete')) {
+        showToast("❌ ليس لديك صلاحية حذف العملاء.", "error");
+        return;
+    }
+    return _origDeletePortalCustomer(uid);
+};
+
+const _origDeleteFleetExpense = deleteFleetExpense;
+deleteFleetExpense = async function(id) {
+    if (!hasPerm('fleet_delete_exp')) {
+        showToast("❌ ليس لديك صلاحية حذف مصاريف السيارات.", "error");
+        return;
+    }
+    return _origDeleteFleetExpense(id);
+};
+
+const _origSaveVehicleFuelRecord = saveVehicleFuelRecord;
+saveVehicleFuelRecord = function() {
+    if (!hasPerm('fleet_add_fuel')) {
+        showToast("❌ ليس لديك صلاحية تسجيل التفويل.", "error");
+        return;
+    }
+    _origSaveVehicleFuelRecord();
+};
+
+const _origSaveVehicleMaintenanceRecord = saveVehicleMaintenanceRecord;
+saveVehicleMaintenanceRecord = function() {
+    if (!hasPerm('fleet_add_maint')) {
+        showToast("❌ ليس لديك صلاحية تسجيل الصيانات.", "error");
+        return;
+    }
+    _origSaveVehicleMaintenanceRecord();
+};
+
+
+// ==================== ترقية مركز الإعدادات بالكامل (قواعد التشغيل + النسخ الاحتياطي + خطوط السير + البحث) ====================
+const DEFAULT_BUSINESS_RULES = {
+    requireVehicleOdo: true,
+    autoRegisterClients: true,
+    enableSos: true,
+    barcodeBeep: true,
+    unitsPerCarton: 50,
+    clientDelayDays: 14,
+    lowStockCartons: 5,
+    defaultOilKm: 1500,
+    receiptFooter: 'شكراً لتعاملكم معنا'
+};
+
+function getBusinessRules() {
+    const cached = JSON.parse(localStorage.getItem('bh_business_rules_v1') || 'null');
+    return { ...DEFAULT_BUSINESS_RULES, ...(cached || {}), ...(systemSettings.businessRules || {}) };
+}
+
+function loadBusinessRulesIntoUI() {
+    const r = getBusinessRules();
+    if (document.getElementById('ruleRequireVehicleOdo')) document.getElementById('ruleRequireVehicleOdo').checked = r.requireVehicleOdo !== false;
+    if (document.getElementById('ruleAutoRegisterClients')) document.getElementById('ruleAutoRegisterClients').checked = r.autoRegisterClients !== false;
+    if (document.getElementById('ruleEnableSos')) document.getElementById('ruleEnableSos').checked = r.enableSos !== false;
+    if (document.getElementById('ruleBarcodeBeep')) document.getElementById('ruleBarcodeBeep').checked = r.barcodeBeep !== false;
+    if (document.getElementById('ruleUnitsPerCarton')) document.getElementById('ruleUnitsPerCarton').value = r.unitsPerCarton || 50;
+    if (document.getElementById('ruleClientDelayDays')) document.getElementById('ruleClientDelayDays').value = r.clientDelayDays || 14;
+    if (document.getElementById('ruleLowStockCartons')) document.getElementById('ruleLowStockCartons').value = r.lowStockCartons ?? 5;
+    if (document.getElementById('ruleDefaultOilKm')) document.getElementById('ruleDefaultOilKm').value = r.defaultOilKm || 1500;
+    if (document.getElementById('ruleReceiptFooter')) document.getElementById('ruleReceiptFooter').value = r.receiptFooter || 'شكراً لتعاملكم معنا';
+}
+
+function saveBusinessRulesSettings() {
+    const rules = {
+        requireVehicleOdo: document.getElementById('ruleRequireVehicleOdo')?.checked !== false,
+        autoRegisterClients: document.getElementById('ruleAutoRegisterClients')?.checked !== false,
+        enableSos: document.getElementById('ruleEnableSos')?.checked !== false,
+        barcodeBeep: document.getElementById('ruleBarcodeBeep')?.checked !== false,
+        unitsPerCarton: parseInt(document.getElementById('ruleUnitsPerCarton')?.value) || 50,
+        clientDelayDays: parseInt(document.getElementById('ruleClientDelayDays')?.value) || 14,
+        lowStockCartons: parseFloat(document.getElementById('ruleLowStockCartons')?.value) || 5,
+        defaultOilKm: parseInt(document.getElementById('ruleDefaultOilKm')?.value) || 1500,
+        receiptFooter: document.getElementById('ruleReceiptFooter')?.value.trim() || 'شكراً لتعاملكم معنا'
+    };
+    systemSettings.businessRules = rules;
+    localStorage.setItem('bh_business_rules_v1', JSON.stringify(rules));
+    db.ref('systemSettings/businessRules').set(rules).then(() => {
+        showToast("✅ تم حفظ قواعد التشغيل والفواتير والتنبيهات بنجاح!", "success");
+    });
+}
+
+// Add 'set_rules' to granular permissions & settings panel mapping
+(function registerRulesPermission() {
+    const setGroup = GRANULAR_PERMS_GROUPS.find(g => g.groupKey === 'settings_panels');
+    if (setGroup && !setGroup.perms.some(p => p.key === 'set_rules')) {
+        setGroup.perms.splice(1, 0, { key: 'set_rules', label: 'قواعد التشغيل والفواتير والتنبيهات' });
+        ALL_GRANULAR_PERM_KEYS.push('set_rules');
+        if (DEFAULT_ROLE_GRANULAR_PERMS.admin) DEFAULT_ROLE_GRANULAR_PERMS.admin.set_rules = true;
+    }
+})();
+
+const _origOpenSettingsSubPanelFull = openSettingsSubPanel;
+openSettingsSubPanel = function(panelKey) {
+    _origOpenSettingsSubPanelFull(panelKey);
+    const rulesBox = document.getElementById('adminBusinessRulesBox');
+    const rulesBtn = document.getElementById('btnSet_rules');
+    const isRules = (panelKey === 'rules');
+    if (rulesBox) rulesBox.style.display = isRules ? 'block' : 'none';
+    if (rulesBtn) {
+        rulesBtn.style.background = isRules ? '#0f172a' : '#fff';
+        rulesBtn.style.color = isRules ? '#facc15' : '#0f172a';
+        rulesBtn.style.borderColor = isRules ? '#0f172a' : '#cbd5e1';
+    }
+    if (isRules) loadBusinessRulesIntoUI();
+    if (panelKey === 'routes') renderMasterRoutesChips();
+};
+
+const _origSetupUserTabsRules = setupUserTabs;
+setupUserTabs = function() {
+    _origSetupUserTabsRules();
+    if (currentPortalCustomer || !currentDelegate) return;
+    const btnRules = document.getElementById('btnSet_rules');
+    if (btnRules) btnRules.style.display = hasPerm('set_rules') ? 'block' : 'none';
+    const r = getBusinessRules();
+    const sosBox = document.getElementById('sosButtonContainer');
+    if (sosBox && currentDelegate.role === 'delegate') {
+        sosBox.style.display = r.enableSos !== false ? 'block' : 'none';
+    }
+};
+
+function filterSettingsMenuButtons() {
+    const q = (document.getElementById('settingsQuickSearchInput')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('#settingsMenuGrid .settings-nav-btn').forEach(btn => {
+        const key = btn.id.replace('btnSet_', '');
+        const permAllowed = (key === 'password') ? true : hasPerm('set_' + key);
+        if (!permAllowed) {
+            btn.style.display = 'none';
+            return;
+        }
+        if (!q || btn.textContent.toLowerCase().includes(q)) {
+            btn.style.display = 'block';
+        } else {
+            btn.style.display = 'none';
+        }
+    });
+}
+
+// Master Routes List
+let masterRoutesList = [];
+db.ref('masterRoutes').on('value', (s) => {
+    masterRoutesList = s.val() ? Object.values(s.val()).filter(Boolean) : [];
+    if (typeof populateRoutesList === 'function') populateRoutesList();
+    if (currentActiveTab === 'settings') renderMasterRoutesChips();
+});
+
+const _origPopulateRoutesListMaster = populateRoutesList;
+populateRoutesList = function() {
+    _origPopulateRoutesListMaster();
+    if (!Array.isArray(masterRoutesList) || masterRoutesList.length === 0) return;
+    ['selectRouteFilter', 'savedFilterRoute', 'reportRouteSelect'].forEach(selId => {
+        const el = document.getElementById(selId);
+        if (!el) return;
+        masterRoutesList.forEach(rName => {
+            if (!Array.from(el.options).some(o => o.value === rName)) {
+                const opt = document.createElement('option');
+                opt.value = rName;
+                opt.textContent = '📍 ' + rName;
+                el.appendChild(opt);
+            }
+        });
+    });
+};
+
+function renderMasterRoutesChips() {
+    const box = document.getElementById('masterRoutesListChips');
+    if (!box) return;
+    if (!masterRoutesList.length) {
+        box.innerHTML = '<span style="font-size:11px; color:#64748b;">لم تُضف خطوط سير رئيسية يدوياً بعد (تُجمع الخطوط تلقائياً من العملاء أيضاً).</span>';
+        return;
+    }
+    box.innerHTML = masterRoutesList.map((r, idx) => `
+        <span style="background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:bold; display:inline-flex; align-items:center; gap:6px;">
+            📍 ${r}
+            <button type="button" style="background:none; border:none; color:#dc2626; cursor:pointer; font-weight:bold;" onclick="deleteMasterRouteItem(${idx})">✕</button>
+        </span>
+    `).join('');
+}
+
+function addMasterRouteItem() {
+    const inp = document.getElementById('newMasterRouteNameInput');
+    const val = (inp?.value || '').trim();
+    if (!val) { showToast("❌ اكتب اسم خط السير أولاً.", "error"); return; }
+    if (!masterRoutesList.includes(val)) masterRoutesList.push(val);
+    db.ref('masterRoutes').set(masterRoutesList).then(() => {
+        if (inp) inp.value = '';
+        renderMasterRoutesChips();
+        populateRoutesList();
+        showToast(`✅ تم إضافة خط السير (${val}) بنجاح!`, "success");
+    });
+}
+
+function deleteMasterRouteItem(idx) {
+    masterRoutesList.splice(idx, 1);
+    db.ref('masterRoutes').set(masterRoutesList).then(() => {
+        renderMasterRoutesChips();
+        populateRoutesList();
+    });
+}
+
+// Full System JSON Backup & Restore
+function exportFullSystemBackupJson() {
+    const backup = {
+        exportedAt: new Date().toISOString(),
+        version: 'blackhorse_full_backup_v1',
+        data: {
+            systemSettings,
+            productsList: products,
+            warehouses: cloudWarehouses,
+            warehouseTransactions,
+            delegates: cloudDelegates,
+            customRoles: customRolesDB,
+            clients: cloudClients,
+            clientsRoutes: cloudClientsRoutes,
+            clientsPhones: cloudClientsPhones,
+            clientsLocations: cloudClientsLocations,
+            portalCustomers: portalCustomersDB,
+            sales: cloudSales,
+            pendingOrders: cloudPendingOrders,
+            menofLoads: cloudMenofLoads,
+            vehicles: cloudVehicles,
+            fleetExpensesLog,
+            clientQuotas: clientQuotasDB,
+            quotaSystemActive,
+            masterRoutes: masterRoutesList,
+            egyptianTaxPayments
+        }
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `BlackHorse_Backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    showToast("📥 تم تحميل النسخة الاحتياطية الكاملة بنجاح!", "success");
+}
+
+function importFullSystemBackupJson(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            const d = parsed.data || parsed;
+            if (!d || (!d.systemSettings && !d.productsList && !d.sales)) {
+                showToast("❌ ملف النسخة الاحتياطية غير صالح!", "error");
+                return;
+            }
+            const ok = await showCustomConfirm("⚠️ تحذير: استعادة النسخة الاحتياطية ستقوم بتحديث بيانات السيرفر من هذا الملف. هل تريد المتابعة؟");
+            if (!ok) return;
+
+            const updates = {};
+            for (const key in d) {
+                if (d[key] !== undefined && d[key] !== null) {
+                    updates[key] = d[key];
+                }
+            }
+            await db.ref('/').update(updates);
+            showToast("🎉 تم استعادة النسخة الاحتياطية بالكامل! جاري إعادة تحميل النظام...", "success");
+            setTimeout(() => location.reload(), 1200);
+        } catch (err) {
+            showToast("❌ تعذر قراءة ملف JSON: " + err.message, "error");
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+
+// ==================== قفل التعديل على حساب admin فقط + وضع القسم المنفرد + القائمة يمين/شمال + رفع التصميم ====================
+function isSuperAdmin() {
+    if (!currentDelegate) return false;
+    const em = String(currentDelegate.email || '').trim().toLowerCase();
+    const cd = String(currentDelegate.code || '').trim().toLowerCase();
+    if (cd === 'sales' || cd === 'blsmoking_admin' || em === 'admin@blsmoking.com' || em.startsWith('sales@')) {
+        return false;
+    }
+    return cd === 'admin';
+}
+
+// Override hasPerm so ONLY super admin ('admin') bypasses permissions automatically,
+// and site-design / settings-control actions are strictly restricted to isSuperAdmin()!
+const SUPER_ADMIN_ONLY_PERMS = new Set(['set_system', 'set_rules', 'set_portal', 'set_users', 'set_taxes', 'set_cloud']);
+hasPerm = function(permKey) {
+    if (!currentDelegate) return false;
+    if (isSuperAdmin()) return true;
+    if (SUPER_ADMIN_ONLY_PERMS.has(permKey)) return false;
+    const delRec = (cloudDelegates && cloudDelegates[currentDelegate.code]) || currentDelegate;
+    if (delRec.perms && typeof delRec.perms === 'object' && permKey in delRec.perms) {
+        return Boolean(delRec.perms[permKey]);
+    }
+    const roleKey = delRec.role || currentDelegate.role || 'delegate';
+    if (roleKey === 'admin') return false; // Prevent non-super-admin from gaining admin bypass
+    const rolePerms = getRoleDefaultPerms(roleKey);
+    return Boolean(rolePerms[permKey]);
+};
+
+// Restrict Portal live-edit, find-replace, and settings saves strictly to isSuperAdmin()
+const _origToggleAdminLiveClickEdit = toggleAdminLiveClickEdit;
+toggleAdminLiveClickEdit = function() {
+    if (!isSuperAdmin()) {
+        showToast("❌ تعديل الواجهة متاح لحساب (admin) الرئيسي فقط!", "error");
+        return;
+    }
+    _origToggleAdminLiveClickEdit();
+};
+
+const _origAdminFindAndReplaceEverywhere = adminFindAndReplaceEverywhere;
+adminFindAndReplaceEverywhere = function() {
+    if (!isSuperAdmin()) {
+        showToast("❌ التعديل متاح لحساب (admin) الرئيسي فقط!", "error");
+        return;
+    }
+    _origAdminFindAndReplaceEverywhere();
+};
+
+const _origSaveSiteTextsFromAdmin = saveSiteTextsFromAdmin;
+saveSiteTextsFromAdmin = function() {
+    if (!isSuperAdmin()) {
+        showToast("❌ الحفظ متاح لحساب (admin) الرئيسي فقط!", "error");
+        return;
+    }
+    _origSaveSiteTextsFromAdmin();
+};
+
+const _origSaveSystemSettingsStrict = saveSystemSettingsDirect;
+saveSystemSettingsDirect = function() {
+    if (!isSuperAdmin()) {
+        showToast("❌ تعديل إعدادات النظام متاح لحساب (admin) الرئيسي فقط!", "error");
+        return;
+    }
+    _origSaveSystemSettingsStrict();
+};
+
+// Enforce in setupUserTabs so sales / admin@blsmoking.com NEVER see admin edit panels
+const _origSetupUserTabsStrict = setupUserTabs;
+setupUserTabs = function() {
+    _origSetupUserTabsStrict();
+    if (currentPortalCustomer || !currentDelegate) return;
+    if (!isSuperAdmin()) {
+        ['btnSet_system', 'btnSet_rules', 'btnSet_portal', 'btnSet_users', 'btnSet_taxes', 'btnSet_cloud'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        });
+        const portalCtrl = document.getElementById('portalSiteControlPanel');
+        if (portalCtrl) portalCtrl.style.display = 'none';
+        const sysCtrl = document.getElementById('adminSystemControlBox');
+        if (sysCtrl) sysCtrl.style.display = 'none';
+        const userMgmt = document.getElementById('adminUserManagement');
+        if (userMgmt) userMgmt.style.display = 'none';
+    }
+};
+
+// Extend DEFAULT_UI_THEME & applyUiTheme with drawerSide, layoutMode, customCss
+Object.assign(DEFAULT_UI_THEME, {
+    drawerSide: 'right',
+    layoutMode: 'scroll',
+    customCss: ''
+});
+
+const _origReadUiThemeInputs = readUiThemeInputs;
+readUiThemeInputs = function() {
+    return {
+        ..._origReadUiThemeInputs(),
+        drawerSide: document.getElementById('themeDrawerSide')?.value || 'right',
+        layoutMode: document.getElementById('themeLayoutMode')?.value || 'scroll',
+        customCss: document.getElementById('themeCustomCss')?.value || ''
+    };
+};
+
+const _origLoadUiThemeIntoInputs = loadUiThemeIntoInputs;
+loadUiThemeIntoInputs = function() {
+    _origLoadUiThemeIntoInputs();
+    const t = { ...DEFAULT_UI_THEME, ...(systemSettings.uiTheme || {}) };
+    if (document.getElementById('themeDrawerSide')) document.getElementById('themeDrawerSide').value = t.drawerSide || 'right';
+    if (document.getElementById('themeLayoutMode')) document.getElementById('themeLayoutMode').value = t.layoutMode || 'scroll';
+    if (document.getElementById('themeCustomCss')) document.getElementById('themeCustomCss').value = t.customCss || '';
+};
+
+const _origApplyUiTheme = applyUiTheme;
+applyUiTheme = function(themeObj) {
+    _origApplyUiTheme(themeObj);
+    const t = { ...DEFAULT_UI_THEME, ...(themeObj || {}) };
+    let extraEl = document.getElementById('dynamicAdminLayoutAndDrawerStyle');
+    if (!extraEl) {
+        extraEl = document.createElement('style');
+        extraEl.id = 'dynamicAdminLayoutAndDrawerStyle';
+        document.head.appendChild(extraEl);
+    }
+
+    const drawerCss = (t.drawerSide === 'left')
+        ? `
+            #bhPortalRoot header.site-header .header-row { flex-direction: row-reverse; }
+            #bhPortalRoot aside.side-drawer {
+                right: auto !important;
+                left: -330px !important;
+                border-left: none !important;
+                border-right: 1px solid var(--border-gold) !important;
+                transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }
+            #bhPortalRoot aside.side-drawer.open {
+                right: auto !important;
+                left: 0 !important;
+            }
+        `
+        : '';
+
+    extraEl.textContent = drawerCss + "\n" + (t.customCss || '');
+    applyPortalLayoutMode(t.layoutMode || 'scroll');
+};
+
+let activeSinglePortalSectionId = 'topHero';
+function applyPortalLayoutMode(mode) {
+    const publicView = document.getElementById('publicSiteView');
+    if (!publicView) return;
+    const allSections = Array.from(publicView.querySelectorAll('section.hero, section.page-section'));
+    let bar = document.getElementById('singleSectionBackBar');
+
+    if (mode !== 'single_section') {
+        allSections.forEach(sec => {
+            if (sec.id && portalSectionVisibility[sec.id] === false) {
+                sec.style.display = 'none';
+            } else {
+                sec.style.display = '';
+            }
+        });
+        if (bar) bar.style.display = 'none';
+        return;
+    }
+
+    // In single_section mode: show only activeSinglePortalSectionId
+    allSections.forEach(sec => {
+        sec.style.display = (sec.id === activeSinglePortalSectionId) ? '' : 'none';
+    });
+
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'singleSectionBackBar';
+        bar.style.cssText = 'background:rgba(212,175,55,0.12); border-bottom:1px solid rgba(212,175,55,0.3); padding:8px 16px; text-align:center; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap;';
+        bar.innerHTML = `
+            <span style="font-size:12.5px; color:#f5d76e; font-weight:bold;">🎯 عرض القسم المختار فقط</span>
+            <button type="button" class="btn btn-outline" style="padding:4px 12px; font-size:12px;" onclick="showPortalSingleSection('topHero')">🏠 الرئيسية</button>
+            <button type="button" class="btn btn-ghost" style="padding:4px 12px; font-size:12px;" onclick="openDrawer()">☰ اختيار قسم آخر</button>
+        `;
+        const header = publicView.querySelector('header.site-header');
+        if (header && header.nextSibling) {
+            publicView.insertBefore(bar, header.nextSibling);
+        }
+    }
+    bar.style.display = 'flex';
+}
+
+function showPortalSingleSection(sectionId) {
+    activeSinglePortalSectionId = sectionId || 'topHero';
+    const t = { ...DEFAULT_UI_THEME, ...(systemSettings.uiTheme || JSON.parse(localStorage.getItem('bh_ui_theme_v1') || 'null') || {}) };
+    if (t.layoutMode === 'single_section') {
+        applyPortalLayoutMode('single_section');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+// Intercept clicks on #publicSiteView anchor links (#about, #partners, etc.) when single_section mode is active
+document.addEventListener('click', function(e) {
+    const link = e.target.closest('#publicSiteView a[href^="#"]');
+    if (!link) return;
+    const targetId = (link.getAttribute('href') || '').replace(/^#/, '');
+    if (!targetId) return;
+    const t = { ...DEFAULT_UI_THEME, ...(systemSettings.uiTheme || JSON.parse(localStorage.getItem('bh_ui_theme_v1') || 'null') || {}) };
+    if (t.layoutMode === 'single_section') {
+        e.preventDefault();
+        showPortalSingleSection(targetId);
+    }
+});
+
+// Design Presets + Export/Upload Design JSON
+function applyDesignPreset(presetKey) {
+    const presets = {
+        royal_dark: { portalBg: '#070b14', portalSurface: '#0f1626', portalAccent: '#d4af37', erpBg: '#f1f5f9', erpPrimary: '#2563eb', erpActiveTab: '#0f172a', radiusPx: 12 },
+        exec_blue: { portalBg: '#0a192f', portalSurface: '#112240', portalAccent: '#38bdf8', erpBg: '#eff6ff', erpPrimary: '#0284c7', erpActiveTab: '#0c4a6e', radiusPx: 14 },
+        emerald_pro: { portalBg: '#061a14', portalSurface: '#0d2b22', portalAccent: '#34d399', erpBg: '#f0fdf4', erpPrimary: '#16a34a', erpActiveTab: '#14532d', radiusPx: 10 }
+    };
+    const p = presets[presetKey];
+    if (!p) return;
+    const merged = { ...readUiThemeInputs(), ...p };
+    systemSettings.uiTheme = merged;
+    loadUiThemeIntoInputs();
+    applyUiTheme(merged);
+    showToast("✅ تم تطبيق القالب! اضغط (حفظ تصميم الواجهة للجميع) لتثبيته.", "info");
+}
+
+function exportPortalDesignJson() {
+    const designPayload = {
+        type: 'blackhorse_ui_design_v1',
+        exportedAt: new Date().toISOString(),
+        uiTheme: readUiThemeInputs(),
+        menuConfig: systemSettings.menuConfig || { tabs: _editingMenuTabsDraft || [] },
+        sectionVisibility: portalSectionVisibility
+    };
+    const blob = new Blob([JSON.stringify(designPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `BlackHorse_Design_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    showToast("📥 تم تصدير ملف التصميم بنجاح!", "success");
+}
+
+function importPortalDesignJson(event) {
+    if (!isSuperAdmin()) {
+        showToast("❌ رفع التصميم متاح لحساب (admin) الرئيسي فقط!", "error");
+        return;
+    }
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            if (parsed.uiTheme) {
+                systemSettings.uiTheme = { ...DEFAULT_UI_THEME, ...parsed.uiTheme };
+                localStorage.setItem('bh_ui_theme_v1', JSON.stringify(systemSettings.uiTheme));
+                db.ref('systemSettings/uiTheme').set(systemSettings.uiTheme).catch(() => {});
+                loadUiThemeIntoInputs();
+                applyUiTheme(systemSettings.uiTheme);
+            }
+            if (parsed.menuConfig) {
+                systemSettings.menuConfig = parsed.menuConfig;
+                if (Array.isArray(parsed.menuConfig.tabs)) {
+                    localStorage.setItem('bh_menu_tabs_v1', JSON.stringify(parsed.menuConfig.tabs));
+                }
+                db.ref('systemSettings/menuConfig').set(parsed.menuConfig).catch(() => {});
+                renderAdminMenuTabsDesigner();
+                applyMenuTabsConfig();
+            }
+            if (parsed.sectionVisibility) {
+                portalSectionVisibility = { ...DEFAULT_SECTION_VISIBILITY, ...parsed.sectionVisibility };
+                localStorage.setItem(STORAGE_SEC_VISIBILITY, JSON.stringify(portalSectionVisibility));
+                applySectionVisibility();
+            }
+            showToast("🎉 تم رفع وتطبيق التصميم الجديد بنجاح!", "success");
+        } catch (err) {
+            showToast("❌ ملف التصميم غير صالح: " + err.message, "error");
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
 
 </script>
 </body>
