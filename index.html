@@ -4707,14 +4707,15 @@ html {
         };
 
         const defaultCarStock = { "1500000000": 10, "1500000002": 10, "1500000004": 10, "1500000005": 10, "1500000008": 10, "1500000009": 10, "1500000010": 10, "1500000146": 10 };
+        const DELEGATE_SHARED_FIREBASE_EMAIL = "b.l.smoking1@gmail.com";
         const defaultDelegates = {
            "admin": { pass: "", name: "حسام (المدير)", role: "admin", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"] },
-            "fleet": { pass: "fleet123", name: "مدير الحركة", role: "fleet", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"] },
-            "store": { pass: "store123", name: "مسؤول المخزن", role: "store", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"] },
-            "hr": { pass: "hr123", name: "الموارد البشرية (HR)", role: "hr", allowedRoutes: ["ALL"] },
-            "accountant": { pass: "acc123", name: "الحسابات", role: "accounting", allowedRoutes: ["ALL"] },
-            "101": { pass: "2025", name: "وحيد", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"], locked: false },
-            "102": { pass: "2025", name: "مصطفي عبد الرازق", role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"], locked: false }
+            "fleet": { pass: "", name: "مدير الحركة", role: "fleet", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"] },
+            "store": { pass: "", name: "مسؤول المخزن", role: "store", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"] },
+            "hr": { pass: "", name: "الموارد البشرية (HR)", role: "hr", allowedRoutes: ["ALL"] },
+            "accountant": { pass: "", name: "الحسابات", role: "accounting", allowedRoutes: ["ALL"] },
+            "101": { pass: "", name: "وحيد", email: DELEGATE_SHARED_FIREBASE_EMAIL, role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"], locked: false },
+            "102": { pass: "", name: "هاني", email: DELEGATE_SHARED_FIREBASE_EMAIL, role: "delegate", carStock: {...defaultCarStock}, allowedRoutes: ["ALL"], locked: false }
         };
 
         const lmItemsList = [
@@ -6200,7 +6201,14 @@ html {
         });
 
         db.ref('delegates').on('value', (s) => { 
-            if(s.val()) cloudDelegates = s.val(); 
+            if(s.val()) {
+                cloudDelegates = s.val();
+                for (let k in cloudDelegates) {
+                    if (cloudDelegates[k] && cloudDelegates[k].role === 'delegate' && !cloudDelegates[k].email) {
+                        cloudDelegates[k].email = DELEGATE_SHARED_FIREBASE_EMAIL;
+                    }
+                }
+            }
             if (currentActiveTab === 'settings') {
                 renderRepRoutesInputs(); 
                 renderAdminUsersTable();
@@ -7284,8 +7292,10 @@ async function handleLogin() {
                         if (!u) continue;
                         let uEmail = (u.email || '').trim().toLowerCase();
                         let uPhoneClean = cleanPhoneStr(u.phone);
-                        if ((uEmail && uEmail === codeLower) ||
-                            (cleanInputPhone && uPhoneClean && uPhoneClean === cleanInputPhone)) {
+                        let uNameLower = (u.name || '').trim().toLowerCase();
+                        if ((uEmail && uEmail !== DELEGATE_SHARED_FIREBASE_EMAIL && uEmail === codeLower) ||
+                            (cleanInputPhone && uPhoneClean && uPhoneClean === cleanInputPhone) ||
+                            (uNameLower && uNameLower === codeLower)) {
                             targetKey = k;
                             break;
                         }
@@ -7299,11 +7309,19 @@ async function handleLogin() {
                         return; 
                     }
 
+                    const effectiveFbEmail = (targetUser.email && targetUser.email.includes('@'))
+                        ? targetUser.email.trim().toLowerCase()
+                        : ((targetUser.role === 'delegate') ? DELEGATE_SHARED_FIREBASE_EMAIL : '');
+
                     let authSuccess = false;
-                    if (targetUser.email && targetUser.email.includes('@')) {
+                    if (effectiveFbEmail && effectiveFbEmail.includes('@')) {
                         try {
-                            await auth.signInWithEmailAndPassword(targetUser.email, pass);
+                            await auth.signInWithEmailAndPassword(effectiveFbEmail, pass);
                             authSuccess = true;
+                            if (!targetUser.email && targetUser.role === 'delegate') {
+                                targetUser.email = effectiveFbEmail;
+                                db.ref('delegates/' + targetKey + '/email').set(effectiveFbEmail).catch(() => {});
+                            }
                             if (String(targetUser.pass).trim() !== pass) {
                                 targetUser.pass = pass;
                                 db.ref('delegates/' + targetKey + '/pass').set(pass).catch(() => {});
@@ -7318,10 +7336,22 @@ async function handleLogin() {
                     }
 
                     if (authSuccess) {
+                        try {
+                            const freshSnap = await originalDbRef('delegates/' + targetKey).once('value');
+                            if (freshSnap.val()) {
+                                targetUser = freshSnap.val();
+                                cloudDelegates[targetKey] = targetUser;
+                                if (targetUser.locked) {
+                                    await auth.signOut().catch(() => {});
+                                    showToast("❌ هذا الحساب مقفل ومحظور من الإدارة!", "error");
+                                    return;
+                                }
+                            }
+                        } catch (e) {}
                         currentDelegate = { 
                             code: targetKey, 
                             name: targetUser.name, 
-                            email: targetUser.email || '',
+                            email: effectiveFbEmail || targetUser.email || '',
                             phone: targetUser.phone || '',
                             role: targetUser.role || 'delegate', 
                             allowedRoutes: targetUser.allowedRoutes || ["ALL"] 
@@ -7367,8 +7397,54 @@ async function handleLogin() {
                         return;
                     }
                 } else { 
-                    showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا!", "error"); 
-                    return; 
+                    // في حال كانت قواعد Firebase مغلقة قبل تسجيل الدخول (auth != null)، نجرّب المصادقة على بريد المناديب ثم جلب جدول delegates من Firebase
+                    let fallbackMatched = false;
+                    try {
+                        await auth.signInWithEmailAndPassword(DELEGATE_SHARED_FIREBASE_EMAIL, pass);
+                        const snap = await originalDbRef('delegates').once('value');
+                        const freshDB = snap.val() || {};
+                        if (Object.keys(freshDB).length > 0) cloudDelegates = freshDB;
+
+                        let fKey = freshDB[rawInput] ? rawInput : (freshDB[codeLower] ? codeLower : null);
+                        if (!fKey) {
+                            for (let k in freshDB) {
+                                let u = freshDB[k];
+                                if (!u) continue;
+                                let uPhoneClean = cleanPhoneStr(u.phone);
+                                let uNameLower = (u.name || '').trim().toLowerCase();
+                                if ((cleanInputPhone && uPhoneClean && uPhoneClean === cleanInputPhone) ||
+                                    (uNameLower && uNameLower === codeLower)) {
+                                    fKey = k;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (fKey && freshDB[fKey]) {
+                            let u = freshDB[fKey];
+                            if (u.locked) {
+                                await auth.signOut().catch(() => {});
+                                showToast("❌ هذا الحساب مقفل ومحظور من الإدارة!", "error");
+                                return;
+                            }
+                            currentDelegate = {
+                                code: fKey,
+                                name: u.name,
+                                email: u.email || DELEGATE_SHARED_FIREBASE_EMAIL,
+                                phone: u.phone || '',
+                                role: u.role || 'delegate',
+                                allowedRoutes: u.allowedRoutes || ["ALL"]
+                            };
+                            fallbackMatched = true;
+                        } else {
+                            await auth.signOut().catch(() => {});
+                        }
+                    } catch (e) {}
+
+                    if (!fallbackMatched) {
+                        showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا!", "error"); 
+                        return;
+                    }
                 }
             }
 
@@ -10820,10 +10896,14 @@ function showClientMonthlyStats(clientName) {
         async function createNewUserAccount() {
             const code = document.getElementById('newAccCode').value.trim();
             const name = document.getElementById('newAccName').value.trim();
-            const email = (document.getElementById('newAccEmail')?.value || '').trim().toLowerCase();
+            let email = (document.getElementById('newAccEmail')?.value || '').trim().toLowerCase();
             const phoneRaw = (document.getElementById('newAccPhone')?.value || '').trim();
             const pass = document.getElementById('newAccPass').value.trim();
             const role = document.getElementById('newAccRole').value;
+
+            if (role === 'delegate' && !email) {
+                email = DELEGATE_SHARED_FIREBASE_EMAIL;
+            }
 
             if(!code || !name || !pass) { showToast("يرجى إكمال كود المستخدم والاسم وكلمة السر.", "error"); return; }
             if(cloudDelegates[code]) { showToast("كود المستخدم موجود مسبقاً.", "error"); return; }
@@ -10833,7 +10913,7 @@ function showClientMonthlyStats(clientName) {
                 return;
             }
 
-            if (email) {
+            if (email && email !== DELEGATE_SHARED_FIREBASE_EMAIL) {
                 for (let k in cloudDelegates) {
                     if (cloudDelegates[k] && cloudDelegates[k].email && cloudDelegates[k].email.toLowerCase() === email) {
                         showToast("❌ هذا البريد الإلكتروني مستخدم لموظف آخر بالفعل.", "error");
@@ -10847,7 +10927,9 @@ function showClientMonthlyStats(clientName) {
                 const authRes = await createFirebaseAuthUserSafely(email, pass);
                 if (authRes && typeof authRes === 'object' && authRes.error) {
                     if (authRes.error === 'auth/email-already-in-use') {
-                        showToast("⚠️ هذا الإيميل مسجل مسبقاً في Firebase Auth، سيتم ربط بيانات الموظف به في قاعدة البيانات.", "warning");
+                        if (email !== DELEGATE_SHARED_FIREBASE_EMAIL) {
+                            showToast("⚠️ هذا الإيميل مسجل مسبقاً في Firebase Auth، سيتم ربط بيانات الموظف به في قاعدة البيانات.", "warning");
+                        }
                     } else {
                         showToast("⚠️ تنبيه Firebase Auth: " + authRes.error, "warning");
                     }
@@ -10870,10 +10952,12 @@ function showClientMonthlyStats(clientName) {
             };
 
             db.ref('delegates/' + code).set(cloudDelegates[code]).then(() => {
-                showToast(email ? "✅ تم إنشاء حساب الموظف وربطه بالإيميل و Firebase بنجاح!" : "✅ تم إنشاء حساب الموظف بنجاح!", "success");
+                showToast(email ? "✅ تم إنشاء حساب الموظف وربطه بالإيميل (" + email + ") و Firebase بنجاح!" : "✅ تم إنشاء حساب الموظف بنجاح!", "success");
                 document.getElementById('newAccCode').value = '';
                 document.getElementById('newAccName').value = '';
-                if (document.getElementById('newAccEmail')) document.getElementById('newAccEmail').value = '';
+                if (document.getElementById('newAccEmail')) {
+                    document.getElementById('newAccEmail').value = (role === 'delegate') ? DELEGATE_SHARED_FIREBASE_EMAIL : '';
+                }
                 if (document.getElementById('newAccPhone')) document.getElementById('newAccPhone').value = '';
                 document.getElementById('newAccPass').value = '';
                 renderAdminUsersTable();
@@ -10925,7 +11009,7 @@ function showClientMonthlyStats(clientName) {
             document.getElementById('modalEditUserOrigCode').value = code;
             document.getElementById('modalEditUserCode').value = code;
             document.getElementById('modalEditUserName').value = u.name || '';
-            if (document.getElementById('modalEditUserEmail')) document.getElementById('modalEditUserEmail').value = u.email || '';
+            if (document.getElementById('modalEditUserEmail')) document.getElementById('modalEditUserEmail').value = u.email || ((u.role === 'delegate') ? DELEGATE_SHARED_FIREBASE_EMAIL : '');
             if (document.getElementById('modalEditUserPhone')) document.getElementById('modalEditUserPhone').value = u.phone || '';
             document.getElementById('modalEditUserPass').value = u.pass || '';
             document.getElementById('modalEditUserRole').value = u.role || 'delegate';
@@ -10940,7 +11024,11 @@ function showClientMonthlyStats(clientName) {
             let u = cloudDelegates[code];
             if(!u) return;
 
-            const newEmail = (document.getElementById('modalEditUserEmail')?.value || '').trim().toLowerCase();
+            const newRole = document.getElementById('modalEditUserRole').value;
+            let newEmail = (document.getElementById('modalEditUserEmail')?.value || '').trim().toLowerCase();
+            if (newRole === 'delegate' && !newEmail) {
+                newEmail = DELEGATE_SHARED_FIREBASE_EMAIL;
+            }
             const newPhone = (document.getElementById('modalEditUserPhone')?.value || '').trim();
             const newPass = document.getElementById('modalEditUserPass').value.trim();
 
@@ -15705,12 +15793,24 @@ function onNewAccRoleChange() {
     const roleKey = document.getElementById('newAccRole')?.value || 'delegate';
     const roleDef = customRolesDB[roleKey] || DEFAULT_BUILT_IN_ROLES[roleKey];
     renderTabCheckboxesInto('newAccAllowedTabsBox', roleDef ? roleDef.allowedTabs : ['invoice', 'settings']);
+    const emailInput = document.getElementById('newAccEmail');
+    if (emailInput) {
+        if (roleKey === 'delegate') {
+            if (!emailInput.value.trim()) emailInput.value = DELEGATE_SHARED_FIREBASE_EMAIL;
+        } else if (emailInput.value.trim().toLowerCase() === DELEGATE_SHARED_FIREBASE_EMAIL) {
+            emailInput.value = '';
+        }
+    }
 }
 
 function onEditUserRoleChange() {
     const roleKey = document.getElementById('modalEditUserRole')?.value || 'delegate';
     const roleDef = customRolesDB[roleKey] || DEFAULT_BUILT_IN_ROLES[roleKey];
     renderTabCheckboxesInto('editUserAllowedTabsBox', roleDef ? roleDef.allowedTabs : ['invoice', 'settings']);
+    const emailInput = document.getElementById('modalEditUserEmail');
+    if (emailInput && roleKey === 'delegate' && !emailInput.value.trim()) {
+        emailInput.value = DELEGATE_SHARED_FIREBASE_EMAIL;
+    }
 }
 
 // Wrap createNewUserAccount, openEditUserModal, saveEditedUser, renderAdminUsersTable
