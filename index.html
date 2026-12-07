@@ -4642,7 +4642,9 @@ html {
         // ==================== محرك المزامنة المزدوجة الآمنة عبر Cloudflare Worker ====================
         // يتم إخفاء مفاتيح Supabase داخل Cloudflare Worker (بدون أي مفاتيح سرية في GitHub أو المتصفح)
         function getSupabaseProxyUrl() {
-            return (systemSettings && systemSettings.supabaseProxyUrl) || localStorage.getItem('BH_SUPABASE_PROXY_URL') || '';
+            const raw = (systemSettings && systemSettings.supabaseProxyUrl) || localStorage.getItem('BH_SUPABASE_PROXY_URL') || '';
+            if (raw && raw.replace(/\/$/, '') === window.location.origin) return '';
+            return raw;
         }
 
         async function callSupabaseProxy(method, queryOrBody) {
@@ -4661,7 +4663,14 @@ html {
                 : `${proxyBase}/sync`;
             if (method === 'POST') opts.body = JSON.stringify(queryOrBody);
             const resp = await fetch(url, opts);
-            if (!resp.ok) throw new Error('Proxy HTTP ' + resp.status);
+            if (!resp.ok) {
+                if (resp.status === 405) {
+                    localStorage.removeItem('BH_SUPABASE_PROXY_URL');
+                    if (systemSettings) systemSettings.supabaseProxyUrl = '';
+                }
+                const errBody = await resp.text().catch(() => '');
+                throw new Error('Proxy HTTP ' + resp.status + (errBody ? ' - ' + errBody : ''));
+            }
             return resp.json();
         }
 
