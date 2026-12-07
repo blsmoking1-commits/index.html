@@ -4358,10 +4358,36 @@ html {
                 <label style="color:#0284c7;">📅 تاريخ انضمام العميل:</label>
                 <input type="date" id="modalEditCustJoinedAt">
             </div>
-            <button class="btn btn-success" onclick="saveEditedCustomer()">💾 حفظ وتحديث بيانات العميل</button>
+                        <div class="form-group" style="background:#f0fdf4; border:1px solid #86efac; padding:8px; border-radius:8px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+                    <label style="margin:0; color:#166534; font-weight:bold;">🔓 الأصناف المفتوح للعميل أكسس عليها:</label>
+                    <div style="display:flex; gap:4px;">
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:2px 8px; font-size:10.5px;" onclick="toggleEditCustProductsAll(true)">تحديد الكل</button>
+                        <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:2px 8px; font-size:10.5px; background:#64748b;" onclick="toggleEditCustProductsAll(false)">إلغاء الكل</button>
+                    </div>
+                </div>
+                <div id="modalEditCustAllowedProductsBox" style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; max-height:135px; overflow-y:auto; background:#fff; padding:6px; border-radius:6px; border:1px solid #cbd5e1;"></div>
+            </div>
+<button class="btn btn-success" onclick="saveEditedCustomer()">💾 حفظ وتحديث بيانات العميل</button>
             <button class="btn btn-danger" style="background:#64748b; margin-top:6px;" onclick="closeEditCustomerModal()">إلغاء</button>
         </div>
     </div>
+
+    <div id="waRowItemsPickerModal" class="modal-bg" style="z-index: 2600;">
+        <div class="modal-content" style="max-width:520px;">
+            <h3 style="margin-top:0; color:#166534; font-size:15px;">📦 اختيار وإضافة أصناف للعميل: <span id="waPickerClientName" style="color:#0284c7;"></span></h3>
+            <input type="hidden" id="waPickerRowIdx" value="">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:5px 10px; font-size:11px;" onclick="waPickerAutoSelectClientAccess()">🔓 سحب الأصناف المفتوح له أكسس عليها</button>
+                <button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:5px 10px; font-size:11px;" onclick="waPickerAddCustomItemRow()">➕ إضافة صنف يدوي</button>
+            </div>
+            <div id="waPickerProductsList" style="max-height:260px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; padding:8px; background:#f8fafc; margin-bottom:10px;"></div>
+            <div id="waPickerCustomItemsList" style="display:flex; flex-direction:column; gap:5px; margin-bottom:10px;"></div>
+            <button type="button" class="btn btn-success" onclick="saveWaRowPickedItems()">✅ اعتماد الأصناف في الجدول</button>
+            <button type="button" class="btn btn-danger" style="background:#64748b; margin-top:6px;" onclick="closeWaRowItemsPicker()">إلغاء</button>
+        </div>
+    </div>
+
 
     <div id="editProductModal" class="modal-bg">
         <div class="modal-content">
@@ -7450,7 +7476,10 @@ async function handleLogin() {
             const defaultPrice = isWholesale ? (systemSettings.defaultCartonPrice || 23925) : (systemSettings.defaultRibbonPrice || 480);
 
             let tableRows = '';
+            const allowedProds = currentPortalCustomer?.allowedProducts;
+            const hasRestrictedProds = Array.isArray(allowedProds) && !allowedProds.includes('ALL');
             products.forEach((p, idx) => {
+                if (hasRestrictedProds && !allowedProds.includes(String(p.code)) && !allowedProds.includes(String(p.name))) return;
                 tableRows += `
                     <tr>
                         <td style="text-align: right; font-weight: bold; padding: 6px; font-size: 12px; color: #0f172a;">${p.name}</td>
@@ -10404,6 +10433,7 @@ const safeCustName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
             document.getElementById('modalEditCustQuotaCartons').value = qInfo ? qInfo.cartonsLimit : 0;
             document.getElementById('modalEditCustQuotaDays').value = qInfo ? qInfo.daysPeriod : 30;
             document.getElementById('modalEditCustJoinedAt').value = getCustomerJoinDate(c.name, c);
+            renderEditCustomerAllowedProducts(c.allowedProducts);
 
             document.getElementById('editCustomerModal').style.display = 'flex';
         }
@@ -10424,6 +10454,8 @@ const safeCustName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
             c.customerType = document.getElementById('modalEditCustType').value;
             const newJoinedAt = document.getElementById('modalEditCustJoinedAt')?.value;
             if (newJoinedAt) c.joinedAt = newJoinedAt;
+            const checkedProds = Array.from(document.querySelectorAll('#modalEditCustAllowedProductsBox input.cust-allowed-prod-cb:checked')).map(cb => cb.value);
+            c.allowedProducts = (checkedProds.length === products.length) ? ['ALL'] : checkedProds;
 
             const quotaCartons = parseFloat(document.getElementById('modalEditCustQuotaCartons').value) || 0;
             const quotaDays = parseInt(document.getElementById('modalEditCustQuotaDays').value) || 30;
@@ -11108,7 +11140,9 @@ function showClientMonthlyStats(clientName) {
                     <td style="max-width:240px; font-size:11px; color:#334155; white-space:pre-line; background:#f8fafc;">${msgPreview}</td>
                     <td>${statusHtml}</td>
                     <td style="white-space:nowrap;">
-                        <button class="btn btn-success" style="padding:4px 8px; font-size:11px; width:auto; margin:0 2px;" onclick="sendSingleWhatsappQuota(${idx})">💬 إرسال واتساب</button>
+                        <button class="btn btn-info" style="padding:4px 8px; font-size:11px; width:auto; margin:0 2px;" onclick="openWaRowItemsPicker(${idx})" title="إضافة أصناف من النظام أو الأصناف المفتوحة للعميل">📦 أصناف</button>
+                        <button class="btn btn-warning" style="padding:4px 8px; font-size:11px; width:auto; margin:0 2px;" onclick="downloadWaQuotaCardImage(${idx})" title="تحميل ونسخ صورة الجدول الشيك">🖼️ صورة</button>
+                        <button class="btn btn-success" style="padding:4px 8px; font-size:11px; width:auto; margin:0 2px;" onclick="sendSingleWhatsappQuota(${idx})" title="نسخ/مشاركة صورة الجدول وفتح محادثة العميل على واتساب">📲 إرسال صورة للواتس</button>
                         <button class="btn btn-danger" style="padding:4px 7px; font-size:11px; width:auto; margin:0 2px;" onclick="deleteWaQuotaRow(${idx})">🗑️</button>
                     </td>
                 </tr>`;
@@ -16013,7 +16047,7 @@ function applyMenuTabsConfig() {
         }
         if (item.bg) el.style.backgroundColor = item.bg;
         if (item.color) el.style.color = item.color;
-        if (item.hiddenGlobally) el.style.display = 'none';
+        if (item.hiddenGlobally && !isSuperAdmin()) el.style.display = 'none';
         container.appendChild(el);
     });
 
@@ -16805,7 +16839,7 @@ function isSuperAdmin() {
     if (cd === 'sales' || cd === 'blsmoking_admin' || em === 'admin@blsmoking.com' || em.startsWith('sales@')) {
         return false;
     }
-    return cd === 'admin';
+    return cd === 'admin' || em === 'hosamrezoo@gmail.com' || em === 'admin@blackhorse.com';
 }
 
 // Override hasPerm so ONLY super admin ('admin') bypasses permissions automatically,
@@ -17074,6 +17108,429 @@ function importPortalDesignJson(event) {
     reader.readAsText(file);
     event.target.value = '';
 }
+
+
+
+// ==================== تحسين جدول الواتساب الشيك + ربط الأصناف المفتوح للعميل أكسس عليها + صلاحية كاملة للأدمن ====================
+function renderEditCustomerAllowedProducts(allowedProducts) {
+    const box = document.getElementById('modalEditCustAllowedProductsBox');
+    if (!box) return;
+    const isAll = !Array.isArray(allowedProducts) || allowedProducts.length === 0 || allowedProducts.includes('ALL');
+    const set = new Set(Array.isArray(allowedProducts) ? allowedProducts.map(String) : []);
+    box.innerHTML = (products || []).map(p => {
+        const checked = isAll || set.has(String(p.code)) || set.has(String(p.name));
+        return `
+            <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:#0f172a; cursor:pointer;">
+                <input type="checkbox" class="cust-allowed-prod-cb" value="${String(p.code).replace(/"/g, '&quot;')}" ${checked ? 'checked' : ''} style="width:auto; margin:0;">
+                <span>${p.name}</span>
+            </label>
+        `;
+    }).join('');
+}
+
+function toggleEditCustProductsAll(state) {
+    document.querySelectorAll('#modalEditCustAllowedProductsBox input.cust-allowed-prod-cb').forEach(cb => {
+        cb.checked = state;
+    });
+}
+
+function findPortalCustomerByName(name) {
+    if (!name) return null;
+    const norm = typeof normalizeArabicText === 'function' ? normalizeArabicText(name) : name.trim().toLowerCase();
+    for (const uid in portalCustomersDB) {
+        const c = portalCustomersDB[uid];
+        if (c && c.name) {
+            const cNorm = typeof normalizeArabicText === 'function' ? normalizeArabicText(c.name) : c.name.trim().toLowerCase();
+            if (cNorm === norm) return c;
+        }
+    }
+    return null;
+}
+
+function getClientAllowedProductsList(clientName) {
+    const cust = findPortalCustomerByName(clientName);
+    if (!cust || !Array.isArray(cust.allowedProducts) || cust.allowedProducts.length === 0 || cust.allowedProducts.includes('ALL')) {
+        return [...(products || [])];
+    }
+    const set = new Set(cust.allowedProducts.map(String));
+    return (products || []).filter(p => set.has(String(p.code)) || set.has(String(p.name)));
+}
+
+// تحديث سحب العملاء للواتساب ليظهر الأصناف المفتوح للعميل أكسس عليها تلقائياً
+loadSystemClientsToWhatsappQuotas = function() {
+    const added = [];
+    const seen = new Set();
+    for (const uid in portalCustomersDB) {
+        const c = portalCustomersDB[uid];
+        if (!c || !c.name) continue;
+        const phone = c.phone || cloudClientsPhones[c.name] || '';
+        const qInfo = typeof getClientQuotaInfo === 'function' ? getClientQuotaInfo(c.name) : null;
+        const waPhone = formatEgyptWhatsappPhone(phone);
+
+        let quotaStr = 'حسب الطلب';
+        const hasSpecificAccess = Array.isArray(c.allowedProducts) && c.allowedProducts.length > 0 && !c.allowedProducts.includes('ALL');
+        if (hasSpecificAccess) {
+            const allowedList = getClientAllowedProductsList(c.name);
+            if (allowedList.length > 0) {
+                const limitNote = (qInfo && qInfo.cartonsLimit > 0) ? ` (حد ${qInfo.cartonsLimit} كرتونة)` : 'متاح للطلب';
+                quotaStr = allowedList.map(p => `${p.name}: ${limitNote.trim()}`).join(' + ');
+            }
+        } else if (qInfo && qInfo.cartonsLimit > 0) {
+            quotaStr = `إجمالي الحصة: ${qInfo.cartonsLimit} كرتونة`;
+        }
+
+        if (!seen.has(c.name)) {
+            seen.add(c.name);
+            added.push({
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                client: c.name,
+                rawPhone: phone,
+                waPhone,
+                quota: quotaStr,
+                delivery: c.route ? `حسب خط السير (${c.route})` : 'حسب جدول خط السير',
+                sent: false
+            });
+        }
+    }
+    if (!added.length) {
+        showToast("⚠️ لا يوجد عملاء مسجلون في النظام بعد.", "warning");
+        return;
+    }
+    waQuotaRows = added;
+    renderWhatsappQuotaTable();
+    showToast(`✅ تم سحب ${added.length} عميل مع أصناف الأكسس وحصصهم بنجاح!`, "success");
+};
+
+// نافذة اختيار وإضافة الأصناف لأي عميل في جدول الواتساب
+function openWaRowItemsPicker(idx) {
+    const row = waQuotaRows[idx];
+    if (!row) return;
+    document.getElementById('waPickerRowIdx').value = idx;
+    document.getElementById('waPickerClientName').innerText = row.client || 'عميل جديد';
+    document.getElementById('waPickerCustomItemsList').innerHTML = '';
+
+    // استخراج الأصناف الحالية من row.quota إن وجدت
+    const existingMap = {};
+    String(row.quota || '').split(/[+\n،,]+/).map(s => s.trim()).filter(Boolean).forEach(part => {
+        const sepIdx = part.indexOf(':');
+        if (sepIdx !== -1) {
+            const k = part.slice(0, sepIdx).trim();
+            const v = part.slice(sepIdx + 1).trim();
+            existingMap[k] = v;
+        }
+    });
+
+    const listBox = document.getElementById('waPickerProductsList');
+    const allowedProds = getClientAllowedProductsList(row.client);
+    const allowedCodes = new Set(allowedProds.map(p => String(p.code)));
+
+    listBox.innerHTML = (products || []).map((p, i) => {
+        const existingQtyText = existingMap[p.name] || '';
+        const isChecked = Boolean(existingQtyText) || (Object.keys(existingMap).length === 0 && allowedCodes.has(String(p.code)));
+        const accessBadge = allowedCodes.has(String(p.code))
+            ? '<span style="color:#16a34a; font-size:10px; font-weight:bold;">(مفتوح أكسس)</span>'
+            : '<span style="color:#94a3b8; font-size:10px;">(مغلق)</span>';
+        return `
+            <div style="display:grid; grid-template-columns: auto 1.4fr 1fr; gap:6px; align-items:center; padding:5px 4px; border-bottom:1px solid #e2e8f0;">
+                <input type="checkbox" class="wa-pick-cb" data-name="${String(p.name).replace(/"/g, '&quot;')}" data-code="${String(p.code).replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} style="width:auto; margin:0;">
+                <div style="font-size:12px; font-weight:bold; color:#0f172a;">${p.name} ${accessBadge}</div>
+                <input type="text" class="wa-pick-qty" value="${String(existingQtyText || 'متاح للطلب').replace(/"/g, '&quot;')}" placeholder="مثال: 5 كرتونة" style="padding:4px 6px; font-size:11.5px;">
+            </div>
+        `;
+    }).join('');
+
+    document.getElementById('waRowItemsPickerModal').style.display = 'flex';
+}
+
+function closeWaRowItemsPicker() {
+    document.getElementById('waRowItemsPickerModal').style.display = 'none';
+}
+
+function waPickerAutoSelectClientAccess() {
+    const idx = parseInt(document.getElementById('waPickerRowIdx').value, 10);
+    const row = waQuotaRows[idx];
+    if (!row) return;
+    const allowedProds = getClientAllowedProductsList(row.client);
+    const allowedCodes = new Set(allowedProds.map(p => String(p.code)));
+    document.querySelectorAll('#waPickerProductsList .wa-pick-cb').forEach(cb => {
+        cb.checked = allowedCodes.has(cb.dataset.code);
+    });
+    showToast("🔓 تم تحديد الأصناف المفتوح للعميل أكسس عليها!", "info");
+}
+
+function waPickerAddCustomItemRow() {
+    const box = document.getElementById('waPickerCustomItemsList');
+    if (!box) return;
+    const div = document.createElement('div');
+    div.style.cssText = 'display:grid; grid-template-columns: 1.4fr 1fr auto; gap:6px; align-items:center;';
+    div.innerHTML = `
+        <input type="text" class="wa-custom-name" placeholder="اسم الصنف المضاف..." style="padding:5px; font-size:12px;">
+        <input type="text" class="wa-custom-qty" placeholder="الكمية (مثال: 3 كرتونة)" style="padding:5px; font-size:12px;">
+        <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 8px; font-size:11px;" onclick="this.parentElement.remove()">✕</button>
+    `;
+    box.appendChild(div);
+}
+
+function saveWaRowPickedItems() {
+    const idx = parseInt(document.getElementById('waPickerRowIdx').value, 10);
+    const row = waQuotaRows[idx];
+    if (!row) return;
+
+    const selectedParts = [];
+    document.querySelectorAll('#waPickerProductsList > div').forEach(rowEl => {
+        const cb = rowEl.querySelector('.wa-pick-cb');
+        const qtyInp = rowEl.querySelector('.wa-pick-qty');
+        if (cb && cb.checked) {
+            const qVal = (qtyInp?.value || '').trim() || 'متاح للطلب';
+            selectedParts.push(`${cb.dataset.name}: ${qVal}`);
+        }
+    });
+
+    document.querySelectorAll('#waPickerCustomItemsList > div').forEach(rowEl => {
+        const name = (rowEl.querySelector('.wa-custom-name')?.value || '').trim();
+        const qty = (rowEl.querySelector('.wa-custom-qty')?.value || '').trim() || 'حسب الطلب';
+        if (name) selectedParts.push(`${name}: ${qty}`);
+    });
+
+    row.quota = selectedParts.length > 0 ? selectedParts.join(' + ') : 'حسب الطلب';
+    closeWaRowItemsPicker();
+    renderWhatsappQuotaTable();
+    showToast("✅ تم تحديث أصناف الجدول بنجاح!", "success");
+}
+
+// تنسيق رسالة الواتساب بشكل شيك ومرتب لا يتكسر أبداً على الموبايل أو الويب
+buildFormattedWhatsappTableText = function(row) {
+    const mode = document.getElementById('waMessageModeSelect')?.value || 'custom';
+    const days = parseInt(document.getElementById('waCustomDaysInput')?.value) || 7;
+    const monthVal = document.getElementById('waTargetMonthInput')?.value || new Date().toISOString().slice(0, 7);
+
+    const modeTitle = mode === 'monthly_target' ? '🎯 التارجت / الهدف الشهري' : `📅 حصة مخصصة (${days} يوم)`;
+    const periodVal = mode === 'monthly_target' ? `شهر ${monthVal}` : `لمدة ${days} يوم`;
+
+    const rawItems = String(row.quota || '-')
+        .split(/[+\n،,]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    const itemsLines = rawItems.length > 0 ? rawItems : ['حسب الطلب'];
+
+    const numEmojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+    let tableTxt = `━━━━━━━━━━━━━━━━━━━━\n`;
+    tableTxt += `*${modeTitle}*\n`;
+    tableTxt += `━━━━━━━━━━━━━━━━━━━━\n`;
+    tableTxt += `👤 *العميل:* ${row.client || '-'}\n`;
+    tableTxt += `🗓️ *الفترة:* ${periodVal}\n`;
+    tableTxt += `🚚 *التسليم:* ${row.delivery || '-'}\n`;
+    tableTxt += `━━━━━━━━━━━━━━━━━━━━\n`;
+    tableTxt += `📦 *البند / الصنف — الكمية / الحصة:*\n\n`;
+
+    itemsLines.forEach((item, idx) => {
+        const badge = numEmojis[idx] || `${idx + 1}.`;
+        const colonIdx = item.indexOf(':');
+        if (colonIdx !== -1) {
+            const pName = item.slice(0, colonIdx).trim();
+            const pQty = item.slice(colonIdx + 1).trim();
+            tableTxt += `${badge} *${pName}*\n     ⬅️ الحصة: \`${pQty}\`\n`;
+        } else {
+            tableTxt += `${badge} *${item}*\n`;
+        }
+    });
+    tableTxt += `━━━━━━━━━━━━━━━━━━━━`;
+
+    return { modeTitle, periodVal, itemsLines, tableTxt };
+};
+
+// توليد صورة جدول شيك عالية الدقة (PNG) كـ Blob لإرسالها أو نسخها أو تحميلها
+function generateWaQuotaCardBlob(idx) {
+    return new Promise((resolve) => {
+        const row = waQuotaRows[idx];
+        if (!row) { resolve(null); return; }
+        const comp = document.getElementById('waCompanyNameInput')?.value || (systemSettings?.companyName || 'شركة بلاك هورس للتوزيع');
+        const { modeTitle, periodVal, itemsLines } = buildFormattedWhatsappTableText(row);
+
+        const canvas = document.createElement('canvas');
+        const width = 820;
+        const rowHeight = 52;
+        const headerHeight = 255;
+        const footerHeight = 75;
+        const height = headerHeight + (itemsLines.length * rowHeight) + footerHeight;
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        ctx.direction = 'rtl';
+
+        // خلفية داكنة فاخرة
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, width, height);
+
+        // إطار ذهبي خارجي
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(14, 14, width - 28, height - 28);
+
+        // ترويسة الشركة
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(18, 18, width - 36, 105);
+        ctx.fillStyle = '#f5d76e';
+        ctx.font = 'bold 28px Cairo, Tahoma, Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(comp, width / 2, 62);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 19px Cairo, Tahoma, Arial';
+        ctx.fillText(modeTitle, width / 2, 102);
+
+        // بيانات العميل والفترة والتسليم
+        ctx.fillStyle = '#162035';
+        ctx.fillRect(30, 136, width - 60, 62);
+        ctx.strokeStyle = 'rgba(212,175,55,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(30, 136, width - 60, 62);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 17px Cairo, Tahoma, Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText(`👤 العميل: ${row.client || '-'}`, width - 48, 165);
+        ctx.textAlign = 'left';
+        ctx.fillText(`🗓️ ${periodVal}   |   🚚 ${row.delivery || '-'}`, 48, 165);
+
+        // رأس الجدول
+        ctx.fillStyle = '#d4af37';
+        ctx.fillRect(30, 210, width - 60, 42);
+        ctx.fillStyle = '#070b14';
+        ctx.font = 'bold 17px Cairo, Tahoma, Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText('م', width - 52, 237);
+        ctx.fillText('البند / الصنف', width - 110, 237);
+        ctx.textAlign = 'left';
+        ctx.fillText('الكمية / الحصة', 55, 237);
+
+        // صفوف الأصناف
+        itemsLines.forEach((item, i) => {
+            const y = headerHeight + (i * rowHeight);
+            ctx.fillStyle = (i % 2 === 0) ? '#0f1626' : '#131d33';
+            ctx.fillRect(30, y, width - 60, rowHeight);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+            ctx.beginPath();
+            ctx.moveTo(30, y + rowHeight);
+            ctx.lineTo(width - 30, y + rowHeight);
+            ctx.stroke();
+
+            const colonIdx = item.indexOf(':');
+            const itemName = colonIdx !== -1 ? item.slice(0, colonIdx).trim() : item;
+            const itemQty = colonIdx !== -1 ? item.slice(colonIdx + 1).trim() : 'حسب الطلب';
+
+            ctx.fillStyle = '#f5d76e';
+            ctx.font = 'bold 16px Cairo, Tahoma, Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(String(i + 1), width - 52, y + 32);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(itemName, width - 110, y + 32);
+
+            ctx.fillStyle = '#34d399';
+            ctx.textAlign = 'left';
+            ctx.fillText(itemQty, 55, y + 32);
+        });
+
+        // تذييل
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '15px Cairo, Tahoma, Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('شكراً لتعاملكم الدائم معنا — ' + new Date().toLocaleDateString('ar-EG'), width / 2, height - 34);
+
+        const fileName = `جدول_حصة_${(row.client || 'عميل').replace(/\s+/g, '_')}.png`;
+        canvas.toBlob((blob) => {
+            resolve(blob ? { blob, fileName } : null);
+        }, 'image/png');
+    });
+}
+
+async function downloadWaQuotaCardImage(idx) {
+    const res = await generateWaQuotaCardBlob(idx);
+    if (!res) return;
+    let copied = false;
+    try {
+        if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': res.blob })]);
+            copied = true;
+        }
+    } catch (e) {}
+
+    const url = URL.createObjectURL(res.blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast(copied ? '🖼️ تم تحميل صورة الجدول ونسخها للحافظة (الصقها مباشرة في واتساب)!' : '🖼️ تم تحميل صورة الجدول الشيك بنجاح!', 'success');
+}
+
+// إرسال صورة الجدول + النص للعميل على واتساب (مشاركة مباشرة على الموبايل أو نسخ تلقائي + فتح الشات على الكمبيوتر)
+sendSingleWhatsappQuota = async function(idx) {
+    const row = waQuotaRows[idx];
+    if (!row) return false;
+    if (!row.waPhone || row.waPhone.length < 11) {
+        showToast(`⚠️ رقم هاتف العميل (${row.client || idx + 1}) غير صحيح.`, "error");
+        return false;
+    }
+
+    const text = buildWhatsappQuotaMessage(row);
+    const imgData = await generateWaQuotaCardBlob(idx);
+
+    // 1) على الموبايل: مشاركة الصورة مباشرة عبر قائمة المشاركة إلى واتساب
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isMobile && imgData && navigator.share && navigator.canShare) {
+        try {
+            const imgFile = new File([imgData.blob], imgData.fileName, { type: 'image/png' });
+            if (navigator.canShare({ files: [imgFile] })) {
+                await navigator.share({
+                    files: [imgFile],
+                    title: `جدول حصة ${row.client || ''}`,
+                    text: text
+                });
+                row.sent = true;
+                renderWhatsappQuotaTable();
+                showToast("✅ تم فتح مشاركة الصورة لواتساب بنجاح!", "success");
+                return true;
+            }
+        } catch (err) {
+            if (err && err.name === 'AbortError') return false;
+        }
+    }
+
+    // 2) على الكمبيوتر / واتساب ويب: نسخ الصورة تلقائياً للحافظة قبل فتح نافذة الشات
+    let copied = false;
+    if (imgData && navigator.clipboard && window.ClipboardItem) {
+        try {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': imgData.blob })]);
+            copied = true;
+        } catch (e) {}
+    }
+
+    // إذا تعذر النسخ التلقائي للحافظة، يتم تنزيل الصورة تلقائياً لإرفاقها بسهولة
+    if (imgData && !copied) {
+        const dlUrl = URL.createObjectURL(imgData.blob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = imgData.fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 2000);
+    }
+
+    const url = `https://web.whatsapp.com/send?phone=${row.waPhone}&text=${encodeURIComponent(text)}`;
+    window.open(url, 'blackhorse_wa_sender');
+    row.sent = true;
+    renderWhatsappQuotaTable();
+    showToast(
+        copied
+            ? "✅ تم نسخ صورة الجدول وفتح شات العميل — اضغط (Ctrl+V) داخل الشات لإرسال الصورة فوراً!"
+            : "📥 تم تحميل صورة الجدول وفتح شات العميل — اسحب الصورة إلى الشات لإرسالها!",
+        "success"
+    );
+    return true;
+};
 
 </script>
 </body>
