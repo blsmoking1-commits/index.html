@@ -2249,6 +2249,7 @@ html {
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button id="btnToggleManageWarehouses" class="btn btn-warning" style="width:auto; margin:0; padding:6px 12px; font-size:12px; display:none;" onclick="toggleManageWarehousesPanel()">🏭 إضافة / إدارة المخازن</button>
                     <button id="btnScanNewProdWarehouse" class="btn btn-success" style="width:auto; margin:0; padding:6px 12px; font-size:12px; display:none;" onclick="openScanNewProductModal()">📷 مسح وإضافة صنف جديد</button>
+                    <button id="btnResetAllWarehousesStock" class="btn btn-danger" style="width:auto; margin:0; padding:6px 12px; font-size:12px; display:none;" onclick="resetAllWarehousesStockZero()">🧹 تصفير أرصدة المخازن</button>
                 </div>
             </div>
 
@@ -2802,12 +2803,21 @@ html {
                 </div>
                 
                 <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:6px; margin-bottom:8px;">
-                    <div><label style="font-size:10px;">الصنف:</label><select id="selectTransferProductCar"></select></div>
+                    <div><label style="font-size:10px;">صنف واحد (سريع):</label><select id="selectTransferProductCar"></select></div>
                     <div><label style="font-size:10px;">عدد الكراتين:</label><input type="number" id="qtyTransferProductCar" placeholder="0" min="0.1" step="0.1"></div>
                 </div>
-                <div style="display:flex; gap:6px;">
-                    <button class="btn btn-primary" style="flex:1;" onclick="addStockToCarFromWarehouse()">🚚 إضافة للسيارة (خصم من المخزن)</button>
-                    <button class="btn btn-warning" style="flex:1;" onclick="returnStockFromCarToWarehouse()">🔄 رد البضاعة إلى المخزن</button>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                    <button class="btn btn-primary" style="flex:1; margin:0;" onclick="addStockToCarFromWarehouse()">🚚 إضافة صنف واحد</button>
+                    <button class="btn btn-warning" style="flex:1; margin:0;" onclick="returnStockFromCarToWarehouse()">🔄 رد صنف واحد للمخزن</button>
+                    <button class="btn btn-danger" style="flex:1.2; margin:0;" onclick="returnAllCarStockToWarehouse()">🔙 رد جميع بضاعة السيارة للمخزن المختار</button>
+                </div>
+
+                <div style="background:#fff; border:1.5px solid #93c5fd; border-radius:8px; padding:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                        <b style="font-size:12px; color:#1e3a8a;">📦 تحميل عدة أصناف بأرقامها دفعة واحدة للمندوب المختار:</b>
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:6px 12px; font-size:11.5px;" onclick="bulkLoadStockToCarFromWarehouse()">🚚 تحميل كل الكميات المدخلة للسيارة</button>
+                    </div>
+                    <div id="bulkCarLoadRowsContainer" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:6px; max-height:240px; overflow-y:auto;"></div>
                 </div>
             </div>
 
@@ -3941,6 +3951,47 @@ html {
                     <label style="font-size:12px; font-weight:bold; color:#166534;">📝 ملاحظة / مقدمة اختيارية قبل الجدول المنسق (المتغيرات: <code>{العميل}</code> ، <code>{الحصة}</code> ، <code>{الميعاد}</code> ، <code>{الشركة}</code> ، <code>{النوع}</code> ، <code>{المدة}</code>):</label>
                     <textarea id="waMessageTemplateInput" rows="2" oninput="renderWhatsappQuotaTable()" style="width:100%; padding:8px; border:1px solid #86efac; border-radius:6px; font-family:inherit; font-size:12.5px;">السلام عليكم أستاذ {العميل}،
 نحيطكم علماً من {الشركة} بتفاصيل ({النوع} - {المدة}) في الجدول المنسق التالي:</textarea>
+                </div>
+
+                <!-- تقسيم العملاء لمجموعات + تطبيق الأصناف والكميات على مجموعة كاملة -->
+                <div style="background:#fff; border:1.5px solid #34d399; border-radius:8px; padding:10px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <b style="font-size:12.5px; color:#065f46;">👥 تقسيم العملاء لمجموعات (تحديد الأصناف والكميات لكل مجموعة بضغطة واحدة):</b>
+                        <button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:5px 10px; font-size:11.5px;" onclick="sendDirectFromActiveQuotas()">⚡ سحب وإرسال مباشر من المخصصات (بدون تعديل)</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:6px; margin-bottom:8px; align-items:end;">
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">المجموعة الحالية:</label>
+                            <select id="waGroupSelect" onchange="onWaGroupSelectChange()" style="background:#f8fafc; font-weight:bold;"></select>
+                        </div>
+                        <div>
+                            <label style="font-size:11px; font-weight:bold;">إنشاء مجموعة جديدة:</label>
+                            <input type="text" id="waNewGroupNameInput" placeholder="مثال: كبار التجار / مجموعة أ">
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-info" style="margin:0; padding:8px;" onclick="createWaClientGroup()">➕ إنشاء المجموعة</button>
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-danger" style="margin:0; padding:8px;" onclick="deleteSelectedWaClientGroup()">🗑️ حذف المجموعة</button>
+                        </div>
+                    </div>
+
+                    <div id="waGroupEditorBox" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:8px; margin-top:6px;">
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+                            <div>
+                                <div style="font-size:11.5px; font-weight:bold; color:#0f172a; margin-bottom:4px;">1️⃣ حدد عملاء المجموعة:</div>
+                                <div id="waGroupClientsCheckboxes" style="max-height:140px; overflow-y:auto; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px;"></div>
+                            </div>
+                            <div>
+                                <div style="font-size:11.5px; font-weight:bold; color:#0f172a; margin-bottom:4px;">2️⃣ حدد أصناف وكميات المجموعة (تُطبّق على الكل):</div>
+                                <div id="waGroupProductsInputs" style="max-height:140px; overflow-y:auto; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px;"></div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center;">
+                            <input type="text" id="waGroupDeliveryInput" placeholder="ميعاد التسليم للمجموعة (اختياري)..." style="flex:1; min-width:180px;">
+                            <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 14px; font-size:12px;" onclick="saveAndLoadWaGroupToTable()">✅ حفظ المجموعة وتعبئة الجدول</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -15025,9 +15076,11 @@ function onInboundTargetWarehouseChange() {
     if (!srcSel) return;
     if (targetWh === 'main') {
         srcSel.value = 'NONE';
+        srcSel.disabled = false;
     } else {
-        // أي إضافة عند أي مخزن تخصم من الرئيسي تلقائياً (أو يختار مخزن حسام من القائمة)
         srcSel.value = cloudWarehouses['main'] ? 'main' : (Object.keys(cloudWarehouses)[0] || 'NONE');
+        // مخزن حسام (الدبابة) يخصم من المخزن الرئيسي على طول
+        srcSel.disabled = (targetWh === 'hossam' && Boolean(cloudWarehouses['main']));
     }
 }
 
@@ -15145,7 +15198,9 @@ addStockToWarehouseDirect = function() {
     }
     const targetWh = document.getElementById('inboundTargetWarehouseSelect')?.value || (activeWarehouseId !== 'ALL' ? activeWarehouseId : 'main');
     let sourceWh = document.getElementById('inboundSourceWarehouseSelect')?.value || (targetWh !== 'main' ? 'main' : 'NONE');
-    if (targetWh !== 'main' && sourceWh === 'NONE') {
+    if (targetWh === 'hossam' && cloudWarehouses['main']) {
+        sourceWh = 'main';
+    } else if (targetWh !== 'main' && sourceWh === 'NONE') {
         sourceWh = cloudWarehouses['main'] ? 'main' : 'NONE';
     }
     if (sourceWh === targetWh) sourceWh = 'NONE';
@@ -17658,7 +17713,8 @@ sendSingleWhatsappQuota = async function(idx) {
         return false;
     }
 
-    const text = buildWhatsappQuotaMessage(row);
+    const compName = document.getElementById('waCompanyNameInput')?.value || (systemSettings?.companyName || 'شركة بلاك هورس للتوزيع');
+    const text = `السلام عليكم أستاذ ${row.client || 'عميلنا العزيز'}، مرفق لحضرتك جدول الحصة من ${compName}:`;
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     // 1) على الموبايل: مشاركة صورة الجدول + الرسالة مباشرة إلى تطبيق واتساب (تظهر جاهزة على زر الإرسال)
@@ -17960,6 +18016,371 @@ setupUserTabs = function() {
     const btn = document.getElementById('tabWarehouseLogs');
     if (btn) btn.style.display = hasPerm('wh_view_logs') ? 'block' : 'none';
 };
+
+
+// ==================== التحميل الجماعي للسيارة + رد جميع البضاعة + تصفير أرصدة المخازن ====================
+function renderBulkCarLoadGrid() {
+    const box = document.getElementById('bulkCarLoadRowsContainer');
+    if (!box) return;
+    const whId = document.getElementById('carTransferWarehouseSelect')?.value || 'main';
+    box.innerHTML = (products || []).map(p => {
+        const avail = getProductWarehouseStock(p, whId);
+        return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:5px 8px;">
+                <div style="font-size:11.5px; line-height:1.3;">
+                    <b>${p.name}</b><br>
+                    <small style="color:${avail > 0 ? '#15803d' : '#dc2626'};">متاح: ${Number(avail.toFixed(2))} ك</small>
+                </div>
+                <input type="number" class="bulk-car-load-input" data-code="${String(p.code).replace(/"/g, '&quot;')}" placeholder="0" min="0" step="0.1" style="width:72px; text-align:center; font-weight:bold; padding:5px; border:1.5px solid #2563eb; border-radius:5px;">
+            </div>
+        `;
+    }).join('');
+}
+
+const _origUpdateCarTransferProductsSelect = updateCarTransferProductsSelect;
+updateCarTransferProductsSelect = function() {
+    _origUpdateCarTransferProductsSelect();
+    renderBulkCarLoadGrid();
+};
+
+function bulkLoadStockToCarFromWarehouse() {
+    const delCode = document.getElementById('selectDelegateForStock')?.value;
+    const targetWh = document.getElementById('carTransferWarehouseSelect')?.value || 'main';
+    if (!delCode || !cloudDelegates[delCode]) {
+        showToast("❌ اختر المندوب أولاً.", "error");
+        return;
+    }
+
+    const itemsToLoad = [];
+    document.querySelectorAll('#bulkCarLoadRowsContainer input.bulk-car-load-input').forEach(inp => {
+        const qty = parseFloat(inp.value) || 0;
+        if (qty > 0) itemsToLoad.push({ code: inp.dataset.code, qty });
+    });
+
+    if (itemsToLoad.length === 0) {
+        showToast("⚠️ أدخل كمية لصنف واحد على الأقل للتحميل.", "warning");
+        return;
+    }
+
+    // Validate all quantities first
+    for (const item of itemsToLoad) {
+        const prod = products.find(p => String(p.code) === String(item.code));
+        const avail = getProductWarehouseStock(prod, targetWh);
+        if (!prod || avail < item.qty) {
+            showToast(`❌ رصيد (${prod?.name || item.code}) في (${cloudWarehouses[targetWh]?.name || targetWh}) هو ${avail} كرتونة فقط ولا يكفي لتحميل ${item.qty}!`, "error");
+            return;
+        }
+    }
+
+    if (!cloudDelegates[delCode].carStock) cloudDelegates[delCode].carStock = { ...defaultCarStock };
+    if (!cloudDelegates[delCode].loadedStock) cloudDelegates[delCode].loadedStock = {};
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    itemsToLoad.forEach(item => {
+        const prod = products.find(p => String(p.code) === String(item.code));
+        const avail = getProductWarehouseStock(prod, targetWh);
+        setProductWarehouseStock(prod, targetWh, avail - item.qty);
+        cloudDelegates[delCode].carStock[item.code] = parseFloat(((cloudDelegates[delCode].carStock[item.code] || 0) + item.qty).toFixed(4));
+        cloudDelegates[delCode].loadedStock[item.code] = parseFloat(((cloudDelegates[delCode].loadedStock[item.code] || 0) + item.qty).toFixed(4));
+    });
+
+    db.ref('productsList').set(products);
+    db.ref('delegates/' + delCode).set(cloudDelegates[delCode]).then(() => {
+        showToast(`✅ تم تحميل ${itemsToLoad.length} صنف لسيارة (${cloudDelegates[delCode].name}) وخصمها من (${cloudWarehouses[targetWh]?.name || 'المخزن'})!`, "success");
+        document.querySelectorAll('#bulkCarLoadRowsContainer input.bulk-car-load-input').forEach(inp => inp.value = '');
+        renderCarStockTable();
+        updateCarTransferProductsSelect();
+        initSalesForm();
+    });
+}
+
+async function returnAllCarStockToWarehouse() {
+    const delCode = document.getElementById('selectDelegateForStock')?.value;
+    const targetWh = document.getElementById('carTransferWarehouseSelect')?.value || 'main';
+    if (!delCode || !cloudDelegates[delCode]) {
+        showToast("❌ اختر المندوب أولاً.", "error");
+        return;
+    }
+
+    const delName = cloudDelegates[delCode].name || delCode;
+    const whName = cloudWarehouses[targetWh]?.name || targetWh;
+    const carStock = cloudDelegates[delCode].carStock || {};
+    const nonZeroKeys = Object.keys(carStock).filter(k => (parseFloat(carStock[k]) || 0) > 0.0001);
+
+    if (nonZeroKeys.length === 0) {
+        showToast(`ℹ️ سيارة (${delName}) فارغة بالفعل ولا يوجد بها بضاعة للرد.`, "info");
+        return;
+    }
+
+    const ok = await showCustomConfirm(`⚠️ هل تريد رد جميع البضاعة المتبقية في سيارة (${delName}) إلى (${whName})؟`);
+    if (!ok) return;
+
+    nonZeroKeys.forEach(pCode => {
+        const qty = parseFloat(carStock[pCode]) || 0;
+        if (qty > 0) {
+            const prod = products.find(p => String(p.code) === String(pCode));
+            if (prod) {
+                setProductWarehouseStock(prod, targetWh, getProductWarehouseStock(prod, targetWh) + qty);
+            }
+            cloudDelegates[delCode].carStock[pCode] = 0;
+        }
+    });
+
+    await db.ref('productsList').set(products);
+    await db.ref('delegates/' + delCode + '/carStock').set(cloudDelegates[delCode].carStock);
+    showToast(`🔄 تم رد جميع بضاعة (${delName}) إلى (${whName}) بنجاح!`, "success");
+    renderCarStockTable();
+    updateCarTransferProductsSelect();
+    initSalesForm();
+}
+
+async function resetAllWarehousesStockZero() {
+    if (!hasPerm('wh_manage_list') && !hasPerm('wh_edit_undo_logs') && !isSuperAdmin()) {
+        showToast("❌ ليس لديك صلاحية تصفير أرصدة المخازن.", "error");
+        return;
+    }
+    const ok = await showCustomConfirm("⚠️ تحذير: هل أنت متأكد من تصفير جميع أرصدة المخازن (الرئيسي وحسام ومحمد وكافة المخازن) إلى 0 لبدء الحساب من اليوم؟");
+    if (!ok) return;
+
+    const whKeys = Object.keys(cloudWarehouses || { main: true });
+    products.forEach(p => {
+        if (!p.warehousesStock || typeof p.warehousesStock !== 'object') p.warehousesStock = {};
+        whKeys.forEach(whId => { p.warehousesStock[whId] = 0; });
+        p.stock = 0;
+    });
+
+    await db.ref('productsList').set(products);
+    showToast("🧹 تم تصفير جميع أرصدة المخازن إلى 0 بنجاح — يمكنك الآن بدء الحساب من اليوم!", "success");
+    renderWarehouseTable();
+    updateCarTransferProductsSelect();
+}
+
+const _origSetupUserTabsResetWhBtn = setupUserTabs;
+setupUserTabs = function() {
+    _origSetupUserTabsResetWhBtn();
+    const btnResetWh = document.getElementById('btnResetAllWarehousesStock');
+    if (btnResetWh) {
+        btnResetWh.style.display = (isSuperAdmin() || hasPerm('wh_manage_list') || hasPerm('wh_edit_undo_logs')) ? 'inline-block' : 'none';
+    }
+};
+
+const _origSwitchTabCarBulk = switchTab;
+switchTab = function(tabKey) {
+    _origSwitchTabCarBulk(tabKey);
+    if (tabKey === 'carStock') {
+        populateAllWarehouseSelects();
+        renderBulkCarLoadGrid();
+    }
+    if (tabKey === 'whatsappQuotas') {
+        renderWaGroupsUI();
+        if (quotaSystemActive && waQuotaRows.length === 0) {
+            loadFromActiveQuotasToWhatsappTable(false);
+        }
+    }
+};
+
+// ==================== مجموعات العملاء في الواتساب + السحب والإرسال التلقائي من المخصصات ====================
+let waClientGroups = {};
+db.ref('waClientGroups').on('value', (s) => {
+    waClientGroups = s.val() || {};
+    if (currentActiveTab === 'whatsappQuotas') renderWaGroupsUI();
+});
+
+function renderWaGroupsUI() {
+    const sel = document.getElementById('waGroupSelect');
+    if (!sel) return;
+    const prev = sel.value;
+    const groupsArr = Object.values(waClientGroups || {});
+    sel.innerHTML = '<option value="">-- اختر مجموعة أو أنشئ واحدة --</option>' +
+        groupsArr.map(g => `<option value="${g.id}">👥 ${g.name} (${(g.clients || []).length} عميل)</option>`).join('');
+    if (prev && waClientGroups[prev]) sel.value = prev;
+    onWaGroupSelectChange();
+}
+
+function createWaClientGroup() {
+    const inp = document.getElementById('waNewGroupNameInput');
+    const name = (inp?.value || '').trim();
+    if (!name) { showToast("❌ اكتب اسم المجموعة أولاً.", "error"); return; }
+    const id = 'grp_' + Date.now();
+    waClientGroups[id] = { id, name, clients: [], itemsText: '', delivery: '' };
+    db.ref('waClientGroups/' + id).set(waClientGroups[id]).then(() => {
+        if (inp) inp.value = '';
+        renderWaGroupsUI();
+        const sel = document.getElementById('waGroupSelect');
+        if (sel) { sel.value = id; onWaGroupSelectChange(); }
+        showToast(`✅ تم إنشاء مجموعة (${name})! حدد عملاءها وأصنافها بالأسفل.`, "success");
+    });
+}
+
+async function deleteSelectedWaClientGroup() {
+    const id = document.getElementById('waGroupSelect')?.value;
+    if (!id || !waClientGroups[id]) return;
+    const ok = await showCustomConfirm(`⚠️ حذف مجموعة (${waClientGroups[id].name})؟`);
+    if (!ok) return;
+    delete waClientGroups[id];
+    await db.ref('waClientGroups/' + id).remove();
+    renderWaGroupsUI();
+}
+
+function onWaGroupSelectChange() {
+    const id = document.getElementById('waGroupSelect')?.value;
+    const box = document.getElementById('waGroupEditorBox');
+    if (!box) return;
+    if (!id || !waClientGroups[id]) {
+        box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'block';
+    const grp = waClientGroups[id];
+    const selectedClientsSet = new Set(grp.clients || []);
+
+    // Render clients checkboxes
+    const cBox = document.getElementById('waGroupClientsCheckboxes');
+    const clientsList = [];
+    const seen = new Set();
+    for (const uid in portalCustomersDB) {
+        const c = portalCustomersDB[uid];
+        if (c && c.name && !seen.has(c.name)) {
+            seen.add(c.name);
+            clientsList.push({ name: c.name, route: c.route || '' });
+        }
+    }
+    clientsList.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    cBox.innerHTML = clientsList.map(c => `
+        <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; padding:2px 0; cursor:pointer;">
+            <input type="checkbox" class="wa-grp-client-cb" value="${String(c.name).replace(/"/g, '&quot;')}" ${selectedClientsSet.has(c.name) ? 'checked' : ''} style="width:auto; margin:0;">
+            <span><b>${c.name}</b> ${c.route ? '<small style="color:#64748b;">(' + c.route + ')</small>' : ''}</span>
+        </label>
+    `).join('') || '<span style="font-size:11px; color:#64748b;">لا يوجد عملاء مسجلون</span>';
+
+    // Parse existing itemsMap
+    const existingMap = {};
+    String(grp.itemsText || '').split(/[+\n،,]+/).map(s => s.trim()).filter(Boolean).forEach(part => {
+        const i = part.indexOf(':');
+        if (i !== -1) existingMap[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+    });
+
+    const pBox = document.getElementById('waGroupProductsInputs');
+    pBox.innerHTML = (products || []).map(p => {
+        const qVal = existingMap[p.name] || '';
+        return `
+            <div style="display:grid; grid-template-columns: auto 1.3fr 1fr; gap:5px; align-items:center; padding:3px 0; border-bottom:1px solid #f1f5f9;">
+                <input type="checkbox" class="wa-grp-prod-cb" data-name="${String(p.name).replace(/"/g, '&quot;')}" ${qVal ? 'checked' : ''} style="width:auto; margin:0;">
+                <span style="font-size:11.5px; font-weight:bold;">${p.name}</span>
+                <input type="text" class="wa-grp-prod-qty" value="${String(qVal).replace(/"/g, '&quot;')}" placeholder="مثال: 5 كرتونة" style="padding:3px 6px; font-size:11px;">
+            </div>
+        `;
+    }).join('');
+
+    const delInp = document.getElementById('waGroupDeliveryInput');
+    if (delInp) delInp.value = grp.delivery || '';
+}
+
+function saveAndLoadWaGroupToTable() {
+    const id = document.getElementById('waGroupSelect')?.value;
+    if (!id || !waClientGroups[id]) return;
+
+    const selectedClients = Array.from(document.querySelectorAll('#waGroupClientsCheckboxes input.wa-grp-client-cb:checked')).map(cb => cb.value);
+    const itemsParts = [];
+    document.querySelectorAll('#waGroupProductsInputs > div').forEach(rowEl => {
+        const cb = rowEl.querySelector('.wa-grp-prod-cb');
+        const qty = (rowEl.querySelector('.wa-grp-prod-qty')?.value || '').trim();
+        if (cb && cb.checked) {
+            itemsParts.push(`${cb.dataset.name}: ${qty || 'متاح للطلب'}`);
+        } else if (qty) {
+            itemsParts.push(`${cb.dataset.name}: ${qty}`);
+        }
+    });
+
+    if (selectedClients.length === 0) {
+        showToast("❌ حدد عميلاً واحداً على الأقل في المجموعة.", "error");
+        return;
+    }
+
+    const itemsText = itemsParts.length > 0 ? itemsParts.join(' + ') : 'حسب الطلب';
+    const delivery = (document.getElementById('waGroupDeliveryInput')?.value || '').trim();
+
+    waClientGroups[id].clients = selectedClients;
+    waClientGroups[id].itemsText = itemsText;
+    waClientGroups[id].delivery = delivery;
+    db.ref('waClientGroups/' + id).set(waClientGroups[id]).catch(() => {});
+
+    const rows = [];
+    selectedClients.forEach((cName, i) => {
+        const cust = findPortalCustomerByName(cName);
+        const rawPhone = (cust && cust.phone) || cloudClientsPhones[cName] || '';
+        rows.push({
+            id: Date.now() + i,
+            client: cName,
+            rawPhone,
+            waPhone: formatEgyptWhatsappPhone(rawPhone),
+            quota: itemsText,
+            delivery: delivery || (cust && cust.route ? `حسب خط السير (${cust.route})` : 'حسب جدول خط السير'),
+            sent: false
+        });
+    });
+
+    waQuotaRows = rows;
+    renderWhatsappQuotaTable();
+    showToast(`✅ تم حفظ المجموعة وتعبئة ${rows.length} عميل بأصناف وكميات المجموعة بنجاح!`, "success");
+}
+
+function loadFromActiveQuotasToWhatsappTable(showAlerts = true) {
+    const rows = [];
+    const seen = new Set();
+    let maxDays = 7;
+
+    for (const uid in portalCustomersDB) {
+        const c = portalCustomersDB[uid];
+        if (!c || !c.name || seen.has(c.name)) continue;
+        const qInfo = typeof getClientQuotaInfo === 'function' ? getClientQuotaInfo(c.name) : null;
+        if (!qInfo || qInfo.cartonsLimit <= 0) continue;
+
+        seen.add(c.name);
+        if (qInfo.daysPeriod) maxDays = qInfo.daysPeriod;
+        const rawPhone = c.phone || cloudClientsPhones[c.name] || '';
+        const allowedList = getClientAllowedProductsList(c.name);
+        const hasSpecific = Array.isArray(c.allowedProducts) && c.allowedProducts.length > 0 && !c.allowedProducts.includes('ALL');
+
+        let quotaStr = `الحصة المقررة: ${qInfo.cartonsLimit} كرتونة (متبقي ${Math.max(0, qInfo.remainingCartons)} ك)`;
+        if (hasSpecific && allowedList.length > 0) {
+            quotaStr = allowedList.map(p => `${p.name}: ضمن حصة ${qInfo.cartonsLimit} ك`).join(' + ');
+        }
+
+        rows.push({
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            client: c.name,
+            rawPhone,
+            waPhone: formatEgyptWhatsappPhone(rawPhone),
+            quota: quotaStr,
+            delivery: `خلال ${qInfo.daysPeriod} يوم`,
+            sent: false
+        });
+    }
+
+    if (rows.length === 0) {
+        if (showAlerts) showToast("⚠️ لا توجد مخصصات/حصص نشطة (أكبر من 0) مسجلة للعملاء حالياً.", "warning");
+        return false;
+    }
+
+    const daysEl = document.getElementById('waCustomDaysInput');
+    if (daysEl) daysEl.value = maxDays;
+    waQuotaRows = rows;
+    renderWhatsappQuotaTable();
+    if (showAlerts) showToast(`✅ تم سحب ${rows.length} عميل تلقائياً من المخصصات المفعّلة!`, "success");
+    return true;
+}
+
+function sendDirectFromActiveQuotas() {
+    if (!quotaSystemActive) {
+        showToast("⚠️ نظام المخصصات (محصص العملاء) متوقف حالياً! فعّله من تبويب محصص العملاء أولاً.", "warning");
+        return;
+    }
+    const ok = loadFromActiveQuotasToWhatsappTable(true);
+    if (ok) {
+        startSequentialWhatsappSend();
+    }
+}
 
 </script>
 </body>
