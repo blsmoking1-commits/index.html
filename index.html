@@ -2024,6 +2024,7 @@ html {
             <div id="tabNewInvoice" class="tab-btn active" onclick="switchTab('invoice')">📝 فاتورة</div>
             <div id="tabClientQuota" class="tab-btn" onclick="switchTab('clientQuota')" style="display:none; background:#fef08a; color:#854d0e;">🎯 محصص العملاء</div>
             <div id="tabWarehouse" class="tab-btn" onclick="switchTab('warehouse')" style="background:#fef3c7; color:#92400e;">📦 المخزن وتزويد الأصناف</div>
+            <div id="tabWarehouseLogs" class="tab-btn" onclick="switchTab('warehouseLogs')" style="display:none; background:#e0e7ff; color:#1e3a8a;">📋 سجل عمليات المخازن</div>
             <div id="tabClientsManage" class="tab-btn" onclick="switchTab('clientsManage')" style="display:none; background:#ecfdf5; color:#065f46;">👥 إدارة العملاء</div>
             <div id="tabPendingOrders" class="tab-btn" onclick="switchTab('pendingOrders')" style="display:none; background:#fef3c7; color:#92400e;">🔔 طلبات العملاء وموافقات الحصص <span id="badgePendingCount" class="badge-notify" style="display:none;">0</span></div>
             <div id="tabClientOrderOnly" class="tab-btn" onclick="switchTab('clientOrderOnly')" style="display:none; background:#e0f2fe; color:#0369a1;">📦 طلب فاتورة</div>
@@ -2441,6 +2442,83 @@ html {
 
         <!-- ج) تبويب سجل الحضور والانصراف -->
         
+        <!-- ب2) تبويب سجل عمليات وتعديلات المخازن (مراجعة وتعديل وتراجع) -->
+        <div id="sectionWarehouseLogs" style="display: none;">
+            <div style="background:#0f172a; color:#fff; padding:12px 14px; border-radius:10px; margin-bottom:12px; border-right:5px solid #6366f1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <h4 style="margin:0; font-size:15px; color:#a5b4fc;">📋 سجل عمليات وتعديلات المخازن (للإدارة والمراجعة)</h4>
+                    <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">متابعة كل حركة إضافة أو تحويل أو تعديل رصيد على أي مخزن — مع إمكانية التعديل أو التراجع وإعادة الأرصدة تلقائياً</div>
+                </div>
+                <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 12px; font-size:11.5px;" onclick="exportWarehouseLogsExcel()">📥 تصدير سجل العمليات (Excel)</button>
+            </div>
+
+            <div class="filter-box" style="background:#eef2ff; border:1.5px solid #818cf8; margin-bottom:12px;">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:end;">
+                    <div>
+                        <label style="font-size:11px; font-weight:bold; color:#1e3a8a;">🏢 المخزن:</label>
+                        <select id="whLogsWarehouseFilter" onchange="renderWarehouseLogsTable()" style="background:#fff; font-weight:bold;">
+                            <option value="ALL">كل المخازن</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold; color:#1e3a8a;">🔄 نوع العملية:</label>
+                        <select id="whLogsTypeFilter" onchange="renderWarehouseLogsTable()" style="background:#fff; font-weight:bold;">
+                            <option value="ALL">كل العمليات</option>
+                            <option value="inbound">📥 إضافة / وارد للمخزن</option>
+                            <option value="transfer">🔄 تحويل بين مخزنين</option>
+                            <option value="stock_edit">✏️ تعديل رصيد يدوي</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">من تاريخ:</label>
+                        <input type="date" id="whLogsFromDate" onchange="renderWarehouseLogsTable()" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">إلى تاريخ:</label>
+                        <input type="date" id="whLogsToDate" onchange="renderWarehouseLogsTable()" style="background:#fff;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:bold;">🔍 بحث (صنف / منفّذ):</label>
+                        <input type="text" id="whLogsSearchInput" placeholder="اكتب اسم الصنف أو الموظف..." oninput="renderWarehouseLogsTable()" style="background:#fff;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); margin-bottom:10px;">
+                <div class="stat-card" style="background:#eef2ff; border-color:#a5b4fc;">
+                    <div class="title">📋 عدد العمليات</div>
+                    <div class="val" id="whLogsKpiCount" style="color:#3730a3;">0</div>
+                </div>
+                <div class="stat-card" style="background:#f0fdf4; border-color:#86efac;">
+                    <div class="title">📥 إجمالي الوارد والمضاف</div>
+                    <div class="val" id="whLogsKpiInbound" style="color:#15803d;">0 كرتونة</div>
+                </div>
+                <div class="stat-card" style="background:#faf5ff; border-color:#d8b4fe;">
+                    <div class="title">🔄 إجمالي المحوّل بين المخازن</div>
+                    <div class="val" id="whLogsKpiTransfer" style="color:#7e22ce;">0 كرتونة</div>
+                </div>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="report-table" style="background:#fff;">
+                    <thead>
+                        <tr style="background:#1e1b4b; color:#fff;">
+                            <th>التاريخ والوقت</th>
+                            <th>نوع العملية</th>
+                            <th>من مخزن (المصدر)</th>
+                            <th>إلى مخزن (المستلم)</th>
+                            <th>الصنف</th>
+                            <th>الكمية (كرتونة)</th>
+                            <th>التكلفة / البيع</th>
+                            <th>المنفّذ</th>
+                            <th>تعديل / تراجع</th>
+                        </tr>
+                    </thead>
+                    <tbody id="warehouseLogsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
         <!-- د) تبويب إدارة العملاء -->
         <div id="sectionClientsManage" style="display: none;">
             <h4 style="margin-top:0; font-size:14px; color:#1e293b;">👥 لوحة إدارة بيانات وتعديل العملاء:</h4>
@@ -2487,22 +2565,10 @@ html {
                     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                         <select id="clientSpacingFilterSelect" onchange="renderAdminPortalCustomersTable()" style="flex:2; min-width:230px; padding:8px; border:1.5px solid #d97706; border-radius:6px; font-size:12.5px; font-weight:bold; background:#fff; color:#0f172a;">
                             <option value="ALL">📋 عرض جميع العملاء (الكل)</option>
-                            <option value="ACTIVE_ONLY">✅ العملاء النشطون فقط (استبعاد المعلقين والصفرية)</option>
-                            <option value="PENDING_ALL">⏳ العملاء المعلقون فقط (فئة pending أو 0 مسحوبات)</option>
-                            <option value="DELAYED">⚠️ العملاء المتجاوزون لمعدل سحبهم الطبيعي (تلقائي)</option>
-                            <option value="3">⏱️ تجاوزوا 3 أيام بدون سحب</option>
-                            <option value="7">⏱️ تجاوزوا 7 أيام (أسبوع) بدون سحب</option>
-                            <option value="10">⏱️ تجاوزوا 10 أيام بدون سحب</option>
-                            <option value="14">⏱️ تجاوزوا 14 يوماً (أسبوعين) بدون سحب</option>
-                            <option value="21">⏱️ تجاوزوا 21 يوماً (3 أسابيع) بدون سحب</option>
-                            <option value="30">⏱️ تجاوزوا 30 يوماً (شهر) بدون سحب</option>
-                            <option value="45">⏱️ تجاوزوا 45 يوماً بدون سحب</option>
-                            <option value="60">⏱️ تجاوزوا 60 يوماً (شهرين) بدون سحب</option>
-                            <option value="90">⏱️ تجاوزوا 90 يوماً (3 شهور) بدون سحب</option>
-                            <option value="AVG_7">📊 متوسط التباعد بين مسحوباتهم أكثر من 7 أيام</option>
-                            <option value="AVG_14">📊 متوسط التباعد بين مسحوباتهم أكثر من 14 يوماً</option>
-                            <option value="AVG_30">📊 متوسط التباعد بين مسحوباتهم أكثر من 30 يوماً</option>
-                            <option value="NEVER">🆕 عملاء مسجلون لم يسحبوا بعد (0 مسحوبات)</option>
+                            <option value="NEW">🆕 عميل جديد</option>
+                            <option value="DELAYED">⚠️ عميل متأخر</option>
+                            <option value="PENDING">⏳ عميل معلق</option>
+                            <option value="AVG_WITHDRAWALS">📊 متوسط مسحوبات العميل (الكراتين ÷ المدة من التسجيل لليوم)</option>
                         </select>
                         <button type="button" class="btn btn-success" style="flex:1; min-width:200px; margin:0; padding:8px 12px; font-size:12px;" onclick="exportFilteredSpacingClientsExcel()">📥 تصدير القائمة المصفّاة (Excel)</button>
                     </div>
@@ -6785,8 +6851,25 @@ html {
                 p.name = name;
                 p.code = code;
                 const targetWh = (activeWarehouseId && activeWarehouseId !== 'ALL') ? activeWarehouseId : 'main';
+                const prevStock = getProductWarehouseStock(p, targetWh);
                 setProductWarehouseStock(p, targetWh, stock);
                 p.price = price;
+                if (Math.abs(stock - prevStock) > 0.0001 && typeof logWarehouseInboundTransaction === 'function') {
+                    logWarehouseInboundTransaction({
+                        opType: 'stock_edit',
+                        warehouseId: targetWh,
+                        sourceWarehouseId: 'NONE',
+                        sourceLabel: `تعديل يدوي (${prevStock} ⬅️ ${stock})`,
+                        productCode: code,
+                        productName: name,
+                        qtyCartons: parseFloat((stock - prevStock).toFixed(4)),
+                        prevStock,
+                        newStock: stock,
+                        buyPrice: price,
+                        sellPrice: price,
+                        date: new Date().toISOString().split('T')[0]
+                    });
+                }
             }
 
             db.ref('productsList').set(products).then(() => {
@@ -9128,6 +9211,7 @@ function exportClientWithdrawalsExcel() {
                 'invoice': { btn: 'tabNewInvoice', sec: 'sectionInvoice' },
                 'clientQuota': { btn: 'tabClientQuota', sec: 'sectionClientQuota' },
                 'warehouse': { btn: 'tabWarehouse', sec: 'sectionWarehouse' },
+                'warehouseLogs': { btn: 'tabWarehouseLogs', sec: 'sectionWarehouseLogs' },
                 'attendanceLog': { btn: 'tabAttendanceLog', sec: 'sectionAttendanceLog' },
                 'clientsManage': { btn: 'tabClientsManage', sec: 'sectionClientsManage' },
                 'pendingOrders': { btn: 'tabPendingOrders', sec: 'sectionPendingOrders' },
@@ -10312,52 +10396,39 @@ function exportClientWithdrawalsExcel() {
                 let include = false;
                 let overdueDays = 0;
 
-                const isPendingCustomer = (c.customerType === 'pending' || st.totalOrders === 0);
+                const isPendingCustomer = (c.customerType === 'pending');
+                const isNewCustomer = (!isPendingCustomer && (st.totalOrders === 0 || (st.daysSinceJoin <= 30 && st.totalOrders <= 1)));
+                const isDelayedCustomer = (!isPendingCustomer && st.totalOrders > 0 && st.isDelayed);
+
+                if (st.isDelayed) {
+                    overdueDays = st.avgGapDays > 0
+                        ? Math.max(0, Math.round(st.daysSinceLast - st.avgGapDays))
+                        : Math.max(0, st.daysSinceLast - 14);
+                }
 
                 if (filterVal === 'ALL') {
                     include = true;
-                    if (st.isDelayed) {
-                        overdueDays = st.avgGapDays > 0
-                            ? Math.max(0, Math.round(st.daysSinceLast - st.avgGapDays))
-                            : Math.max(0, st.daysSinceLast - 14);
-                    }
-                } else if (filterVal === 'ACTIVE_ONLY') {
-                    include = !isPendingCustomer;
-                    if (include && st.isDelayed) {
-                        overdueDays = st.avgGapDays > 0
-                            ? Math.max(0, Math.round(st.daysSinceLast - st.avgGapDays))
-                            : Math.max(0, st.daysSinceLast - 14);
-                    }
-                } else if (filterVal === 'PENDING_ALL') {
-                    include = isPendingCustomer;
+                } else if (filterVal === 'NEW') {
+                    include = isNewCustomer;
                 } else if (filterVal === 'DELAYED') {
-                    include = (st.totalOrders > 0 && st.isDelayed);
-                    if (include) {
-                        overdueDays = st.avgGapDays > 0
-                            ? Math.max(0, Math.round(st.daysSinceLast - st.avgGapDays))
-                            : Math.max(0, st.daysSinceLast - 14);
-                    }
-                } else if (filterVal === 'NEVER') {
-                    include = (st.totalOrders === 0);
-                } else if (filterVal.startsWith('AVG_')) {
-                    const minAvg = parseFloat(filterVal.replace('AVG_', '')) || 0;
-                    include = (st.totalOrders > 1 && st.avgGapDays > minAvg);
-                    if (include) overdueDays = parseFloat((st.avgGapDays - minAvg).toFixed(1));
-                } else {
-                    const daysLimit = parseInt(filterVal, 10) || 0;
-                    include = (st.totalOrders > 0 && st.daysSinceLast > daysLimit);
-                    if (include) overdueDays = Math.max(0, st.daysSinceLast - daysLimit);
+                    include = isDelayedCustomer;
+                } else if (filterVal === 'PENDING') {
+                    include = isPendingCustomer;
+                } else if (filterVal === 'AVG_WITHDRAWALS') {
+                    include = (!isPendingCustomer && st.totalCartons > 0);
                 }
 
                 if (include) {
-                    results.push({ uid, customer: c, joinDateStr, stats: st, overdueDays, filterVal });
+                    results.push({ uid, customer: c, joinDateStr, stats: st, overdueDays, filterVal, isPendingCustomer, isNewCustomer, isDelayedCustomer });
                 }
             }
 
-            if (filterVal.startsWith('AVG_')) {
-                results.sort((a, b) => b.stats.avgGapDays - a.stats.avgGapDays);
-            } else if (filterVal !== 'ALL' && filterVal !== 'NEVER') {
+            if (filterVal === 'AVG_WITHDRAWALS') {
+                results.sort((a, b) => b.stats.avgCartonsPerDay - a.stats.avgCartonsPerDay);
+            } else if (filterVal === 'DELAYED') {
                 results.sort((a, b) => b.stats.daysSinceLast - a.stats.daysSinceLast);
+            } else if (filterVal === 'NEW') {
+                results.sort((a, b) => b.joinDateStr.localeCompare(a.joinDateStr));
             }
 
             return results;
@@ -10374,32 +10445,38 @@ function exportClientWithdrawalsExcel() {
             }
 
             if (filteredList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" style="color:#64748b; padding:14px;">لا يوجد عملاء مطابقون لفترة التباعد المختارة حالياً.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" style="color:#64748b; padding:14px;">لا يوجد عملاء مطابقون للتصنيف المختار حالياً.</td></tr>`;
                 return;
             }
 
             let html = '';
             filteredList.forEach(item => {
-                const { uid, customer: c, joinDateStr, stats: intervalStats, overdueDays, filterVal } = item;
+                const { uid, customer: c, joinDateStr, stats: intervalStats, overdueDays, isPendingCustomer, isNewCustomer, isDelayedCustomer } = item;
                 let typeBadge = c.customerType === 'wholesale' ? '<span style="color:#16a34a; font-weight:bold;">جملة</span>' : 
                                (c.customerType === 'retail' ? '<span style="color:#2563eb; font-weight:bold;">قطاعي</span>' : '<span style="color:#d97706;">معلق</span>');
 
-                let exceededBadge = '';
-                if (overdueDays > 0 && filterVal !== 'ALL') {
-                    exceededBadge = `<div style="margin-top:2px;"><span style="background:#fee2e2; color:#dc2626; padding:1px 5px; border-radius:4px; font-weight:bold; font-size:10px;">🔴 متجاوز بـ ${overdueDays} يوم</span></div>`;
-                }
-const safeCustName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    let spacingHtml = intervalStats.totalOrders === 0
-        ? '<span style="color:#64748b; font-size:10.5px;">لم يسحب بعد</span>'
-        : `<div style="font-size:10.5px; line-height:1.5;">
-            آخر فاتورة: <b>${intervalStats.lastOrder}</b> (${intervalStats.lastInvoiceTotal} ج.م)<br>
-            منذ آخر سحبة: <b style="color:${intervalStats.isDelayed || overdueDays > 0 ? '#dc2626' : '#16a34a'};">${intervalStats.daysSinceLast} يوم</b> ${intervalStats.isDelayed ? '⚠️' : '✅'}
-            ${intervalStats.totalOrders > 1 ? `<br>متوسط التباعد: <b>${intervalStats.avgGapDays} يوم</b>` : ''}
-            ${exceededBadge}
-            <button type="button" class="btn btn-info" style="padding:2px 7px; font-size:10px; width:auto; margin-top:3px;" onclick="viewLastClientInvoice('${safeCustName}')">🧾 عرض آخر فاتورة</button>
-           </div>`;
+                let classifBadge = isPendingCustomer
+                    ? '<span style="background:#fef3c7; color:#b45309; padding:1px 6px; border-radius:4px; font-weight:bold; font-size:10px;">⏳ عميل معلق</span>'
+                    : (isDelayedCustomer
+                        ? `<span style="background:#fee2e2; color:#dc2626; padding:1px 6px; border-radius:4px; font-weight:bold; font-size:10px;">⚠️ عميل متأخر${overdueDays > 0 ? ' (' + overdueDays + ' ي)' : ''}</span>`
+                        : (isNewCustomer
+                            ? '<span style="background:#e0f2fe; color:#0369a1; padding:1px 6px; border-radius:4px; font-weight:bold; font-size:10px;">🆕 عميل جديد</span>'
+                            : '<span style="background:#dcfce7; color:#15803d; padding:1px 6px; border-radius:4px; font-weight:bold; font-size:10px;">✅ نشط ومنتظم</span>'));
 
-                const rowHighlight = (intervalStats.isDelayed || overdueDays > 0) ? 'background:#fff1f2;' : '';
+                const safeCustName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const avgBlockHtml = `<div style="margin-top:3px; color:#0369a1; font-weight:bold;">📦 إجمالي: ${intervalStats.totalCartons} ك ÷ ${intervalStats.daysSinceJoin} يوم = <span style="color:#15803d;">${intervalStats.avgCartonsPerDay} ك/يوم</span> (${intervalStats.avgCartonsPerMonth} ك/شهر)</div>`;
+
+                let spacingHtml = intervalStats.totalOrders === 0
+                    ? `<div style="font-size:10.5px; line-height:1.5;">${classifBadge}<br><span style="color:#64748b;">لم يسحب بعد (${intervalStats.daysSinceJoin} يوم من التسجيل)</span></div>`
+                    : `<div style="font-size:10.5px; line-height:1.5;">
+                        ${classifBadge}<br>
+                        آخر فاتورة: <b>${intervalStats.lastOrder}</b> (${intervalStats.lastInvoiceTotal} ج.م)<br>
+                        منذ آخر سحبة: <b style="color:${intervalStats.isDelayed ? '#dc2626' : '#16a34a'};">${intervalStats.daysSinceLast} يوم</b>
+                        ${avgBlockHtml}
+                        <button type="button" class="btn btn-info" style="padding:2px 7px; font-size:10px; width:auto; margin-top:3px;" onclick="viewLastClientInvoice('${safeCustName}')">🧾 عرض آخر فاتورة</button>
+                       </div>`;
+
+                const rowHighlight = isDelayedCustomer ? 'background:#fff1f2;' : '';
                 html += `
                     <tr style="${rowHighlight}">
                         <td><input type="checkbox" class="client-row-checkbox" value="${uid}"></td>
@@ -10435,9 +10512,9 @@ const safeCustName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
                 const c = item.customer;
                 const st = item.stats;
                 const typeText = c.customerType === 'wholesale' ? 'جملة' : (c.customerType === 'retail' ? 'قطاعي' : 'معلق');
-                const statusText = st.totalOrders === 0
-                    ? 'لم يسحب بعد'
-                    : (item.overdueDays > 0 ? `متجاوز بـ ${item.overdueDays} يوم` : (st.isDelayed ? 'متأخر عن معدله' : 'منتظم'));
+                const statusText = item.isPendingCustomer
+                    ? 'عميل معلق'
+                    : (item.isDelayedCustomer ? 'عميل متأخر' : (item.isNewCustomer ? 'عميل جديد' : 'نشط ومنتظم'));
 
                 return {
                     "م": idx + 1,
@@ -10447,15 +10524,15 @@ const safeCustName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
                     "القرية": c.village || '',
                     "الهاتف": c.phone || '',
                     "الفئة": typeText,
-                    "تاريخ الانضمام": st.joinDate,
-                    "عدد المسحوبات": st.totalOrders,
-                    "أول سحبة": st.firstOrder,
+                    "تاريخ التسجيل": st.joinDate,
+                    "المدة من التسجيل لليوم (يوم)": st.daysSinceJoin,
+                    "إجمالي الكراتين المصروفة": st.totalCartons,
+                    "متوسط مسحوبات العميل (كرتونة/يوم)": st.avgCartonsPerDay,
+                    "المتوسط الشهري (كرتونة/شهر)": st.avgCartonsPerMonth,
+                    "عدد الفواتير": st.totalOrders,
                     "آخر سحبة": st.lastOrder,
-                    "متوسط التباعد بين المسحوبات (يوم)": st.totalOrders > 1 ? st.avgGapDays : 0,
-                    "أقصى فترة انقطاع (يوم)": st.totalOrders > 1 ? st.maxGapDays : 0,
-                    "عدد الأيام منذ آخر سحبة": st.totalOrders > 0 ? st.daysSinceLast : 0,
-                    "مقدار التجاوز (يوم)": item.overdueDays,
-                    "الحالة / التصنيف": statusText
+                    "أيام منذ آخر سحبة": st.totalOrders > 0 ? st.daysSinceLast : 0,
+                    "التصنيف": statusText
                 };
             });
 
@@ -10763,11 +10840,20 @@ function getClientAllInvoices(clientName, custObj = null) {
 function getClientWithdrawalAnalytics(clientName, custObj = null) {
     const joinDate = getCustomerJoinDate(clientName, custObj);
     const sales = getClientAllInvoices(clientName, custObj);
+    const msPerDay = 1000 * 60 * 60 * 24;
+    const now = new Date();
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const joinMidnight = parseLocalDateMidnight(joinDate) || todayMidnight;
+    const daysSinceJoin = Math.max(1, Math.round((todayMidnight - joinMidnight) / msPerDay));
 
     if (sales.length === 0) {
         return {
             joinDate,
+            daysSinceJoin,
             totalOrders: 0,
+            totalCartons: 0,
+            avgCartonsPerDay: 0,
+            avgCartonsPerMonth: 0,
             firstOrder: '-',
             lastOrder: '-',
             lastInvoice: null,
@@ -10781,7 +10867,23 @@ function getClientWithdrawalAnalytics(clientName, custObj = null) {
         };
     }
 
-    const msPerDay = 1000 * 60 * 60 * 24;
+    let totalCartons = 0;
+    sales.forEach(inv => {
+        if (Array.isArray(inv.items) && inv.items.length > 0) {
+            inv.items.forEach(it => {
+                const q = parseFloat(it.qty) || 0;
+                totalCartons += (it.unit === 'كرتونة') ? q : (q / 50);
+            });
+        } else if (inv.cartons) {
+            totalCartons += parseFloat(inv.cartons) || 0;
+        } else if (inv.totalQty) {
+            totalCartons += (parseFloat(inv.totalQty) || 0) / 50;
+        }
+    });
+    totalCartons = parseFloat(totalCartons.toFixed(2));
+    const avgCartonsPerDay = parseFloat((totalCartons / daysSinceJoin).toFixed(3));
+    const avgCartonsPerMonth = parseFloat(((totalCartons / daysSinceJoin) * 30).toFixed(2));
+
     let gaps = [];
     for (let i = 1; i < sales.length; i++) {
         const diffDays = Math.max(0, Math.round((sales[i].sortTime - sales[i - 1].sortTime) / msPerDay));
@@ -10793,14 +10895,16 @@ function getClientWithdrawalAnalytics(clientName, custObj = null) {
 
     // آخر سحبة = آخر فاتورة في الترتيب الزمني
     const lastInv = sales[sales.length - 1];
-    const now = new Date();
-    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const daysSinceLast = Math.max(0, Math.round((todayMidnight - lastInv.sortTime) / msPerDay));
     const isDelayed = (avgGap > 0 && daysSinceLast > avgGap * 1.5) || (avgGap === 0 && daysSinceLast > 14);
 
     return {
         joinDate,
+        daysSinceJoin,
         totalOrders: sales.length,
+        totalCartons,
+        avgCartonsPerDay,
+        avgCartonsPerMonth,
         firstOrder: sales[0].date,
         lastOrder: lastInv.date,
         lastInvoice: lastInv,
@@ -14824,32 +14928,39 @@ function getWarehouseTypeBadge(whId) {
         : '<span style="background:#e0f2fe; color:#0369a1; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:bold;">🚚 تحميل فقط</span>';
 }
 
-function logWarehouseInboundTransaction({ warehouseId, sourceWarehouseId, sourceLabel, productCode, productName, qtyCartons, buyPrice, sellPrice, date }) {
-    if (!warehouseId || qtyCartons <= 0) return;
+function logWarehouseInboundTransaction({ opType = 'inbound', warehouseId, sourceWarehouseId, sourceLabel, productCode, productName, qtyCartons, prevStock = null, newStock = null, buyPrice, sellPrice, date }) {
+    if (!warehouseId || (opType !== 'stock_edit' && qtyCartons <= 0)) return;
     const bPrice = parseFloat(buyPrice) || 0;
     const sPrice = parseFloat(sellPrice) || 0;
-    const totalBuy = parseFloat((qtyCartons * bPrice).toFixed(2));
-    const totalSell = parseFloat((qtyCartons * sPrice).toFixed(2));
+    const absQty = parseFloat(qtyCartons) || 0;
+    const totalBuy = parseFloat((absQty * bPrice).toFixed(2));
+    const totalSell = parseFloat((absQty * sPrice).toFixed(2));
     const diff = parseFloat((totalSell - totalBuy).toFixed(2));
     const tx = {
         id: 'wtx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        opType,
         date: date || new Date().toISOString().split('T')[0],
+        time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
         warehouseId,
         warehouseName: cloudWarehouses[warehouseId]?.name || warehouseId,
-        sourceWarehouseId: sourceWarehouseId || '',
-        sourceLabel: sourceLabel || (cloudWarehouses[sourceWarehouseId]?.name || 'شحنة / وارد'),
+        sourceWarehouseId: sourceWarehouseId || 'NONE',
+        sourceLabel: sourceLabel || (sourceWarehouseId && sourceWarehouseId !== 'NONE' ? (cloudWarehouses[sourceWarehouseId]?.name || sourceWarehouseId) : 'وارد مباشر'),
         productCode: String(productCode || ''),
         productName: productName || '',
-        qtyCartons: parseFloat(qtyCartons),
+        qtyCartons: absQty,
+        prevStock,
+        newStock,
         buyPrice: bPrice,
         sellPrice: sPrice,
         totalBuy,
         totalSell,
         diff,
+        performedBy: (currentDelegate && currentDelegate.name) ? currentDelegate.name : 'المدير',
         createdAt: Date.now()
     };
     warehouseTransactions.push(tx);
     db.ref('warehouseTransactions/' + tx.id).set(tx).catch(() => {});
+    if (currentActiveTab === 'warehouseLogs') renderWarehouseLogsTable();
 }
 
 const _origPopulateAllWarehouseSelects = populateAllWarehouseSelects;
@@ -15063,8 +15174,8 @@ addStockToWarehouseDirect = function() {
     const buyPrice = parseFloat(document.getElementById('inboundBuyPriceInput')?.value) || parseFloat(prod.price) || systemSettings.defaultCartonPrice || 23925;
     const sellPrice = parseFloat(document.getElementById('inboundSellPriceInput')?.value) || buyPrice;
 
-    if (isSalesWarehouse(targetWh) || targetWh === 'mohamed') {
-        logWarehouseInboundTransaction({
+    logWarehouseInboundTransaction({
+            opType: 'inbound',
             warehouseId: targetWh,
             sourceWarehouseId: sourceWh,
             sourceLabel: sourceWh !== 'NONE' ? (cloudWarehouses[sourceWh]?.name || sourceWh) : 'وارد مباشر',
@@ -15075,7 +15186,6 @@ addStockToWarehouseDirect = function() {
             sellPrice,
             date
         });
-    }
 
     db.ref('productsList').set(products).then(() => {
         const srcMsg = sourceWh !== 'NONE' ? ` وتم الخصم من (${cloudWarehouses[sourceWh]?.name || sourceWh})` : '';
@@ -15118,8 +15228,8 @@ transferStockBetweenWarehouses = function() {
     const buyPrice = parseFloat(document.getElementById('transferBuyPriceInput')?.value) || parseFloat(prod.price) || systemSettings.defaultCartonPrice || 23925;
     const sellPrice = parseFloat(document.getElementById('transferSellPriceInput')?.value) || buyPrice;
 
-    if (isSalesWarehouse(toWh) || toWh === 'mohamed') {
-        logWarehouseInboundTransaction({
+    logWarehouseInboundTransaction({
+            opType: 'transfer',
             warehouseId: toWh,
             sourceWarehouseId: fromWh,
             sourceLabel: `تحويل من ${cloudWarehouses[fromWh]?.name || fromWh}`,
@@ -15130,7 +15240,6 @@ transferStockBetweenWarehouses = function() {
             sellPrice,
             date
         });
-    }
 
     db.ref('productsList').set(products).then(() => {
         showToast(`✅ تم تحويل ${qty} كرتونة من (${prod.name}) من ${cloudWarehouses[fromWh]?.name} إلى ${cloudWarehouses[toWh]?.name}!`, "success");
@@ -15632,6 +15741,7 @@ const SYSTEM_TABS_REGISTRY = [
     { key: 'invoice', btnId: 'tabNewInvoice', label: '📝 فاتورة' },
     { key: 'clientQuota', btnId: 'tabClientQuota', label: '🎯 محصص العملاء' },
     { key: 'warehouse', btnId: 'tabWarehouse', label: '📦 المخزن وتزويد الأصناف' },
+    { key: 'warehouseLogs', btnId: 'tabWarehouseLogs', label: '📋 سجل عمليات المخازن' },
     { key: 'clientsManage', btnId: 'tabClientsManage', label: '👥 إدارة العملاء' },
     { key: 'pendingOrders', btnId: 'tabPendingOrders', label: '🔔 طلبات العملاء وموافقات الحصص' },
     { key: 'saved', btnId: 'tabSavedInvoices', label: '📂 الفواتير' },
@@ -16275,6 +16385,8 @@ const GRANULAR_PERMS_GROUPS = [
             { key: 'wh_transfer', label: 'تحويل البضاعة بين المخازن' },
             { key: 'wh_manage_list', label: 'إضافة / تعديل / حذف المخازن نفسها' },
             { key: 'wh_view_profit', label: 'رؤية تقرير مخزن محمد (سعر الشراء والبيع والربح/الخسارة)' },
+            { key: 'wh_view_logs', label: 'رؤية تبويب سجل عمليات المخازن' },
+            { key: 'wh_edit_undo_logs', label: 'تعديل والتراجع (استرجاع) عن عمليات المخازن' },
             { key: 'menof_edit', label: 'تسجيل وتعديل وحذف الشحنات' }
         ]
     },
@@ -17537,7 +17649,7 @@ async function downloadWaQuotaCardImage(idx) {
     showToast(copied ? '🖼️ تم تحميل صورة الجدول ونسخها للحافظة (الصقها مباشرة في واتساب)!' : '🖼️ تم تحميل صورة الجدول الشيك بنجاح!', 'success');
 }
 
-// إرسال صورة الجدول + النص للعميل على واتساب (مشاركة مباشرة على الموبايل أو نسخ تلقائي + فتح الشات على الكمبيوتر)
+// إرسال صورة الجدول + النص للعميل على واتساب (مشاركة مباشرة على الموبايل أو نسخ فوري للحافظة + فتح الشات بنص جاهز)
 sendSingleWhatsappQuota = async function(idx) {
     const row = waQuotaRows[idx];
     if (!row) return false;
@@ -17547,46 +17659,57 @@ sendSingleWhatsappQuota = async function(idx) {
     }
 
     const text = buildWhatsappQuotaMessage(row);
-    const imgData = await generateWaQuotaCardBlob(idx);
-
-    // 1) على الموبايل: مشاركة الصورة مباشرة عبر قائمة المشاركة إلى واتساب
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isMobile && imgData && navigator.share && navigator.canShare) {
-        try {
-            const imgFile = new File([imgData.blob], imgData.fileName, { type: 'image/png' });
-            if (navigator.canShare({ files: [imgFile] })) {
-                await navigator.share({
-                    files: [imgFile],
-                    title: `جدول حصة ${row.client || ''}`,
-                    text: text
-                });
-                row.sent = true;
-                renderWhatsappQuotaTable();
-                showToast("✅ تم فتح مشاركة الصورة لواتساب بنجاح!", "success");
-                return true;
+
+    // 1) على الموبايل: مشاركة صورة الجدول + الرسالة مباشرة إلى تطبيق واتساب (تظهر جاهزة على زر الإرسال)
+    if (isMobile && navigator.share) {
+        const imgData = await generateWaQuotaCardBlob(idx);
+        if (imgData && navigator.canShare) {
+            try {
+                const imgFile = new File([imgData.blob], imgData.fileName, { type: 'image/png' });
+                if (navigator.canShare({ files: [imgFile] })) {
+                    await navigator.share({
+                        files: [imgFile],
+                        title: `جدول حصة ${row.client || ''}`,
+                        text: text
+                    });
+                    row.sent = true;
+                    renderWhatsappQuotaTable();
+                    showToast("✅ تم تصدير صورة الجدول والرسالة لواتساب — اضغط إرسال!", "success");
+                    return true;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return false;
             }
-        } catch (err) {
-            if (err && err.name === 'AbortError') return false;
         }
     }
 
-    // 2) على الكمبيوتر / واتساب ويب: نسخ الصورة تلقائياً للحافظة قبل فتح نافذة الشات
+    // 2) على الكمبيوتر: نسخ صورة الجدول عبر Promise داخل ClipboardItem فوراً أثناء ضغطة الزر لضمان نجاح النسخ دائماً
     let copied = false;
-    if (imgData && navigator.clipboard && window.ClipboardItem) {
+    let fallbackImgData = null;
+    if (navigator.clipboard && window.ClipboardItem) {
         try {
-            await navigator.clipboard.write([new ClipboardItem({ 'image/png': imgData.blob })]);
+            const blobPromise = generateWaQuotaCardBlob(idx).then(res => {
+                fallbackImgData = res;
+                return res ? res.blob : new Blob([], { type: 'image/png' });
+            });
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
             copied = true;
-        } catch (e) {}
+        } catch (e) {
+            copied = false;
+        }
     }
 
-    // إذا تعذر النسخ التلقائي للحافظة، يتم تنزيل الصورة تلقائياً لإرفاقها بسهولة
-    if (imgData && !copied) {
-        const dlUrl = URL.createObjectURL(imgData.blob);
-        const a = document.createElement('a');
-        a.href = dlUrl;
-        a.download = imgData.fileName;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(dlUrl), 2000);
+    if (!copied) {
+        fallbackImgData = fallbackImgData || await generateWaQuotaCardBlob(idx);
+        if (fallbackImgData) {
+            const dlUrl = URL.createObjectURL(fallbackImgData.blob);
+            const a = document.createElement('a');
+            a.href = dlUrl;
+            a.download = fallbackImgData.fileName;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(dlUrl), 2000);
+        }
     }
 
     const url = `https://web.whatsapp.com/send?phone=${row.waPhone}&text=${encodeURIComponent(text)}`;
@@ -17595,11 +17718,247 @@ sendSingleWhatsappQuota = async function(idx) {
     renderWhatsappQuotaTable();
     showToast(
         copied
-            ? "✅ تم نسخ صورة الجدول وفتح شات العميل — اضغط (Ctrl+V) داخل الشات لإرسال الصورة فوراً!"
-            : "📥 تم تحميل صورة الجدول وفتح شات العميل — اسحب الصورة إلى الشات لإرسالها!",
+            ? "✅ تم نسخ صورة الجدول وفتح شات العميل والرسالة مكتوبة — اضغط (Ctrl+V) ثم Enter للإرسال فوراً!"
+            : "📥 تم تحميل صورة الجدول وفتح شات العميل — اسحب الصورة إلى الشات واضغط إرسال!",
         "success"
     );
     return true;
+};
+
+
+// ==================== سجل عمليات المخازن + التعديل والتراجع التلقائي عن الأرصدة ====================
+function populateWarehouseLogsFilter() {
+    const sel = document.getElementById('whLogsWarehouseFilter');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    const whEntries = Object.values(cloudWarehouses || {});
+    sel.innerHTML = '<option value="ALL">كل المخازن</option>' +
+        whEntries.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+    if (prev === 'ALL' || cloudWarehouses[prev]) sel.value = prev;
+}
+
+function renderWarehouseLogsTable() {
+    populateWarehouseLogsFilter();
+    const tbody = document.getElementById('warehouseLogsTableBody');
+    if (!tbody) return;
+
+    const whFilter = document.getElementById('whLogsWarehouseFilter')?.value || 'ALL';
+    const typeFilter = document.getElementById('whLogsTypeFilter')?.value || 'ALL';
+    const fromDate = document.getElementById('whLogsFromDate')?.value || '';
+    const toDate = document.getElementById('whLogsToDate')?.value || '';
+    const q = (document.getElementById('whLogsSearchInput')?.value || '').trim().toLowerCase();
+
+    const filtered = (warehouseTransactions || []).filter(tx => {
+        if (!tx) return false;
+        const op = tx.opType || ((tx.sourceLabel || '').startsWith('تحويل') ? 'transfer' : 'inbound');
+        if (whFilter !== 'ALL' && tx.warehouseId !== whFilter && tx.sourceWarehouseId !== whFilter) return false;
+        if (typeFilter !== 'ALL' && op !== typeFilter) return false;
+        if (fromDate && tx.date < fromDate) return false;
+        if (toDate && tx.date > toDate) return false;
+        if (q) {
+            const pMatch = (tx.productName || '').toLowerCase().includes(q) || (tx.productCode || '').toLowerCase().includes(q);
+            const uMatch = (tx.performedBy || '').toLowerCase().includes(q);
+            const wMatch = (tx.warehouseName || '').toLowerCase().includes(q) || (tx.sourceLabel || '').toLowerCase().includes(q);
+            if (!pMatch && !uMatch && !wMatch) return false;
+        }
+        return true;
+    });
+
+    let sumIn = 0, sumTr = 0;
+    filtered.forEach(tx => {
+        const op = tx.opType || ((tx.sourceLabel || '').startsWith('تحويل') ? 'transfer' : 'inbound');
+        if (op === 'inbound') sumIn += parseFloat(tx.qtyCartons) || 0;
+        else if (op === 'transfer') sumTr += parseFloat(tx.qtyCartons) || 0;
+    });
+
+    if (document.getElementById('whLogsKpiCount')) document.getElementById('whLogsKpiCount').innerText = filtered.length;
+    if (document.getElementById('whLogsKpiInbound')) document.getElementById('whLogsKpiInbound').innerText = `${Number(sumIn.toFixed(2))} كرتونة`;
+    if (document.getElementById('whLogsKpiTransfer')) document.getElementById('whLogsKpiTransfer').innerText = `${Number(sumTr.toFixed(2))} كرتونة`;
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b; padding:14px;">لا توجد عمليات مسجلة على المخازن مطابقة للبحث.</td></tr>';
+        return;
+    }
+
+    const canModify = hasPerm('wh_edit_undo_logs');
+    const opBadges = {
+        inbound: '<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:bold;">📥 إضافة / وارد</span>',
+        transfer: '<span style="background:#f3e8ff; color:#7e22ce; padding:2px 6px; border-radius:4px; font-weight:bold;">🔄 تحويل</span>',
+        stock_edit: '<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px; font-weight:bold;">✏️ تعديل رصيد</span>'
+    };
+
+    tbody.innerHTML = filtered.slice().reverse().map(tx => {
+        const op = tx.opType || ((tx.sourceLabel || '').startsWith('تحويل') ? 'transfer' : 'inbound');
+        const fromName = (tx.sourceWarehouseId && tx.sourceWarehouseId !== 'NONE' && tx.sourceWarehouseId !== 'shipment')
+            ? (cloudWarehouses[tx.sourceWarehouseId]?.name || tx.sourceLabel || tx.sourceWarehouseId)
+            : (tx.sourceLabel || '-');
+        const toName = cloudWarehouses[tx.warehouseId]?.name || tx.warehouseName || tx.warehouseId;
+        const qtyDisplay = op === 'stock_edit'
+            ? `${tx.prevStock ?? '-'} ⬅️ <b>${tx.newStock ?? '-'}</b> (${tx.qtyCartons >= 0 ? '+' : ''}${tx.qtyCartons})`
+            : `<b style="color:#0284c7;">${tx.qtyCartons} ك</b>`;
+        const priceInfo = `شراء: ${Number(tx.buyPrice || 0).toLocaleString()}<br>بيع: ${Number(tx.sellPrice || 0).toLocaleString()}`;
+        const actionsHtml = canModify
+            ? `<button type="button" class="btn btn-warning" style="padding:3px 7px; font-size:10.5px; width:auto; margin:1px;" onclick="editWarehouseLogEntry('${tx.id}')">✏️ تعديل</button>
+               <button type="button" class="btn btn-danger" style="padding:3px 7px; font-size:10.5px; width:auto; margin:1px;" onclick="undoWarehouseLogEntry('${tx.id}')">↩️ تراجع</button>`
+            : '<span style="color:#94a3b8; font-size:10.5px;">عرض فقط</span>';
+
+        return `
+            <tr>
+                <td>${tx.date}<br><small style="color:#64748b;">${tx.time || ''}</small></td>
+                <td>${opBadges[op] || op}</td>
+                <td>${fromName}</td>
+                <td><b>${toName}</b></td>
+                <td><b>${tx.productName || '-'}</b><br><small style="color:#64748b;">${tx.productCode || ''}</small></td>
+                <td>${qtyDisplay}</td>
+                <td style="font-size:10.5px;">${priceInfo}</td>
+                <td><b>${tx.performedBy || 'المدير'}</b>${tx.editedBy ? '<br><small style="color:#b45309;">عدّل: ' + tx.editedBy + '</small>' : ''}</td>
+                <td style="white-space:nowrap;">${actionsHtml}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function editWarehouseLogEntry(txId) {
+    if (!hasPerm('wh_edit_undo_logs')) {
+        showToast("❌ ليس لديك صلاحية تعديل عمليات المخازن.", "error");
+        return;
+    }
+    const tx = warehouseTransactions.find(t => t.id === txId);
+    if (!tx) return;
+    const op = tx.opType || ((tx.sourceLabel || '').startsWith('تحويل') ? 'transfer' : 'inbound');
+    if (op === 'stock_edit') {
+        showToast("ℹ️ لتعديل رصيد يدوي، استخدم زر ↩️ تراجع أو عدّل رصيد الصنف مباشرة.", "info");
+        return;
+    }
+
+    const newQtyStr = prompt(`تعديل كمية الكراتين لـ (${tx.productName}) في (${tx.warehouseName}):`, tx.qtyCartons);
+    if (newQtyStr === null) return;
+    const newQty = parseFloat(newQtyStr);
+    if (isNaN(newQty) || newQty <= 0) {
+        showToast("❌ أدخل كمية كراتين صحيحة أكبر من صفر.", "error");
+        return;
+    }
+
+    const newBuyStr = prompt(`تعديل سعر الشراء / التكلفة للكرتونة:`, tx.buyPrice || 0);
+    if (newBuyStr === null) return;
+    const newSellStr = prompt(`تعديل سعر البيع للكرتونة:`, tx.sellPrice || 0);
+    if (newSellStr === null) return;
+
+    const oldQty = parseFloat(tx.qtyCartons) || 0;
+    const delta = newQty - oldQty;
+    const prod = products.find(p => String(p.code) === String(tx.productCode) || p.name === tx.productName);
+
+    if (prod && Math.abs(delta) > 0.0001) {
+        if (tx.sourceWarehouseId && tx.sourceWarehouseId !== 'NONE' && tx.sourceWarehouseId !== 'shipment' && cloudWarehouses[tx.sourceWarehouseId]) {
+            const srcCur = getProductWarehouseStock(prod, tx.sourceWarehouseId);
+            if (delta > 0 && srcCur < delta) {
+                showToast(`❌ رصيد المصدر (${cloudWarehouses[tx.sourceWarehouseId].name}) الحالي (${srcCur} ك) لا يكفي لزيادة ${delta} كرتونة!`, "error");
+                return;
+            }
+            setProductWarehouseStock(prod, tx.sourceWarehouseId, srcCur - delta);
+        }
+        const destCur = getProductWarehouseStock(prod, tx.warehouseId);
+        setProductWarehouseStock(prod, tx.warehouseId, destCur + delta);
+        await db.ref('productsList').set(products);
+    }
+
+    tx.qtyCartons = newQty;
+    tx.buyPrice = parseFloat(newBuyStr) || 0;
+    tx.sellPrice = parseFloat(newSellStr) || 0;
+    tx.totalBuy = parseFloat((newQty * tx.buyPrice).toFixed(2));
+    tx.totalSell = parseFloat((newQty * tx.sellPrice).toFixed(2));
+    tx.diff = parseFloat((tx.totalSell - tx.totalBuy).toFixed(2));
+    tx.editedBy = (currentDelegate && currentDelegate.name) ? currentDelegate.name : 'المدير';
+    tx.editedAt = new Date().toISOString();
+
+    await db.ref('warehouseTransactions/' + tx.id).set(tx);
+    showToast("✅ تم تعديل العملية وتحديث أرصدة المخازن تلقائياً!", "success");
+    renderWarehouseTable();
+    renderSalesWarehouseReport();
+    renderWarehouseLogsTable();
+}
+
+async function undoWarehouseLogEntry(txId) {
+    if (!hasPerm('wh_edit_undo_logs')) {
+        showToast("❌ ليس لديك صلاحية التراجع عن عمليات المخازن.", "error");
+        return;
+    }
+    const tx = warehouseTransactions.find(t => t.id === txId);
+    if (!tx) return;
+    const op = tx.opType || ((tx.sourceLabel || '').startsWith('تحويل') ? 'transfer' : 'inbound');
+
+    const ok = await showCustomConfirm(`⚠️ هل تريد التراجع عن هذه العملية (${tx.productName} — ${tx.qtyCartons} كرتونة) وإعادة أرصدة المخازن كما كانت؟`);
+    if (!ok) return;
+
+    const prod = products.find(p => String(p.code) === String(tx.productCode) || p.name === tx.productName);
+    if (prod) {
+        if (op === 'stock_edit' && tx.prevStock !== null && tx.prevStock !== undefined) {
+            setProductWarehouseStock(prod, tx.warehouseId, parseFloat(tx.prevStock) || 0);
+        } else {
+            const destCur = getProductWarehouseStock(prod, tx.warehouseId);
+            setProductWarehouseStock(prod, tx.warehouseId, destCur - (parseFloat(tx.qtyCartons) || 0));
+            if (tx.sourceWarehouseId && tx.sourceWarehouseId !== 'NONE' && tx.sourceWarehouseId !== 'shipment' && cloudWarehouses[tx.sourceWarehouseId]) {
+                const srcCur = getProductWarehouseStock(prod, tx.sourceWarehouseId);
+                setProductWarehouseStock(prod, tx.sourceWarehouseId, srcCur + (parseFloat(tx.qtyCartons) || 0));
+            }
+        }
+        await db.ref('productsList').set(products);
+    }
+
+    warehouseTransactions = warehouseTransactions.filter(t => t.id !== txId);
+    await db.ref('warehouseTransactions/' + txId).remove();
+    showToast("↩️ تم التراجع عن العملية واسترجاع أرصدة المخازن بنجاح!", "success");
+    renderWarehouseTable();
+    renderSalesWarehouseReport();
+    renderWarehouseLogsTable();
+}
+
+function exportWarehouseLogsExcel() {
+    const rows = (warehouseTransactions || []).map((tx, i) => ({
+        "م": i + 1,
+        "التاريخ": tx.date || '',
+        "الوقت": tx.time || '',
+        "النوع": tx.opType === 'transfer' ? 'تحويل' : (tx.opType === 'stock_edit' ? 'تعديل رصيد' : 'إضافة / وارد'),
+        "المصدر": tx.sourceLabel || '-',
+        "المخزن المستلم": tx.warehouseName || tx.warehouseId,
+        "الصنف": tx.productName || '',
+        "الكمية (كرتونة)": tx.qtyCartons || 0,
+        "سعر التكلفة": tx.buyPrice || 0,
+        "سعر البيع": tx.sellPrice || 0,
+        "المنفّذ": tx.performedBy || 'المدير'
+    }));
+    if (!rows.length) { showToast("⚠️ لا توجد عمليات مسجلة للتصدير.", "warning"); return; }
+    const ws = XLSX.utils.json_to_sheet(rows);
+    if (!ws['!views']) ws['!views'] = [];
+    ws['!views'].push({ rightToLeft: true });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "سجل_عمليات_المخازن");
+    XLSX.writeFile(wb, `سجل_عمليات_المخازن_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+const _origSwitchTabWhLogs = switchTab;
+switchTab = function(tabKey) {
+    _origSwitchTabWhLogs(tabKey);
+    if (tabKey === 'warehouseLogs') {
+        const el = document.getElementById('sectionWarehouseLogs');
+        if (el) el.style.display = 'block';
+        const btn = document.getElementById('tabWarehouseLogs');
+        if (btn) btn.classList.add('active');
+        renderWarehouseLogsTable();
+    } else {
+        const el = document.getElementById('sectionWarehouseLogs');
+        if (el) el.style.display = 'none';
+        const btn = document.getElementById('tabWarehouseLogs');
+        if (btn) btn.classList.remove('active');
+    }
+};
+
+const _origSetupUserTabsWhLogs = setupUserTabs;
+setupUserTabs = function() {
+    _origSetupUserTabsWhLogs();
+    if (currentPortalCustomer || !currentDelegate) return;
+    const btn = document.getElementById('tabWarehouseLogs');
+    if (btn) btn.style.display = hasPerm('wh_view_logs') ? 'block' : 'none';
 };
 
 </script>
