@@ -8383,14 +8383,8 @@ async function handleLogin() {
             let targetInv = cloudSales.find(s => String(s.id) === String(id));
             if (!targetInv) return;
 
-            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
-            const isCreator = (currentDelegate && (
-                String(targetInv.delegateCode || '').trim().toLowerCase() === String(currentDelegate.code || '').trim().toLowerCase() ||
-                (targetInv.delegateName && currentDelegate.name && String(targetInv.delegateName).trim() === String(currentDelegate.name).trim())
-            ));
-
-            if (!isAdm && !isCreator) {
-                showToast("❌ صلاحية إلغاء الفاتورة متاحة للمندوب صاحب الفاتورة أو المدير فقط.", "error");
+            if (!hasPerm('inv_cancel')) {
+                showToast("❌ ليس لديك صلاحية إلغاء الفواتير.", "error");
                 return;
             }
             const ok = await showCustomConfirm("⚠️ هل أنت متأكد من إلغاء هذه الفاتورة؟ (ستظل ظاهرة كملغاة ولن تُخصم من السيارة أو تدخل في الحسابات)");
@@ -8428,8 +8422,8 @@ async function handleLogin() {
             const selectedRoute = document.getElementById('savedFilterRoute')?.value || 'ALL';
             const fromDate = document.getElementById('savedFilterFrom')?.value;
             const toDate = document.getElementById('savedFilterTo')?.value;
-            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
-            const canViewAll = (isAdm || (currentDelegate && currentDelegate.role === 'fleet'));
+            const isAdm = (typeof isSuperAdmin === 'function' ? isSuperAdmin() : (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin')));
+            const canViewAll = (isAdm || hasPerm('inv_view_all'));
 
             let filtered = cloudSales.filter(s => {
                 if (currentDelegate) {
@@ -8464,10 +8458,10 @@ async function handleLogin() {
                     String(inv.delegateCode || '').trim().toLowerCase() === String(currentDelegate.code || '').trim().toLowerCase() ||
                     (inv.delegateName && currentDelegate.name && String(inv.delegateName).trim() === String(currentDelegate.name).trim())
                 ));
-                if (isAdm) {
+                if (hasPerm('inv_edit_saved')) {
                     actionButtons += `<button class="btn btn-warning" style="padding:2px 6px; font-size:10px; width:auto; display:inline-block;" onclick="openEditInvoiceModal('${inv.id}')">✏️ تعديل</button> `;
                 }
-                if (!isCancelled && (isAdm || isCreator)) {
+                if (!isCancelled && hasPerm('inv_cancel')) {
                     actionButtons += `<button class="btn btn-danger" style="padding:2px 6px; font-size:10px; width:auto; display:inline-block;" onclick="cancelInvoice('${inv.id}')">❌ إلغاء</button>`;
                 }
 
@@ -18427,6 +18421,59 @@ function sendDirectFromActiveQuotas() {
         startSequentialWhatsappSend();
     }
 }
+
+
+// ==================== تفعيل باقي الصلاحيات التفصيلية (100% Granular Enforcement) ====================
+(function enforceAllRemainingGranularPerms() {
+    const guardWrap = (fnName, permKey, errMsg) => {
+        const orig = window[fnName];
+        if (typeof orig !== 'function') return;
+        window[fnName] = function(...args) {
+            if (currentDelegate && !hasPerm(permKey)) {
+                showToast(errMsg || "❌ ليس لديك صلاحية تنفيذ هذا الإجراء.", "error");
+                return;
+            }
+            return orig.apply(this, args);
+        };
+    };
+
+    guardWrap('saveMenofLoad', 'menof_edit', '❌ ليس لديك صلاحية تسجيل الشحنات.');
+    guardWrap('editMenofLoad', 'menof_edit', '❌ ليس لديك صلاحية تعديل الشحنات.');
+    guardWrap('deleteMenofLoad', 'menof_edit', '❌ ليس لديك صلاحية حذف الشحنات.');
+
+    guardWrap('adminDirectAddCustomer', 'cust_add_edit', '❌ ليس لديك صلاحية إضافة عملاء.');
+    guardWrap('openEditCustomerModal', 'cust_add_edit', '❌ ليس لديك صلاحية تعديل بيانات العملاء.');
+    guardWrap('saveEditedCustomer', 'cust_add_edit', '❌ ليس لديك صلاحية حفظ تعديلات العملاء.');
+
+    guardWrap('toggleQuotaSystemState', 'quota_manage', '❌ ليس لديك صلاحية تشغيل أو إيقاف نظام الأهداف.');
+    guardWrap('saveClientQuotaSetting', 'quota_manage', '❌ ليس لديك صلاحية تعديل حصص العملاء.');
+    guardWrap('deleteClientQuota', 'quota_manage', '❌ ليس لديك صلاحية حذف حصص العملاء.');
+
+    guardWrap('approveClientOrder', 'orders_approve', '❌ ليس لديك صلاحية الموافقة على طلبات العملاء.');
+    guardWrap('rejectClientOrder', 'orders_approve', '❌ ليس لديك صلاحية رفض طلبات العملاء.');
+
+    guardWrap('sendSingleWhatsappQuota', 'wa_send', '❌ ليس لديك صلاحية إرسال إشعارات الواتساب.');
+    guardWrap('startSequentialWhatsappSend', 'wa_send', '❌ ليس لديك صلاحية الإرسال التتابعي عبر الواتساب.');
+
+    guardWrap('unlockTaxAuditPage', 'tax_view_audit', '❌ ليس لديك صلاحية مراجعة حسبة الضرائب.');
+
+    guardWrap('exportClientsFast', 'cust_export_excel', '❌ ليس لديك صلاحية التصدير إلى Excel.');
+    guardWrap('exportFilteredSpacingClientsExcel', 'cust_export_excel', '❌ ليس لديك صلاحية التصدير إلى Excel.');
+    guardWrap('exportClientWithdrawalsExcel', 'cust_export_excel', '❌ ليس لديك صلاحية التصدير إلى Excel.');
+    guardWrap('exportFleetExpensesExcel', 'cust_export_excel', '❌ ليس لديك صلاحية التصدير إلى Excel.');
+    guardWrap('exportWarehouseLogsExcel', 'cust_export_excel', '❌ ليس لديك صلاحية التصدير إلى Excel.');
+    guardWrap('exportSalesWarehouseReportExcel', 'cust_export_excel', '❌ ليس لديك صلاحية التصدير إلى Excel.');
+
+    const _origRenderDailyReportPerm = renderDailyReport;
+    renderDailyReport = function() {
+        _origRenderDailyReportPerm();
+        const totalEl = document.getElementById('repTotalAmount');
+        const totalCard = totalEl ? totalEl.closest('.stat-card') : null;
+        if (totalCard && currentDelegate) {
+            totalCard.style.display = hasPerm('rep_view_totals') ? 'block' : 'none';
+        }
+    };
+})();
 
 </script>
 </body>
