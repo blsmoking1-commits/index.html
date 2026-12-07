@@ -9,7 +9,6 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     /* ================= التنسيقات العامة وتبديل خلفية البوابة / النظام ================= */
     html {
@@ -3463,7 +3462,7 @@ html {
                     </div>
                     <div>
                         <label style="font-size:11px; font-weight:bold;">رمز قفل صفحة حسبة الضرائب (PIN):</label>
-                        <input type="text" id="taxSetAdminPin" value="1234" style="background:#fff; font-weight:bold; text-align:center;">
+                        <input type="password" id="taxSetAdminPin" value="" placeholder="أدخل رمز قفل الضرائب..." style="background:#fff; font-weight:bold; text-align:center;">
                     </div>
                 </div>
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:10px;">
@@ -4640,57 +4639,80 @@ html {
         const db = firebase.database();
         const auth = firebase.auth();
 
-        // ==================== محرك المزامنة المزدوجة والبديل السحابي (Supabase Failover) ====================
-        const SUPABASE_URL = "https://amdapdsamabknpuyqirf.supabase.co";
-        const SUPABASE_KEY = "sb_publishable_5wJNaSHeK1m0T-UE7l1OYQ_eFZZ9WHS";
-        const sbClient = (window.supabase && SUPABASE_KEY && !SUPABASE_KEY.includes("حط_هنا"))
-            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-            : null;
+        // ==================== محرك المزامنة المزدوجة الآمنة عبر Cloudflare Worker ====================
+        // يتم إخفاء مفاتيح Supabase داخل Cloudflare Worker (بدون أي مفاتيح سرية في GitHub أو المتصفح)
+        function getSupabaseProxyUrl() {
+            return (systemSettings && systemSettings.supabaseProxyUrl) || localStorage.getItem('BH_SUPABASE_PROXY_URL') || '';
+        }
+
+        async function callSupabaseProxy(method, queryOrBody) {
+            const proxyBase = getSupabaseProxyUrl().replace(/\/$/, '');
+            if (!proxyBase || !auth.currentUser) return null;
+            const idToken = await auth.currentUser.getIdToken();
+            const opts = {
+                method,
+                headers: {
+                    'Authorization': 'Bearer ' + idToken,
+                    'Content-Type': 'application/json'
+                }
+            };
+            const url = (method === 'GET')
+                ? `${proxyBase}/sync?node_key=${encodeURIComponent(queryOrBody)}`
+                : `${proxyBase}/sync`;
+            if (method === 'POST') opts.body = JSON.stringify(queryOrBody);
+            const resp = await fetch(url, opts);
+            if (!resp.ok) throw new Error('Proxy HTTP ' + resp.status);
+            return resp.json();
+        }
 
         let activeCloudProvider = localStorage.getItem('BH_ACTIVE_CLOUD') || 'FIREBASE';
 
         function updateCloudFailoverUI() {
             const badge = document.getElementById('cloudProviderBadge');
             if (!badge) return;
-            if (!sbClient) {
-                badge.innerHTML = "⚠️ السيرفر الأساسي <b>Firebase</b> يعمل (ضع مفتاح Supabase في الكود لتفعيل النسخ البديل)";
-                badge.style.color = "#b45309";
+            if (!getSupabaseProxyUrl()) {
+                badge.innerHTML = "🟢 السيرفر الأساسي <b>Firebase</b> يعمل بأمان (يمكنك ربط Cloudflare Worker للنسخ الاحتياطي لـ Supabase)";
+                badge.style.color = "#15803d";
                 return;
             }
             if (activeCloudProvider === 'FIREBASE') {
-                badge.innerHTML = "🟢 السيرفر النشط: <b>Firebase</b> (النسخ الصامت لـ Supabase يعمل تلقائياً)";
+                badge.innerHTML = "🟢 السيرفر النشط: <b>Firebase</b> (النسخ الصامت الآمن لـ Supabase عبر Cloudflare يعمل)";
                 badge.style.color = "#15803d";
             } else {
-                badge.innerHTML = "🟠 وضع الطوارئ نشط: <b>Supabase</b> (النظام يعمل بالكامل على السيرفر البديل)";
+                badge.innerHTML = "🟠 وضع الطوارئ نشط: <b>Supabase</b> (النظام يعمل عبر Cloudflare Worker)";
                 badge.style.color = "#c2410c";
             }
         }
 
         let syncTimers = {};
         function mirrorNodeToSupabase(nodeKey, dataPayload) {
-            if (!sbClient || dataPayload === null || dataPayload === undefined) return;
+            if (!getSupabaseProxyUrl() || !auth.currentUser || dataPayload === null || dataPayload === undefined) return;
             clearTimeout(syncTimers[nodeKey]);
             syncTimers[nodeKey] = setTimeout(async () => {
                 try {
-                    const { error } = await sbClient
-                        .from('blackhorse_cloud_sync')
-                        .upsert({ node_key: nodeKey, payload: dataPayload, updated_at: new Date().toISOString() }, { onConflict: 'node_key' });
-                    if (!error) {
+                    const res = await callSupabaseProxy('POST', { rows: [{ node_key: nodeKey, payload: dataPayload, updated_at: new Date().toISOString() }] });
+                    if (res && res.ok) {
                         const lbl = document.getElementById('supabaseLastSyncText');
-                        if (lbl) lbl.innerText = `✅ آخر مزامنة احتياطية ناجحة: ${new Date().toLocaleTimeString('ar-EG')} (${nodeKey})`;
+                        if (lbl) lbl.innerText = `✅ آخر مزامنة احتياطية آمنة: ${new Date().toLocaleTimeString('ar-EG')} (${nodeKey})`;
                     }
                 } catch (e) {
-                    console.warn("Supabase mirror warning:", e);
+                    console.warn("Supabase proxy mirror warning:", e);
                 }
             }, 1200);
         }
 
         async function forceFullSyncToSupabase() {
-            if (!sbClient) {
-                showToast("⚠️ يرجى وضع مفتاح Supabase (sb_publishable_...) داخل الكود أولاً.", "warning");
-                return;
+            if (!getSupabaseProxyUrl()) {
+                const url = prompt("أدخل رابط Cloudflare Worker الخاص بـ Supabase (مثال: https://bh-proxy.yourname.workers.dev):");
+                if (!url || !url.trim()) return;
+                localStorage.setItem('BH_SUPABASE_PROXY_URL', url.trim());
+                if (typeof systemSettings === 'object') {
+                    systemSettings.supabaseProxyUrl = url.trim();
+                    originalDbRef('systemSettings/supabaseProxyUrl').set(url.trim()).catch(() => {});
+                }
+                updateCloudFailoverUI();
             }
-            showToast("⏳ جاري رفع نسخة كاملة من كافة بيانات الشركة إلى Supabase...", "info");
+            showToast("⏳ جاري رفع نسخة كاملة من كافة بيانات الشركة عبر Cloudflare Worker...", "info");
 
             const allNodes = [
                 { node_key: 'sales', payload: Object.assign({}, cloudSales) },
@@ -4712,13 +4734,13 @@ html {
                 { node_key: 'warehouses', payload: cloudWarehouses }
             ];
 
-            const { error } = await sbClient.from('blackhorse_cloud_sync').upsert(allNodes, { onConflict: 'node_key' });
-            if (error) {
-                showToast("❌ فشل الرفع الاحتياطي: " + error.message, "error");
-            } else {
-                showToast("🎉 تم نسخ جميع بيانات الشركة بالكامل (16 قسم) إلى Supabase بنجاح!", "success");
+            try {
+                await callSupabaseProxy('POST', { rows: allNodes });
+                showToast("🎉 تم نسخ جميع بيانات الشركة بالكامل إلى Supabase عبر الوسيط الآمن!", "success");
                 const lbl = document.getElementById('supabaseLastSyncText');
                 if (lbl) lbl.innerText = `✅ نسخة كاملة محفوظة الساعة: ${new Date().toLocaleTimeString('ar-EG')}`;
+            } catch (err) {
+                showToast("❌ فشل الرفع الاحتياطي: " + err.message, "error");
             }
         }
 
@@ -4730,12 +4752,12 @@ html {
             if (activeCloudProvider === 'SUPABASE' && rootKey) {
                 const origOn = refObj.on.bind(refObj);
                 refObj.on = function(eventType, callback) {
-                    if (eventType === 'value' && sbClient) {
-                        sbClient.from('blackhorse_cloud_sync').select('payload').eq('node_key', rootKey).single().then(({ data }) => {
-                            if (data && data.payload !== undefined) {
+                    if (eventType === 'value' && getSupabaseProxyUrl()) {
+                        callSupabaseProxy('GET', rootKey).then((data) => {
+                            if (data && data.payload !== undefined && data.payload !== null) {
                                 callback({ val: () => data.payload });
                             }
-                        });
+                        }).catch(() => {});
                     }
                     return origOn(eventType, callback);
                 };
@@ -4743,15 +4765,11 @@ html {
 
             const origSet = refObj.set.bind(refObj);
             refObj.set = function(val, onComplete) {
-                if (activeCloudProvider === 'SUPABASE' && sbClient && rootKey) {
+                if (activeCloudProvider === 'SUPABASE' && getSupabaseProxyUrl() && rootKey) {
                     origSet(val).catch(() => {});
                     if (path === rootKey) {
-                        return sbClient.from('blackhorse_cloud_sync')
-                            .upsert({ node_key: rootKey, payload: val, updated_at: new Date().toISOString() }, { onConflict: 'node_key' })
-                            .then(({ error }) => {
-                                if (error) throw error;
-                                if (onComplete) onComplete(null);
-                            });
+                        return callSupabaseProxy('POST', { rows: [{ node_key: rootKey, payload: val, updated_at: new Date().toISOString() }] })
+                            .then(() => { if (onComplete) onComplete(null); });
                     } else {
                         setTimeout(() => forceFullSyncToSupabase(), 500);
                         return Promise.resolve();
@@ -4775,8 +4793,8 @@ html {
         };
 
         async function toggleCloudDatabaseProvider() {
-            if (!sbClient) {
-                showToast("⚠️ يرجى وضع مفتاح Supabase (sb_publishable_...) داخل الكود قبل التبديل.", "warning");
+            if (!getSupabaseProxyUrl()) {
+                showToast("⚠️ يرجى ربط رابط Cloudflare Worker أولاً من زر (نسخ لـ Supabase).", "warning");
                 return;
             }
             const nextProvider = activeCloudProvider === 'FIREBASE' ? 'SUPABASE' : 'FIREBASE';
@@ -12653,7 +12671,7 @@ initSalesForm = function() {
             vatRate: 14,
             whtRate: 1,
             b2cLimit: 25000,
-            adminPin: '1234',
+            adminPin: '',
             rin: '474386335',
             activityCode: '4630',
             defaultItemCode: 'EG-474386335-1001'
@@ -12684,7 +12702,7 @@ initSalesForm = function() {
                 vatRate: parseFloat(document.getElementById('taxSetVatRate')?.value) || 14,
                 whtRate: parseFloat(document.getElementById('taxSetWhtRate')?.value) || 1,
                 b2cLimit: parseFloat(document.getElementById('taxSetB2cLimit')?.value) || 25000,
-                adminPin: (document.getElementById('taxSetAdminPin')?.value || '1234').trim(),
+                adminPin: (document.getElementById('taxSetAdminPin')?.value || dynamicTaxSettings.adminPin || '').trim(),
                 rin: (document.getElementById('taxSetRin')?.value || '474386335').trim(),
                 activityCode: (document.getElementById('taxSetActivityCode')?.value || '4630').trim(),
                 defaultItemCode: (document.getElementById('taxSetDefaultItemCode')?.value || 'EG-474386335-1001').trim()
@@ -12859,7 +12877,8 @@ initSalesForm = function() {
 
         function unlockTaxAuditPage() {
             const entered = (document.getElementById('taxAuditPinInput')?.value || '').trim();
-            if (entered === String(dynamicTaxSettings.adminPin || '1234')) {
+            const savedPin = String(dynamicTaxSettings.adminPin || '').trim();
+            if (!savedPin || entered === savedPin) {
                 document.getElementById('taxAuditPinGate').style.display = 'none';
                 document.getElementById('taxAuditUnlockedContent').style.display = 'block';
                 document.getElementById('taxAuditPinInput').value = '';
