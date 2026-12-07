@@ -2836,11 +2836,11 @@ html {
                     <h4 style="margin:0; font-size:15px; color:#facc15;">🚗 غيار الزيت والتفويل (حساب كم/لتر) والصيانات ومصاريف السيارات</h4>
                     <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">متابعة غيار الزيت، تسجيل التفويل وحساب استهلاك السيارة (كم/لتر)، تسجيل الصيانات، وحساب مصروف السيارة من تاريخ إلى تاريخ</div>
                 </div>
-                <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 12px; font-size:11.5px;" onclick="exportFleetExpensesExcel()">📥 تصدير مصاريف السيارات (Excel)</button>
+                <button id="fleetExportExcelBtn" type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 12px; font-size:11.5px;" onclick="exportFleetExpensesExcel()">📥 تصدير مصاريف السيارات (Excel)</button>
             </div>
 
             <!-- 1) جدول غيار الزيت السريع للسيارات -->
-            <div class="filter-box" style="background:#fffbeb; border:1.5px solid #f59e0b; margin-bottom:12px;">
+            <div id="fleetOilStatusBox" class="filter-box" style="background:#fffbeb; border:1.5px solid #f59e0b; margin-bottom:12px;">
                 <h5 style="margin:0 0 8px 0; color:#b45309; font-size:13.5px;">🛢️ حالة غيار الزيت للسيارات (الحد المقرر 1500 كم):</h5>
                 <div style="overflow-x:auto;">
                     <table class="report-table" style="background:#fff;">
@@ -2862,7 +2862,7 @@ html {
             <!-- 2) نماذج تسجيل التفويل والصيانات جنباً إلى جنب -->
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:12px; margin-bottom:12px;">
                 <!-- نموذج التفويل وحساب كم/لتر -->
-                <div class="filter-box" style="background:#f0f9ff; border:1.5px solid #0284c7; margin-bottom:0;">
+                <div id="fleetFuelEntryBox" class="filter-box" style="background:#f0f9ff; border:1.5px solid #0284c7; margin-bottom:0;">
                     <h5 style="margin:0 0 8px 0; color:#0369a1; font-size:13.5px;">⛽ تسجيل تفويل السيارة (حساب كم / لتر تلقائياً):</h5>
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
                         <div><label style="font-size:11px; font-weight:bold;">السيارة:</label><select id="fuelVehicleSelect" onchange="previewFuelEfficiency()" style="background:#fff; font-weight:bold;"></select></div>
@@ -2884,7 +2884,7 @@ html {
                 </div>
 
                 <!-- نموذج تسجيل الصيانات -->
-                <div class="filter-box" style="background:#faf5ff; border:1.5px solid #9333ea; margin-bottom:0;">
+                <div id="fleetMaintEntryBox" class="filter-box" style="background:#faf5ff; border:1.5px solid #9333ea; margin-bottom:0;">
                     <h5 style="margin:0 0 8px 0; color:#6b21a8; font-size:13.5px;">🔧 تسجيل صيانة أو مصروف للسيارة:</h5>
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
                         <div><label style="font-size:11px; font-weight:bold;">السيارة:</label><select id="maintVehicleSelect" style="background:#fff; font-weight:bold;"></select></div>
@@ -2903,7 +2903,7 @@ html {
             </div>
 
             <!-- 3) تقرير مصاريف السيارة واستهلاك الوقود من تاريخ إلى تاريخ -->
-            <div class="filter-box" style="background:#f8fafc; border:1.5px solid #334155;">
+            <div id="fleetExpensesReportBox" class="filter-box" style="background:#f8fafc; border:1.5px solid #334155;">
                 <h5 style="margin:0 0 8px 0; color:#0f172a; font-size:13.5px;">📊 كشف مصاريف السيارات والاستهلاك (من تاريخ إلى تاريخ):</h5>
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:10px; align-items:end;">
                     <div>
@@ -15546,7 +15546,7 @@ function renderFleetTabOilTable() {
             <td>${lastOil} كم</td>
             <td><b>${driven} كم</b></td>
             <td>${badge}</td>
-            <td><button class="btn btn-warning" style="padding:4px 8px; font-size:11px; width:auto; margin:0;" onclick="openOilChangeModal('${key}')">🛢️ تسجيل غيار زيت</button></td>
+            <td>${hasPerm('fleet_add_maint') ? `<button class="btn btn-warning" style="padding:4px 8px; font-size:11px; width:auto; margin:0;" onclick="openOilChangeModal('${key}')">🛢️ تسجيل غيار زيت</button>` : '-'}</td>
         </tr>`;
     }
     tbody.innerHTML = html || '<tr><td colspan="6">لا توجد سيارات مسجلة.</td></tr>';
@@ -15777,7 +15777,7 @@ function renderFleetExpensesReport() {
             <td>${e.liters ? e.liters + ' لتر' : '-'}</td>
             <td style="color:#15803d; font-weight:bold;">${e.kmPerLiter ? e.kmPerLiter + ' كم/لتر' : '-'}</td>
             <td style="color:#dc2626; font-weight:bold;">${(parseFloat(e.cost) || 0).toFixed(2)} ج.م</td>
-            <td><button type="button" class="btn btn-danger" style="padding:2px 6px; font-size:10px; width:auto; margin:0;" onclick="deleteFleetExpense('${e.id}')">🗑️</button></td>
+            <td>${hasPerm('fleet_delete_exp') ? `<button type="button" class="btn btn-danger" style="padding:2px 6px; font-size:10px; width:auto; margin:0;" onclick="deleteFleetExpense('${e.id}')">🗑️</button>` : '-'}</td>
         </tr>
     `).join('');
 }
@@ -16793,6 +16793,24 @@ setupUserTabs = function() {
     if (document.getElementById('btnEscPrint')) document.getElementById('btnEscPrint').style.display = hasPerm('inv_print') ? 'block' : 'none';
     if (document.getElementById('btnIphone4BarcodePrint')) document.getElementById('btnIphone4BarcodePrint').style.display = hasPerm('inv_print') ? 'block' : 'none';
     if (document.getElementById('btnSaveInvoiceMain')) document.getElementById('btnSaveInvoiceMain').style.display = hasPerm('inv_create') ? 'block' : 'none';
+
+    // إخفاء تبويب روابط الدفع السري افتراضياً عن غير المدير
+    const secPayTab = document.getElementById('tabSecretPayment');
+    if (secPayTab && !isSuperAdmin()) secPayTab.style.display = 'none';
+
+    // منع ظهور خطوط السير وأسطول السيارات داخل الإعدادات للمناديب
+    if (!isSuperAdmin() && currentDelegate.role === 'delegate') {
+        if (document.getElementById('btnSet_routes')) document.getElementById('btnSet_routes').style.display = 'none';
+        if (document.getElementById('btnSet_fleet')) document.getElementById('btnSet_fleet').style.display = 'none';
+        openSettingsSubPanel('password');
+    }
+
+    // إخفاء وإظهار العناصر الداخلية في تبويب الزيت والتفويل والصيانة حسب الصلاحيات
+    if (document.getElementById('fleetExportExcelBtn')) document.getElementById('fleetExportExcelBtn').style.display = (isSuperAdmin() || hasPerm('cust_export_excel')) ? 'inline-block' : 'none';
+    if (document.getElementById('fleetOilStatusBox')) document.getElementById('fleetOilStatusBox').style.display = (isSuperAdmin() || hasPerm('fleet_add_maint') || hasPerm('rep_view_totals')) ? 'block' : 'none';
+    if (document.getElementById('fleetFuelEntryBox')) document.getElementById('fleetFuelEntryBox').style.display = (isSuperAdmin() || hasPerm('fleet_add_fuel')) ? 'block' : 'none';
+    if (document.getElementById('fleetMaintEntryBox')) document.getElementById('fleetMaintEntryBox').style.display = (isSuperAdmin() || hasPerm('fleet_add_maint')) ? 'block' : 'none';
+    if (document.getElementById('fleetExpensesReportBox')) document.getElementById('fleetExpensesReportBox').style.display = (isSuperAdmin() || hasPerm('rep_view_totals') || hasPerm('fleet_delete_exp')) ? 'block' : 'none';
 };
 
 // Lock invoice price inputs if !hasPerm('inv_edit_price')
