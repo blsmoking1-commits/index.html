@@ -7322,14 +7322,8 @@ async function handleLogin() {
                                 targetUser.email = effectiveFbEmail;
                                 db.ref('delegates/' + targetKey + '/email').set(effectiveFbEmail).catch(() => {});
                             }
-                            if (String(targetUser.pass).trim() !== pass) {
-                                targetUser.pass = pass;
-                                db.ref('delegates/' + targetKey + '/pass').set(pass).catch(() => {});
-                            }
                         } catch (fbErr) {
-                            if (String(targetUser.pass).trim() === pass) {
-                                authSuccess = true;
-                            }
+                            authSuccess = false;
                         }
                     } else if (String(targetUser.pass).trim() === pass) {
                         authSuccess = true;
