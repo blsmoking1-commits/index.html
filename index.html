@@ -7578,14 +7578,16 @@ async function handleLogin() {
                 }
             }
 
+            let customerPasswordMismatch = false;
             if(foundCustomer) {
-                if(foundCustomer.pass && String(foundCustomer.pass).trim() === pass) {
+                const custPass = foundCustomer.pass ? normalizeDigits(String(foundCustomer.pass).trim()) : '';
+                if(custPass && (custPass === pass || String(foundCustomer.pass).trim() === rawPass)) {
                     currentPortalCustomer = foundCustomer;
                     enterPortalCustomerDashboard();
                     return;
-              } else {
-                    showToast("❌ كلمة السر غير صحيحة لحساب العميل.", "error");
-                    return;
+                } else {
+                    // لا نتوقف هنا لأن الرقم أو الاسم قد يخص موظفاً في النظام أيضاً
+                    customerPasswordMismatch = true;
                 }
             }
 
@@ -7851,11 +7853,11 @@ async function handleLogin() {
                     } catch (e) {}
 
                     if (!phoneMatched) {
-                        showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا أو كلمة السر غير صحيحة!", "error");
+                        showToast(customerPasswordMismatch ? "❌ كلمة السر غير صحيحة!" : "❌ بيانات تسجيل الدخول غير مسجلة لدينا أو كلمة السر غير صحيحة!", "error");
                         return;
                     }
                 } else { 
-                    showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا!", "error"); 
+                    showToast(customerPasswordMismatch ? "❌ كلمة السر غير صحيحة لحساب العميل." : "❌ بيانات تسجيل الدخول غير مسجلة لدينا!", "error"); 
                     return; 
                 }
             }
