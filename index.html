@@ -2024,6 +2024,7 @@ html {
             <div id="tabClientQuota" class="tab-btn" onclick="switchTab('clientQuota')" style="display:none; background:#fef08a; color:#854d0e;">🎯 محصص العملاء</div>
             <div id="tabWarehouse" class="tab-btn" onclick="switchTab('warehouse')" style="background:#fef3c7; color:#92400e;">📦 المخزن وتزويد الأصناف</div>
             <div id="tabWarehouseLogs" class="tab-btn" onclick="switchTab('warehouseLogs')" style="display:none; background:#e0e7ff; color:#1e3a8a;">📋 سجل عمليات المخازن</div>
+            <div id="tabWarehouseDvr" class="tab-btn" onclick="switchTab('warehouseDvr')" style="display:none; background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe;">📹 كاميرات المخازن (3 DVR)</div>
             <div id="tabClientsManage" class="tab-btn" onclick="switchTab('clientsManage')" style="display:none; background:#ecfdf5; color:#065f46;">👥 إدارة العملاء</div>
             <div id="tabPendingOrders" class="tab-btn" onclick="switchTab('pendingOrders')" style="display:none; background:#fef3c7; color:#92400e;">🔔 طلبات العملاء وموافقات الحصص <span id="badgePendingCount" class="badge-notify" style="display:none;">0</span></div>
             <div id="tabClientOrderOnly" class="tab-btn" onclick="switchTab('clientOrderOnly')" style="display:none; background:#e0f2fe; color:#0369a1;">📦 طلب فاتورة</div>
@@ -2516,6 +2517,142 @@ html {
                     </thead>
                     <tbody id="warehouseLogsTableBody"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- ب3) تبويب كاميرات ومراقبة المخازن (3 DVR) -->
+        <div id="sectionWarehouseDvr" style="display: none;">
+            <div style="background:#0f172a; color:#fff; padding:12px 14px; border-radius:10px; margin-bottom:12px; border-right:5px solid #a855f7; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <h4 style="margin:0; font-size:15px; color:#e9d5ff;">📹 مراقبة وإدارة أجهزة DVR المخازن (3 أجهزة)</h4>
+                    <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">متابعة البث المباشر، اختيار القنوات، وإدارة روابط الويب و RTSP و Cloud P2P لكل مخزن</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" id="btnDvrViewGrid" class="btn btn-info" style="width:auto; margin:0; padding:6px 11px; font-size:11.5px; background:#7c3aed; border:none;" onclick="setDvrViewMode('grid')">⊞ عرض الـ 3 أجهزة</button>
+                    <button type="button" id="btnDvrViewFocus" class="btn btn-info" style="width:auto; margin:0; padding:6px 11px; font-size:11.5px; background:#334155; border:none;" onclick="setDvrViewMode('focus')">🔍 عرض مكبّر</button>
+                    <button type="button" id="btnDvrAddNew" class="btn btn-success" style="width:auto; margin:0; padding:6px 11px; font-size:11.5px;" onclick="openDvrConfigModal('')">➕ إضافة DVR</button>
+                    <button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:6px 11px; font-size:11.5px;" onclick="refreshAllDvrStreams()">🔄 تحديث البث</button>
+                </div>
+            </div>
+
+            <div style="background:#faf5ff; border:1px solid #d8b4fe; border-radius:8px; padding:9px 12px; margin-bottom:12px; font-size:11.5px; color:#581c87; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    💡 <b>ملاحظة التشغيل:</b> يدعم النظام العرض المباشر لروابط <b>HLS (.m3u8)</b> و <b>MJPEG / Snapshot</b> أو صفحة الويب <b>(HTTPS/HTTP)</b>. إذا منع جهاز الـ DVR العرض داخل الصفحة، اضغط <b>«↗️ فتح مباشر»</b> أو انسخ رابط <b>RTSP</b> لتشغيله في VLC أو تطبيق الموبايل.
+                </div>
+                <div id="dvrSummaryStats" style="font-weight:bold; color:#6b21a8; white-space:nowrap;"></div>
+            </div>
+
+            <div id="dvrGridContainer" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap:12px;"></div>
+
+            <div id="dvrFocusContainer" style="display:none; background:#0f172a; border-radius:10px; padding:12px; color:#fff; border:1.5px solid #7c3aed;"></div>
+        </div>
+
+        <!-- مودال إعدادات جهاز DVR -->
+        <div id="dvrConfigModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.72); z-index:9999; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; max-width:540px; width:100%; max-height:90vh; overflow-y:auto; padding:16px; box-shadow:0 20px 45px rgba(0,0,0,0.35); border-top:5px solid #7c3aed;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                    <h4 id="dvrModalTitle" style="margin:0; font-size:15px; color:#4c1d95;">⚙️ إعدادات جهاز DVR المخزن</h4>
+                    <button type="button" onclick="closeDvrConfigModal()" style="background:#f1f5f9; border:none; border-radius:6px; padding:4px 10px; cursor:pointer; font-weight:bold; color:#334155;">✖</button>
+                </div>
+
+                <input type="hidden" id="dvrEditId" value="">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div class="form-group">
+                        <label>اسم الجهاز / الوصف:</label>
+                        <input type="text" id="dvrInputName" placeholder="مثال: DVR 1 — المخزن الرئيسي">
+                    </div>
+                    <div class="form-group">
+                        <label>المخزن المرتبط:</label>
+                        <select id="dvrInputWarehouse"></select>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div class="form-group">
+                        <label>النوع / الماركة:</label>
+                        <select id="dvrInputBrand" onchange="onDvrBrandChange()">
+                            <option value="Hikvision">Hikvision</option>
+                            <option value="Dahua">Dahua</option>
+                            <option value="XMEye">XMEye / XM</option>
+                            <option value="Uniview">Uniview</option>
+                            <option value="Generic">أخرى / Generic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>عدد القنوات (الكاميرات):</label>
+                        <select id="dvrInputChannels">
+                            <option value="4">4 قنوات</option>
+                            <option value="8" selected>8 قنوات</option>
+                            <option value="16">16 قناة</option>
+                            <option value="32">32 قناة</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+                    <div class="form-group">
+                        <label>عنوان IP أو DDNS:</label>
+                        <input type="text" id="dvrInputHost" placeholder="مثال: 192.168.1.100 أو dvr.myddns.com" dir="ltr">
+                    </div>
+                    <div class="form-group">
+                        <label>منفذ RTSP:</label>
+                        <input type="number" id="dvrInputRtspPort" value="554" placeholder="554" dir="ltr">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>رابط صفحة الويب (Web URL للعرض أو الفتح المباشر):</label>
+                    <input type="url" id="dvrInputWebUrl" placeholder="https://... أو http://192.168.1.100:80" dir="ltr">
+                </div>
+
+                <div class="form-group">
+                    <label>رابط البث المباشر (اختياري: HLS .m3u8 أو MJPEG / Snapshot):</label>
+                    <input type="url" id="dvrInputStreamUrl" placeholder="https://.../stream.m3u8 أو snapshot URL" dir="ltr">
+                </div>
+
+                <div class="form-group">
+                    <label>قالب رابط RTSP (استخدم {ch} لرقم القناة):</label>
+                    <input type="text" id="dvrInputRtspTemplate" placeholder="rtsp://{user}:{pass}@{host}:{port}/Streaming/Channels/{ch}01" dir="ltr">
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                    <div class="form-group">
+                        <label>Cloud P2P / Serial ID:</label>
+                        <input type="text" id="dvrInputP2pId" placeholder="Serial / P2P ID" dir="ltr">
+                    </div>
+                    <div class="form-group">
+                        <label>اسم المستخدم:</label>
+                        <input type="text" id="dvrInputUser" placeholder="admin" dir="ltr">
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور:</label>
+                        <input type="password" id="dvrInputPass" placeholder="••••••" dir="ltr">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>ملاحظات (موقع التركيب / الكاميرات):</label>
+                    <input type="text" id="dvrInputNotes" placeholder="مثال: مدخل البضاعة + ساحة التحميل...">
+                </div>
+
+                <div id="dvrDeleteConfirmBox" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:12px; color:#991b1b;">
+                    <span>هل أنت متأكد من حذف هذا الجهاز؟</span>
+                    <div style="display:flex; gap:6px; margin-top:6px;">
+                        <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="confirmDeleteDvrConfig()">نعم، احذف</button>
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:4px 10px; font-size:11px; background:#e2e8f0; color:#1e293b;" onclick="document.getElementById('dvrDeleteConfirmBox').style.display='none'">إلغاء</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; margin-top:10px;">
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" id="btnDvrDeleteInModal" class="btn btn-danger" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="document.getElementById('dvrDeleteConfirmBox').style.display='block'">🗑 حذف</button>
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:8px 12px; font-size:12px; background:#f1f5f9; color:#334155;" onclick="resetDefaultDvrs()">↺ استعادة الـ 3 افتراضي</button>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:8px 14px; font-size:12px; background:#e2e8f0; color:#1e293b;" onclick="closeDvrConfigModal()">إلغاء</button>
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 16px; font-size:12px; background:#7c3aed;" onclick="saveDvrConfig()">💾 حفظ بيانات الـ DVR</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -15819,6 +15956,7 @@ const SYSTEM_TABS_REGISTRY = [
     { key: 'clientQuota', btnId: 'tabClientQuota', label: '🎯 محصص العملاء' },
     { key: 'warehouse', btnId: 'tabWarehouse', label: '📦 المخزن وتزويد الأصناف' },
     { key: 'warehouseLogs', btnId: 'tabWarehouseLogs', label: '📋 سجل عمليات المخازن' },
+    { key: 'warehouseDvr', btnId: 'tabWarehouseDvr', label: '📹 كاميرات المخازن (3 DVR)' },
     { key: 'clientsManage', btnId: 'tabClientsManage', label: '👥 إدارة العملاء' },
     { key: 'pendingOrders', btnId: 'tabPendingOrders', label: '🔔 طلبات العملاء وموافقات الحصص' },
     { key: 'saved', btnId: 'tabSavedInvoices', label: '📂 الفواتير' },
@@ -15838,7 +15976,7 @@ const SYSTEM_TABS_REGISTRY = [
 const DEFAULT_BUILT_IN_ROLES = {
     admin: { key: 'admin', label: '👑 مدير النظام (صلاحيات كاملة)', builtIn: true, allowedTabs: SYSTEM_TABS_REGISTRY.map(t => t.key) },
     delegate: { key: 'delegate', label: 'مندوب مبيعات', builtIn: true, allowedTabs: ['invoice', 'saved', 'report', 'carStock', 'ratios', 'settings'] },
-    store: { key: 'store', label: '📦 مسؤول المخزن (أمين مخزن)', builtIn: true, allowedTabs: ['warehouse', 'carStock', 'saved', 'report', 'ratios', 'settings'] },
+    store: { key: 'store', label: '📦 مسؤول المخزن (أمين مخزن)', builtIn: true, allowedTabs: ['warehouse', 'warehouseDvr', 'carStock', 'saved', 'report', 'ratios', 'settings'] },
     fleet: { key: 'fleet', label: '🚚 مدير الحركة والأسطول', builtIn: true, allowedTabs: ['fleetMaintenance', 'carStock', 'saved', 'report', 'settings'] },
     hr: { key: 'hr', label: 'موارد بشرية (HR)', builtIn: true, allowedTabs: ['saved', 'report', 'settings'] },
     accounting: { key: 'accounting', label: 'الحسابات', builtIn: true, allowedTabs: ['menof', 'debtsSettlement', 'lmInvoices', 'etaPrep', 'taxAudit', 'saved', 'report', 'settings'] },
@@ -16464,6 +16602,8 @@ const GRANULAR_PERMS_GROUPS = [
             { key: 'wh_view_profit', label: 'رؤية تقرير مخزن محمد (سعر الشراء والبيع والربح/الخسارة)' },
             { key: 'wh_view_logs', label: 'رؤية تبويب سجل عمليات المخازن' },
             { key: 'wh_edit_undo_logs', label: 'تعديل والتراجع (استرجاع) عن عمليات المخازن' },
+            { key: 'dvr_view', label: 'مشاهدة كاميرات ومراقبة المخازن (3 DVR)' },
+            { key: 'dvr_manage', label: 'تعديل إعدادات وروابط أجهزة DVR المخازن' },
             { key: 'menof_edit', label: 'تسجيل وتعديل وحذف الشحنات' }
         ]
     },
@@ -16524,7 +16664,7 @@ function buildPermsMapFromList(enabledKeys) {
 const DEFAULT_ROLE_GRANULAR_PERMS = {
     admin: buildPermsMapFromList(ALL_GRANULAR_PERM_KEYS),
     delegate: buildPermsMapFromList(['inv_create', 'inv_edit_price', 'inv_print', 'rep_view_totals']),
-    store: buildPermsMapFromList(['wh_add_product', 'wh_inbound', 'wh_transfer', 'wh_manage_list', 'wh_view_profit', 'car_load_return', 'cust_export_excel']),
+    store: buildPermsMapFromList(['wh_add_product', 'wh_inbound', 'wh_transfer', 'wh_manage_list', 'wh_view_profit', 'dvr_view', 'car_load_return', 'cust_export_excel']),
     fleet: buildPermsMapFromList(['inv_view_all', 'car_load_return', 'fleet_add_fuel', 'fleet_add_maint', 'fleet_delete_exp', 'set_fleet', 'set_routes']),
     hr: buildPermsMapFromList(['inv_view_all', 'cust_export_excel']),
     accounting: buildPermsMapFromList(['inv_view_all', 'wh_view_profit', 'menof_edit', 'cust_export_excel', 'rep_view_totals', 'tax_view_audit']),
@@ -18474,6 +18614,539 @@ function sendDirectFromActiveQuotas() {
         }
     };
 })();
+
+// ==================== نظام مراقبة وإدارة أجهزة DVR المخازن (3 أجهزة) ====================
+const DVR_LOCAL_STORAGE_KEY = 'bh_warehouse_dvrs_v1';
+const DEFAULT_WAREHOUSE_DVRS = {
+    dvr_1: {
+        id: 'dvr_1',
+        name: 'DVR 1 — المخزن الرئيسي (العام)',
+        warehouseId: 'main',
+        brand: 'Hikvision',
+        channels: 8,
+        host: '',
+        rtspPort: 554,
+        webUrl: '',
+        streamUrl: '',
+        rtspTemplate: 'rtsp://{user}:{pass}@{host}:{port}/Streaming/Channels/{ch}01',
+        p2pId: '',
+        username: 'admin',
+        password: '',
+        notes: 'جهاز التسجيل الخاص بالمخزن الرئيسي',
+        order: 1
+    },
+    dvr_2: {
+        id: 'dvr_2',
+        name: 'DVR 2 — مخزن حسام',
+        warehouseId: 'hossam',
+        brand: 'Dahua',
+        channels: 8,
+        host: '',
+        rtspPort: 554,
+        webUrl: '',
+        streamUrl: '',
+        rtspTemplate: 'rtsp://{user}:{pass}@{host}:{port}/cam/realmonitor?channel={ch}&subtype=0',
+        p2pId: '',
+        username: 'admin',
+        password: '',
+        notes: 'جهاز التسجيل الخاص بمخزن حسام (شبين)',
+        order: 2
+    },
+    dvr_3: {
+        id: 'dvr_3',
+        name: 'DVR 3 — مخزن محمد',
+        warehouseId: 'mohamed',
+        brand: 'XMEye',
+        channels: 8,
+        host: '',
+        rtspPort: 554,
+        webUrl: '',
+        streamUrl: '',
+        rtspTemplate: 'rtsp://{user}:{pass}@{host}:{port}/user={user}&password={pass}&channel={ch}&stream=0.sdp',
+        p2pId: '',
+        username: 'admin',
+        password: '',
+        notes: 'جهاز التسجيل الخاص بمخزن محمد',
+        order: 3
+    }
+};
+
+let warehouseDvrsDB = JSON.parse(JSON.stringify(DEFAULT_WAREHOUSE_DVRS));
+try {
+    const cachedDvrs = localStorage.getItem(DVR_LOCAL_STORAGE_KEY);
+    if (cachedDvrs) {
+        const parsed = JSON.parse(cachedDvrs);
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+            warehouseDvrsDB = parsed;
+        }
+    }
+} catch (e) {}
+
+let dvrViewMode = 'grid';
+let dvrFocusId = 'dvr_1';
+let dvrSelectedChannels = {};
+let dvrShowCredsMap = {};
+let dvrStreamNonce = Date.now();
+
+function _dvrEsc(val) {
+    return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function _dvrCopyText(text, msg) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+            if (typeof showToast === 'function') showToast(msg || '✅ تم النسخ بنجاح', 'success');
+        }).catch(() => _dvrFallbackCopy(text, msg));
+    } else {
+        _dvrFallbackCopy(text, msg);
+    }
+}
+
+function _dvrFallbackCopy(text, msg) {
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (typeof showToast === 'function') showToast(msg || '✅ تم النسخ بنجاح', 'success');
+    } catch (e) {}
+}
+
+function getDvrWarehouseLabel(whId) {
+    const src = (typeof cloudWarehouses !== 'undefined' && cloudWarehouses) ? cloudWarehouses : (typeof defaultWarehouses !== 'undefined' ? defaultWarehouses : {});
+    if (src && src[whId] && src[whId].name) return src[whId].name;
+    if (whId === 'main') return 'المخزن الرئيسي (العام)';
+    if (whId === 'hossam') return 'مخزن حسام';
+    if (whId === 'mohamed') return 'مخزن محمد';
+    return whId || 'غير محدد';
+}
+
+function getBrandRtspTemplate(brand) {
+    if (brand === 'Hikvision') return 'rtsp://{user}:{pass}@{host}:{port}/Streaming/Channels/{ch}01';
+    if (brand === 'Dahua') return 'rtsp://{user}:{pass}@{host}:{port}/cam/realmonitor?channel={ch}&subtype=0';
+    if (brand === 'XMEye') return 'rtsp://{user}:{pass}@{host}:{port}/user={user}&password={pass}&channel={ch}&stream=0.sdp';
+    if (brand === 'Uniview') return 'rtsp://{user}:{pass}@{host}:{port}/unicast/c{ch}/s0/live';
+    return 'rtsp://{user}:{pass}@{host}:{port}/live/ch{ch}';
+}
+
+function buildDvrRtspUrl(dvr, ch) {
+    if (!dvr) return '';
+    const tpl = (dvr.rtspTemplate || getBrandRtspTemplate(dvr.brand)).trim();
+    const host = (dvr.host || '').trim();
+    if (!host && !tpl.startsWith('rtsp://')) return '';
+    if (!host && tpl.includes('{host}')) return '';
+    return tpl
+        .replace(/\{user\}/g, encodeURIComponent(dvr.username || 'admin'))
+        .replace(/\{pass\}/g, encodeURIComponent(dvr.password || ''))
+        .replace(/\{host\}/g, host)
+        .replace(/\{port\}/g, String(dvr.rtspPort || 554))
+        .replace(/\{ch\}/g, String(ch || 1));
+}
+
+function persistWarehouseDvrs() {
+    try {
+        localStorage.setItem(DVR_LOCAL_STORAGE_KEY, JSON.stringify(warehouseDvrsDB));
+    } catch (e) {}
+    if (typeof db !== 'undefined' && db) {
+        db.ref('warehouseDvrs').set(warehouseDvrsDB).catch(() => {});
+    }
+}
+
+if (typeof db !== 'undefined' && db) {
+    db.ref('warehouseDvrs').on('value', (s) => {
+        const val = s.val();
+        if (val && typeof val === 'object' && Object.keys(val).length > 0) {
+            warehouseDvrsDB = val;
+            try { localStorage.setItem(DVR_LOCAL_STORAGE_KEY, JSON.stringify(warehouseDvrsDB)); } catch (e) {}
+        } else {
+            warehouseDvrsDB = JSON.parse(JSON.stringify(DEFAULT_WAREHOUSE_DVRS));
+            db.ref('warehouseDvrs').set(warehouseDvrsDB).catch(() => {});
+        }
+        if (typeof currentActiveTab !== 'undefined' && currentActiveTab === 'warehouseDvr') {
+            renderWarehouseDvrsSection();
+        }
+    });
+}
+
+function getSortedWarehouseDvrs() {
+    return Object.values(warehouseDvrsDB || {})
+        .filter(Boolean)
+        .sort((a, b) => (a.order || 99) - (b.order || 99));
+}
+
+function buildDvrPreviewHtml(dvr, ch, heightPx) {
+    const streamUrl = (dvr.streamUrl || '').trim();
+    const webUrl = (dvr.webUrl || '').trim();
+    const h = heightPx || 210;
+
+    if (streamUrl) {
+        const resolvedStream = streamUrl.replace(/\{ch\}/g, String(ch || 1));
+        const lower = resolvedStream.toLowerCase();
+        if (lower.includes('.m3u8')) {
+            return `
+                <video controls autoplay muted playsinline style="width:100%; height:${h}px; background:#020617; border-radius:8px; object-fit:contain;">
+                    <source src="${_dvrEsc(resolvedStream)}" type="application/vnd.apple.mpegurl">
+                    المتصفح لا يدعم تشغيل HLS مباشرة — استخدم زر الفتح المباشر أو RTSP.
+                </video>`;
+        }
+        if (/\.(jpg|jpeg|png|webp|mjpg|mjpeg)(\?|$)/i.test(lower) || lower.includes('snapshot') || lower.includes('mjpeg')) {
+            const sep = resolvedStream.includes('?') ? '&' : '?';
+            return `<img src="${_dvrEsc(resolvedStream + sep + '_t=' + dvrStreamNonce)}" alt="${_dvrEsc(dvr.name)}" style="width:100%; height:${h}px; background:#020617; border-radius:8px; object-fit:cover;" onerror="this.alt='تعذر تحميل صورة البث المباشر';">`;
+        }
+        return `<iframe src="${_dvrEsc(resolvedStream)}" style="width:100%; height:${h}px; border:none; border-radius:8px; background:#020617;" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    }
+
+    if (webUrl) {
+        const resolvedWeb = webUrl.replace(/\{ch\}/g, String(ch || 1));
+        return `
+            <div style="position:relative; width:100%; height:${h}px; background:#020617; border-radius:8px; overflow:hidden;">
+                <iframe src="${_dvrEsc(resolvedWeb)}" style="width:100%; height:100%; border:none;" allow="autoplay; fullscreen" allowfullscreen></iframe>
+                <div style="position:absolute; bottom:6px; left:6px; background:rgba(15,23,42,0.82); color:#e2e8f0; padding:3px 8px; border-radius:5px; font-size:10px;">
+                    إذا لم يظهر البث داخل الإطار استخدم «↗️ فتح مباشر»
+                </div>
+            </div>`;
+    }
+
+    return `
+        <div style="width:100%; height:${h}px; background:linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#cbd5e1; text-align:center; padding:14px; border:1px dashed #475569;">
+            <div style="font-size:28px; margin-bottom:6px;">📹</div>
+            <div style="font-size:12.5px; font-weight:bold; color:#f8fafc;">لم يتم ضبط رابط البث أو IP لهذا الـ DVR بعد</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:4px;">اضغط «✏️ إعدادات الـ DVR» لإدخال رابط الويب أو HLS أو الـ P2P</div>
+        </div>`;
+}
+
+function renderWarehouseDvrsSection() {
+    const gridEl = document.getElementById('dvrGridContainer');
+    const focusEl = document.getElementById('dvrFocusContainer');
+    const statsEl = document.getElementById('dvrSummaryStats');
+    const btnAdd = document.getElementById('btnDvrAddNew');
+    if (!gridEl || !focusEl) return;
+
+    const canManage = (typeof hasPerm === 'function') ? hasPerm('dvr_manage') : true;
+    if (btnAdd) btnAdd.style.display = canManage ? 'inline-block' : 'none';
+
+    const dvrs = getSortedWarehouseDvrs();
+    const configuredCount = dvrs.filter(d => (d.webUrl || d.streamUrl || d.host || d.p2pId)).length;
+    if (statsEl) {
+        statsEl.textContent = `إجمالي الأجهزة: ${dvrs.length} | مهيأة: ${configuredCount}`;
+    }
+
+    const btnGrid = document.getElementById('btnDvrViewGrid');
+    const btnFocus = document.getElementById('btnDvrViewFocus');
+    if (btnGrid) btnGrid.style.background = (dvrViewMode === 'grid') ? '#7c3aed' : '#334155';
+    if (btnFocus) btnFocus.style.background = (dvrViewMode === 'focus') ? '#7c3aed' : '#334155';
+
+    if (dvrViewMode === 'focus') {
+        gridEl.style.display = 'none';
+        focusEl.style.display = 'block';
+        renderDvrFocusView(dvrs, canManage);
+        return;
+    }
+
+    focusEl.style.display = 'none';
+    gridEl.style.display = 'grid';
+
+    gridEl.innerHTML = dvrs.map(dvr => {
+        const ch = dvrSelectedChannels[dvr.id] || 1;
+        const maxCh = parseInt(dvr.channels, 10) || 8;
+        const whName = getDvrWarehouseLabel(dvr.warehouseId);
+        const isConfigured = Boolean(dvr.webUrl || d.streamUrl || dvr.host || dvr.p2pId);
+        const rtspUrl = buildDvrRtspUrl(dvr, ch);
+        const showCreds = Boolean(dvrShowCredsMap[dvr.id]);
+
+        let chOptions = '';
+        for (let i = 1; i <= maxCh; i++) {
+            chOptions += `<option value="${i}" ${i === ch ? 'selected' : ''}>كاميرا ${i}</option>`;
+        }
+
+        return `
+            <div style="background:#fff; border:1.5px solid ${isConfigured ? '#c084fc' : '#cbd5e1'}; border-radius:10px; padding:12px; box-shadow:0 2px 8px rgba(15,23,42,0.06); display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+                    <div>
+                        <div style="font-weight:bold; font-size:13.5px; color:#1e293b;">${_dvrEsc(dvr.name)}</div>
+                        <div style="font-size:11px; color:#64748b; margin-top:2px;">🏢 ${_dvrEsc(whName)} • 🏷️ ${_dvrEsc(dvr.brand || 'DVR')} • 📷 ${maxCh} قناة</div>
+                    </div>
+                    <span style="font-size:10.5px; font-weight:bold; padding:3px 8px; border-radius:999px; background:${isConfigured ? '#dcfce7' : '#fef3c7'}; color:${isConfigured ? '#166534' : '#92400e'}; white-space:nowrap;">
+                        ${isConfigured ? '● جاهز' : '○ غير مضبوط'}
+                    </span>
+                </div>
+
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <label style="font-size:11px; font-weight:bold; color:#475569; margin:0;">القناة:</label>
+                    <select onchange="selectDvrChannel('${_dvrEsc(dvr.id)}', this.value)" style="width:auto; flex:1; padding:4px 8px; font-size:11.5px; font-weight:bold; border:1px solid #cbd5e1; border-radius:6px;">
+                        ${chOptions}
+                    </select>
+                    <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:5px 9px; font-size:11px; background:#0f172a;" onclick="focusOnDvr('${_dvrEsc(dvr.id)}')">🔍 تكبير</button>
+                </div>
+
+                ${buildDvrPreviewHtml(dvr, ch, 200)}
+
+                ${showCreds ? `
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:7px 9px; font-size:11px; color:#334155; display:grid; gap:3px;">
+                        <div><b>IP/DDNS:</b> <span dir="ltr">${_dvrEsc(dvr.host || '—')}</span></div>
+                        <div><b>P2P ID:</b> <span dir="ltr">${_dvrEsc(dvr.p2pId || '—')}</span></div>
+                        <div><b>المستخدم:</b> <span dir="ltr">${_dvrEsc(dvr.username || '—')}</span> | <b>كلمة السر:</b> <span dir="ltr">${_dvrEsc(dvr.password || '—')}</span></div>
+                        ${dvr.notes ? `<div><b>ملاحظات:</b> ${_dvrEsc(dvr.notes)}</div>` : ''}
+                    </div>
+                ` : ''}
+
+                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:auto; padding-top:4px; border-top:1px solid #f1f5f9;">
+                    <button type="button" class="btn btn-success" style="flex:1; min-width:95px; margin:0; padding:6px 8px; font-size:11px; background:#0284c7;" onclick="openDvrExternal('${_dvrEsc(dvr.id)}')">↗️ فتح مباشر</button>
+                    <button type="button" class="btn btn-warning" style="flex:1; min-width:95px; margin:0; padding:6px 8px; font-size:11px; background:#f59e0b;" onclick="copyDvrRtsp('${_dvrEsc(dvr.id)}')" ${rtspUrl ? '' : 'title="أدخل IP/Host أولاً لتوليد رابط RTSP"'}>📋 نسخ RTSP</button>
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:6px 9px; font-size:11px; background:#f1f5f9; color:#334155;" onclick="toggleDvrCreds('${_dvrEsc(dvr.id)}')">🔑</button>
+                    ${canManage ? `<button type="button" class="btn" style="width:auto; margin:0; padding:6px 10px; font-size:11px; background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe;" onclick="openDvrConfigModal('${_dvrEsc(dvr.id)}')">✏️ إعدادات</button>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderDvrFocusView(dvrs, canManage) {
+    const focusEl = document.getElementById('dvrFocusContainer');
+    if (!focusEl) return;
+    if (!dvrs.length) {
+        focusEl.innerHTML = '<div style="text-align:center; padding:24px;">لا توجد أجهزة DVR مسجلة.</div>';
+        return;
+    }
+    let activeDvr = dvrs.find(d => d.id === dvrFocusId) || dvrs[0];
+    dvrFocusId = activeDvr.id;
+    const ch = dvrSelectedChannels[activeDvr.id] || 1;
+    const maxCh = parseInt(activeDvr.channels, 10) || 8;
+    const rtspUrl = buildDvrRtspUrl(activeDvr, ch);
+
+    const switcherBtns = dvrs.map(d => `
+        <button type="button" onclick="focusOnDvr('${_dvrEsc(d.id)}')" style="padding:6px 12px; border-radius:6px; border:none; cursor:pointer; font-size:12px; font-weight:bold; background:${d.id === activeDvr.id ? '#7c3aed' : '#1e293b'}; color:#fff;">
+            📹 ${_dvrEsc(d.name)}
+        </button>
+    `).join('');
+
+    let chBtns = '';
+    for (let i = 1; i <= maxCh; i++) {
+        chBtns += `<button type="button" onclick="selectDvrChannel('${_dvrEsc(activeDvr.id)}', ${i})" style="padding:5px 10px; border-radius:5px; border:1px solid ${i === ch ? '#a855f7' : '#334155'}; background:${i === ch ? '#7c3aed' : '#1e293b'}; color:#fff; font-size:11.5px; cursor:pointer; font-weight:bold;">كاميرا ${i}</button>`;
+    }
+
+    focusEl.innerHTML = `
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; justify-content:space-between; align-items:center;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">${switcherBtns}</div>
+            <div style="display:flex; gap:6px;">
+                <button type="button" onclick="fullscreenDvrPlayer()" style="padding:6px 10px; border-radius:6px; border:none; background:#334155; color:#fff; cursor:pointer; font-size:11.5px;">⛶ ملء الشاشة</button>
+                ${canManage ? `<button type="button" onclick="openDvrConfigModal('${_dvrEsc(activeDvr.id)}')" style="padding:6px 10px; border-radius:6px; border:none; background:#a855f7; color:#fff; cursor:pointer; font-size:11.5px;">✏️ إعدادات الجهاز</button>` : ''}
+            </div>
+        </div>
+        <div id="dvrFocusPlayerWrap">${buildDvrPreviewHtml(activeDvr, ch, 420)}</div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:10px; align-items:center;">
+            <span style="font-size:11.5px; color:#cbd5e1; margin-left:4px;">اختر الكاميرا:</span>
+            ${chBtns}
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid #334155; font-size:11.5px; color:#cbd5e1; align-items:center; justify-content:space-between;">
+            <div>🏢 <b>${_dvrEsc(getDvrWarehouseLabel(activeDvr.warehouseId))}</b> | 🏷️ ${_dvrEsc(activeDvr.brand)} | P2P: <span dir="ltr">${_dvrEsc(activeDvr.p2pId || '—')}</span></div>
+            <div style="display:flex; gap:6px;">
+                <button type="button" onclick="openDvrExternal('${_dvrEsc(activeDvr.id)}')" style="padding:5px 10px; border-radius:6px; border:none; background:#0284c7; color:#fff; cursor:pointer; font-size:11px;">↗️ فتح مباشر</button>
+                <button type="button" onclick="copyDvrRtsp('${_dvrEsc(activeDvr.id)}')" style="padding:5px 10px; border-radius:6px; border:none; background:#f59e0b; color:#fff; cursor:pointer; font-size:11px;" ${rtspUrl ? '' : 'title="أدخل IP/Host أولاً"'}>📋 نسخ RTSP</button>
+            </div>
+        </div>
+    `;
+}
+
+function setDvrViewMode(mode) {
+    dvrViewMode = (mode === 'focus') ? 'focus' : 'grid';
+    renderWarehouseDvrsSection();
+}
+
+function focusOnDvr(dvrId) {
+    dvrFocusId = dvrId;
+    dvrViewMode = 'focus';
+    renderWarehouseDvrsSection();
+}
+
+function selectDvrChannel(dvrId, ch) {
+    dvrSelectedChannels[dvrId] = parseInt(ch, 10) || 1;
+    renderWarehouseDvrsSection();
+}
+
+function toggleDvrCreds(dvrId) {
+    dvrShowCredsMap[dvrId] = !dvrShowCredsMap[dvrId];
+    renderWarehouseDvrsSection();
+}
+
+function refreshAllDvrStreams() {
+    dvrStreamNonce = Date.now();
+    renderWarehouseDvrsSection();
+    if (typeof showToast === 'function') showToast('🔄 تم تحديث عرض كاميرات المخازن', 'info');
+}
+
+function openDvrExternal(dvrId) {
+    const dvr = warehouseDvrsDB[dvrId];
+    if (!dvr) return;
+    const ch = dvrSelectedChannels[dvrId] || 1;
+    const target = (dvr.webUrl || dvr.streamUrl || '').trim().replace(/\{ch\}/g, String(ch));
+    if (!target) {
+        if (typeof showToast === 'function') showToast('⚠️ لم يتم إدخال رابط صفحة الويب لهذا الـ DVR بعد.', 'warning');
+        return;
+    }
+    window.open(target, '_blank', 'noopener,noreferrer');
+}
+
+function copyDvrRtsp(dvrId) {
+    const dvr = warehouseDvrsDB[dvrId];
+    if (!dvr) return;
+    const ch = dvrSelectedChannels[dvrId] || 1;
+    const url = buildDvrRtspUrl(dvr, ch);
+    if (!url) {
+        if (typeof showToast === 'function') showToast('⚠️ أدخل عنوان IP أو DDNS في إعدادات الـ DVR لتوليد رابط RTSP.', 'warning');
+        return;
+    }
+    _dvrCopyText(url, `✅ تم نسخ رابط RTSP للقناة ${ch}`);
+}
+
+function fullscreenDvrPlayer() {
+    const el = document.getElementById('dvrFocusPlayerWrap');
+    if (el && el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+    }
+}
+
+function populateDvrWarehouseSelect(selectedWhId) {
+    const sel = document.getElementById('dvrInputWarehouse');
+    if (!sel) return;
+    const src = (typeof cloudWarehouses !== 'undefined' && cloudWarehouses) ? cloudWarehouses : (typeof defaultWarehouses !== 'undefined' ? defaultWarehouses : {});
+    const entries = Object.entries(src || {});
+    sel.innerHTML = entries.map(([id, w]) => `<option value="${_dvrEsc(id)}" ${id === selectedWhId ? 'selected' : ''}>${_dvrEsc((w && w.name) ? w.name : id)}</option>`).join('');
+}
+
+function onDvrBrandChange() {
+    const brand = document.getElementById('dvrInputBrand')?.value || 'Hikvision';
+    const rtspEl = document.getElementById('dvrInputRtspTemplate');
+    if (rtspEl) rtspEl.value = getBrandRtspTemplate(brand);
+}
+
+function openDvrConfigModal(dvrId) {
+    if (typeof hasPerm === 'function' && !hasPerm('dvr_manage')) {
+        if (typeof showToast === 'function') showToast('❌ ليس لديك صلاحية تعديل إعدادات DVR المخازن.', 'error');
+        return;
+    }
+    const modal = document.getElementById('dvrConfigModal');
+    if (!modal) return;
+    const dvr = (dvrId && warehouseDvrsDB[dvrId]) ? warehouseDvrsDB[dvrId] : null;
+
+    document.getElementById('dvrDeleteConfirmBox').style.display = 'none';
+    document.getElementById('dvrEditId').value = dvr ? dvr.id : '';
+    document.getElementById('dvrModalTitle').textContent = dvr ? `⚙️ تعديل: ${dvr.name}` : '➕ إضافة جهاز DVR جديد';
+    document.getElementById('dvrInputName').value = dvr ? (dvr.name || '') : '';
+    populateDvrWarehouseSelect(dvr ? dvr.warehouseId : 'main');
+    document.getElementById('dvrInputBrand').value = dvr ? (dvr.brand || 'Hikvision') : 'Hikvision';
+    document.getElementById('dvrInputChannels').value = String(dvr ? (dvr.channels || 8) : 8);
+    document.getElementById('dvrInputHost').value = dvr ? (dvr.host || '') : '';
+    document.getElementById('dvrInputRtspPort').value = String(dvr ? (dvr.rtspPort || 554) : 554);
+    document.getElementById('dvrInputWebUrl').value = dvr ? (dvr.webUrl || '') : '';
+    document.getElementById('dvrInputStreamUrl').value = dvr ? (dvr.streamUrl || '') : '';
+    document.getElementById('dvrInputRtspTemplate').value = dvr ? (dvr.rtspTemplate || getBrandRtspTemplate(dvr.brand)) : getBrandRtspTemplate('Hikvision');
+    document.getElementById('dvrInputP2pId').value = dvr ? (dvr.p2pId || '') : '';
+    document.getElementById('dvrInputUser').value = dvr ? (dvr.username || 'admin') : 'admin';
+    document.getElementById('dvrInputPass').value = dvr ? (dvr.password || '') : '';
+    document.getElementById('dvrInputNotes').value = dvr ? (dvr.notes || '') : '';
+    document.getElementById('btnDvrDeleteInModal').style.display = dvr ? 'inline-block' : 'none';
+
+    modal.style.display = 'flex';
+}
+
+function closeDvrConfigModal() {
+    const modal = document.getElementById('dvrConfigModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function saveDvrConfig() {
+    if (typeof hasPerm === 'function' && !hasPerm('dvr_manage')) {
+        if (typeof showToast === 'function') showToast('❌ ليس لديك صلاحية تعديل إعدادات DVR المخازن.', 'error');
+        return;
+    }
+    const existingId = (document.getElementById('dvrEditId').value || '').trim();
+    const name = (document.getElementById('dvrInputName').value || '').trim();
+    if (!name) {
+        if (typeof showToast === 'function') showToast('⚠️ أدخل اسم جهاز الـ DVR أولاً.', 'warning');
+        return;
+    }
+    const id = existingId || ('dvr_' + Date.now());
+    const prevOrder = (warehouseDvrsDB[id] && warehouseDvrsDB[id].order) ? warehouseDvrsDB[id].order : (Object.keys(warehouseDvrsDB).length + 1);
+
+    warehouseDvrsDB[id] = {
+        id,
+        name,
+        warehouseId: document.getElementById('dvrInputWarehouse').value || 'main',
+        brand: document.getElementById('dvrInputBrand').value || 'Hikvision',
+        channels: parseInt(document.getElementById('dvrInputChannels').value, 10) || 8,
+        host: (document.getElementById('dvrInputHost').value || '').trim(),
+        rtspPort: parseInt(document.getElementById('dvrInputRtspPort').value, 10) || 554,
+        webUrl: (document.getElementById('dvrInputWebUrl').value || '').trim(),
+        streamUrl: (document.getElementById('dvrInputStreamUrl').value || '').trim(),
+        rtspTemplate: (document.getElementById('dvrInputRtspTemplate').value || '').trim(),
+        p2pId: (document.getElementById('dvrInputP2pId').value || '').trim(),
+        username: (document.getElementById('dvrInputUser').value || '').trim(),
+        password: document.getElementById('dvrInputPass').value || '',
+        notes: (document.getElementById('dvrInputNotes').value || '').trim(),
+        order: prevOrder
+    };
+
+    persistWarehouseDvrs();
+    closeDvrConfigModal();
+    renderWarehouseDvrsSection();
+    if (typeof showToast === 'function') showToast('✅ تم حفظ بيانات الـ DVR ومزامنتها.', 'success');
+}
+
+function confirmDeleteDvrConfig() {
+    if (typeof hasPerm === 'function' && !hasPerm('dvr_manage')) return;
+    const id = (document.getElementById('dvrEditId').value || '').trim();
+    if (id && warehouseDvrsDB[id]) {
+        delete warehouseDvrsDB[id];
+        persistWarehouseDvrs();
+        closeDvrConfigModal();
+        renderWarehouseDvrsSection();
+        if (typeof showToast === 'function') showToast('🗑 تم حذف الجهاز.', 'info');
+    }
+}
+
+function resetDefaultDvrs() {
+    if (typeof hasPerm === 'function' && !hasPerm('dvr_manage')) return;
+    warehouseDvrsDB = JSON.parse(JSON.stringify(DEFAULT_WAREHOUSE_DVRS));
+    persistWarehouseDvrs();
+    closeDvrConfigModal();
+    renderWarehouseDvrsSection();
+    if (typeof showToast === 'function') showToast('↺ تم استعادة الـ 3 أجهزة الافتراضية للمخازن.', 'success');
+}
+
+const _origSwitchTabWhDvr = switchTab;
+switchTab = function(tabKey) {
+    _origSwitchTabWhDvr(tabKey);
+    const sec = document.getElementById('sectionWarehouseDvr');
+    const btn = document.getElementById('tabWarehouseDvr');
+    if (tabKey === 'warehouseDvr') {
+        if (sec) sec.style.display = 'block';
+        if (btn) btn.classList.add('active');
+        renderWarehouseDvrsSection();
+    } else {
+        if (sec) sec.style.display = 'none';
+        if (btn) btn.classList.remove('active');
+    }
+};
+
+const _origSetupUserTabsWhDvr = setupUserTabs;
+setupUserTabs = function() {
+    _origSetupUserTabsWhDvr();
+    if (typeof currentPortalCustomer !== 'undefined' && currentPortalCustomer) return;
+    if (typeof currentDelegate === 'undefined' || !currentDelegate) return;
+    const btn = document.getElementById('tabWarehouseDvr');
+    if (btn) btn.style.display = (typeof hasPerm === 'function' && hasPerm('dvr_view')) ? 'block' : 'none';
+};
 
 </script>
 </body>
