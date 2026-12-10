@@ -1829,12 +1829,12 @@ html {
         <form onsubmit="event.preventDefault(); handleLogin();">
           <div class="form-field">
             <label>كود المستخدم / الإيميل / رقم الهاتف / اسم المحل</label>
-            <input type="text" id="loginCode" class="input-box" placeholder="أدخل الكود، الإيميل، الموبايل، أو اسم المحل..." autocomplete="username" />
+            <input type="text" id="loginCode" class="input-box" placeholder="أدخل الكود، الإيميل، الموبايل، أو اسم المحل..." autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
           </div>
 
           <div class="form-field">
             <label>كلمة السر</label>
-            <input type="password" id="loginPass" class="input-box" placeholder="أدخل كلمة السر..." autocomplete="current-password" />
+            <input type="password" id="loginPass" class="input-box" placeholder="أدخل كلمة السر..." autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" />
           </div>
 
           <button type="submit" class="btn btn-gold" style="width: 100%; margin-top: 6px; padding: 12px; font-size: 15px;">
@@ -4762,6 +4762,42 @@ html {
         }
 
         // ==================== إعداد Firebase ====================
+        // ==================== حماية التخزين المحلي (localStorage) على متصفحات الموبايل ====================
+        const __bhMemStore = {};
+        function __bhTestStorage() {
+            try {
+                const k = '__bh_test_' + Date.now();
+                window.localStorage.setItem(k, '1');
+                window.localStorage.removeItem(k);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+        if (!__bhTestStorage()) {
+            try {
+                Object.defineProperty(window, 'localStorage', {
+                    configurable: true,
+                    value: {
+                        getItem: (k) => Object.prototype.hasOwnProperty.call(__bhMemStore, k) ? __bhMemStore[k] : null,
+                        setItem: (k, v) => { __bhMemStore[k] = String(v); },
+                        removeItem: (k) => { delete __bhMemStore[k]; },
+                        clear: () => { for (const k in __bhMemStore) delete __bhMemStore[k]; }
+                    }
+                });
+            } catch (e) {}
+        }
+        function safeStorageGet(k, fallback = null) {
+            try { const v = window.localStorage.getItem(k); return v !== null ? v : fallback; } catch (e) { return fallback; }
+        }
+        function safeStorageSet(k, v) {
+            try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+        }
+        function safeJsonParse(raw, fallback) {
+            if (!raw || typeof raw !== 'string') return fallback;
+            try { const parsed = JSON.parse(raw); return (parsed === null || parsed === undefined) ? fallback : parsed; } catch (e) { return fallback; }
+        }
+
         const firebaseConfig = {
   apiKey: "AIzaSyARUfzp3O79n5pOONzY13pHcV6uoaMXd9s",
   authDomain: "blach-horse.firebaseapp.com",
@@ -5061,9 +5097,34 @@ html {
         window.bluetoothPrinterDevice = null;
         window.bluetoothPrinterChar = null;
 
+        function normalizeDigits(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g, '')
+                .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+                .replace(/[\u06f0-\u06f9]/g, d => String(d.charCodeAt(0) - 0x06f0));
+        }
+
         function cleanPhoneStr(p) {
             if(!p) return "";
-            return String(p).replace(/\D/g, '').replace(/^20/, '').replace(/^0+/, '');
+            return normalizeDigits(p).replace(/\D/g, '').replace(/^20/, '').replace(/^0+/, '');
+        }
+
+        async function signInFirebaseSafely(email, password) {
+            try {
+                return await auth.signInWithEmailAndPassword(email, password);
+            } catch (err) {
+                const code = (err && err.code) ? String(err.code) : '';
+                if (code === 'auth/web-storage-unsupported' || code === 'auth/internal-error' || /indexeddb|storage/i.test(err && err.message ? err.message : '')) {
+                    try {
+                        await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+                        return await auth.signInWithEmailAndPassword(email, password);
+                    } catch (retryErr) {
+                        throw retryErr;
+                    }
+                }
+                throw err;
+            }
         }
 
         function normalizeRouteName(r) {
@@ -7488,10 +7549,11 @@ function updateCarTransferProductsSelect() {
             window.open(`https://api.whatsapp.com/send?phone=${getTargetWhatsApp()}&text=${encodeURIComponent(msg)}`, '_blank');
         }
 async function handleLogin() {
-            const rawInput = (document.getElementById('loginCode')?.value || '').trim();
+            const rawInput = normalizeDigits(document.getElementById('loginCode')?.value || '').trim();
             const codeLower = rawInput.toLowerCase();
             const cleanInputPhone = cleanPhoneStr(rawInput);
-            const pass = (document.getElementById('loginPass')?.value || '').trim();
+            const rawPass = (document.getElementById('loginPass')?.value || '').replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g, '').trim();
+            const pass = normalizeDigits(rawPass);
 
             if(!rawInput || !pass) {
                 showToast("⚠️ يرجى كتابة كود المستخدم أو رقم الهاتف وكلمة السر.", "warning");
@@ -7528,7 +7590,7 @@ async function handleLogin() {
 
             if (codeLower === "admin@blsmoking.com") {
                 try {
-                    await auth.signInWithEmailAndPassword("admin@blsmoking.com", pass);
+                    await signInFirebaseSafely("admin@blsmoking.com", pass);
                     const dDB = (typeof cloudDelegates === 'object' && cloudDelegates) ? cloudDelegates : {};
                     const matched = dDB["blsmoking_admin"] || Object.values(dDB).find(u => u && u.email && u.email.toLowerCase() === "admin@blsmoking.com");
                     currentDelegate = {
@@ -7553,7 +7615,7 @@ async function handleLogin() {
                 let lastAdminErr = null;
                 for (const candidateEmail of [...new Set(adminCandidates)]) {
                     try {
-                        await auth.signInWithEmailAndPassword(candidateEmail, pass);
+                        await signInFirebaseSafely(candidateEmail, pass);
                         adminSignedIn = true;
                         signedInAdminEmail = candidateEmail;
                         break;
@@ -7568,9 +7630,17 @@ async function handleLogin() {
                     return;
                 }
             } else {
-                const dDB = (typeof cloudDelegates === 'object' && Object.keys(cloudDelegates).length > 0) 
-                            ? cloudDelegates 
-                            : defaultDelegates;
+                if (typeof cloudDelegates !== 'object' || Object.keys(cloudDelegates).length === 0) {
+                    try {
+                        const preSnap = await originalDbRef('delegates').once('value');
+                        if (preSnap && preSnap.val() && Object.keys(preSnap.val()).length > 0) {
+                            cloudDelegates = preSnap.val();
+                        }
+                    } catch (e) {}
+                }
+
+                const hasCloudDelegates = (typeof cloudDelegates === 'object' && cloudDelegates !== null && Object.keys(cloudDelegates).length > 0);
+                const dDB = hasCloudDelegates ? cloudDelegates : defaultDelegates;
 
                 let targetKey = null;
                 if (dDB[rawInput]) {
@@ -7606,14 +7676,20 @@ async function handleLogin() {
                         : (targetPhoneClean ? (targetPhoneClean + '@blackhorse.com') : '');
 
                     let authSuccess = false;
+                    let fbAuthErr = null;
                     if (effectiveFbEmail && effectiveFbEmail.includes('@')) {
                         try {
-                            await auth.signInWithEmailAndPassword(effectiveFbEmail, pass);
+                            await signInFirebaseSafely(effectiveFbEmail, pass);
                             authSuccess = true;
                         } catch (fbErr) {
+                            fbAuthErr = fbErr;
                             authSuccess = false;
                         }
-                    } else if (String(targetUser.pass).trim() === pass) {
+                    }
+
+                    // Fallback: RTDB stored password check (handles password edits where Firebase Auth wasn't updated or accounts without Firebase Auth)
+                    const savedPass = (targetUser.pass !== undefined && targetUser.pass !== null) ? String(targetUser.pass).trim() : '';
+                    if (!authSuccess && savedPass !== '' && (savedPass === pass || savedPass === rawPass || normalizeDigits(savedPass) === pass)) {
                         authSuccess = true;
                     }
 
@@ -7636,10 +7712,17 @@ async function handleLogin() {
                             email: effectiveFbEmail || targetUser.email || '',
                             phone: targetUser.phone || '',
                             role: targetUser.role || 'delegate', 
-                            allowedRoutes: targetUser.allowedRoutes || ["ALL"] 
+                            allowedRoutes: targetUser.allowedRoutes || ["ALL"],
+                            allowedTabs: targetUser.allowedTabs || null,
+                            perms: targetUser.perms || null,
+                            allowedWarehouses: targetUser.allowedWarehouses || null
                         };
                     } else { 
-                        showToast("❌ كلمة السر غير صحيحة!", "error"); 
+                        if (!hasCloudDelegates && !effectiveFbEmail && savedPass === '') {
+                            showToast("❌ يرجى تسجيل الدخول بالبريد الإلكتروني أو رقم الهاتف المسجل.", "error");
+                        } else {
+                            showToast("❌ كلمة السر غير صحيحة!", "error"); 
+                        }
                         return; 
                     }
                 } else if (rawInput.includes('@') || codeLower === "sales") {
@@ -7649,13 +7732,24 @@ async function handleLogin() {
                     let cred = null;
                     for (const em of tryEmails) {
                         try {
-                            cred = await auth.signInWithEmailAndPassword(em, pass);
+                            cred = await signInFirebaseSafely(em, pass);
                             break;
                         } catch (e) {}
                     }
                     if (cred) {
                         const fbEmail = (cred.user && cred.user.email) ? cred.user.email.toLowerCase() : tryEmails[0];
+                        const fbUid = (cred.user && cred.user.uid) ? cred.user.uid : '';
                         const prefix = fbEmail.split('@')[0];
+
+                        let freshDB = dDB;
+                        try {
+                            const snap = await originalDbRef('delegates').once('value');
+                            if (snap && snap.val() && Object.keys(snap.val()).length > 0) {
+                                cloudDelegates = snap.val();
+                                freshDB = cloudDelegates;
+                            }
+                        } catch (e) {}
+
                         if (prefix === 'admin') {
                             currentDelegate = {
                                 code: 'admin',
@@ -7665,17 +7759,43 @@ async function handleLogin() {
                                 allowedRoutes: ["ALL"]
                             };
                         } else {
-                            const matchedUser = dDB[prefix] || Object.values(dDB).find(u => u && u.email && u.email.toLowerCase() === fbEmail);
+                            let matchedKey = null;
+                            let matchedUser = null;
+                            for (let k in freshDB) {
+                                let u = freshDB[k];
+                                if (!u) continue;
+                                let uEmail = (u.email || '').trim().toLowerCase();
+                                if ((uEmail && uEmail === fbEmail) || (fbUid && u.firebaseUid && u.firebaseUid === fbUid)) {
+                                    matchedKey = k;
+                                    matchedUser = u;
+                                    break;
+                                }
+                            }
+                            if (!matchedUser && freshDB[prefix]) {
+                                matchedKey = prefix;
+                                matchedUser = freshDB[prefix];
+                            }
+
+                            if (matchedUser && matchedUser.locked) {
+                                await auth.signOut().catch(() => {});
+                                showToast("❌ هذا الحساب مقفل ومحظور من الإدارة!", "error");
+                                return;
+                            }
+
                             currentDelegate = {
-                                code: prefix,
+                                code: matchedKey || prefix,
                                 name: (matchedUser && matchedUser.name) ? matchedUser.name : (prefix === 'sales' ? 'المبيعات (Sales)' : fbEmail),
                                 email: fbEmail,
+                                phone: (matchedUser && matchedUser.phone) ? matchedUser.phone : '',
                                 role: (matchedUser && matchedUser.role) ? matchedUser.role : 'delegate',
-                                allowedRoutes: (matchedUser && matchedUser.allowedRoutes) ? matchedUser.allowedRoutes : ["ALL"]
+                                allowedRoutes: (matchedUser && matchedUser.allowedRoutes) ? matchedUser.allowedRoutes : ["ALL"],
+                                allowedTabs: (matchedUser && matchedUser.allowedTabs) ? matchedUser.allowedTabs : null,
+                                perms: (matchedUser && matchedUser.perms) ? matchedUser.perms : null,
+                                allowedWarehouses: (matchedUser && matchedUser.allowedWarehouses) ? matchedUser.allowedWarehouses : null
                             };
                         }
                     } else {
-                        showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا!", "error");
+                        showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا أو كلمة السر غير صحيحة!", "error");
                         return;
                     }
                 } else if (cleanInputPhone && cleanInputPhone.length >= 9) {
@@ -7683,7 +7803,8 @@ async function handleLogin() {
                     let phoneMatched = false;
                     const derivedPhoneEmail = cleanInputPhone + "@blackhorse.com";
                     try {
-                        await auth.signInWithEmailAndPassword(derivedPhoneEmail, pass);
+                        const cred = await signInFirebaseSafely(derivedPhoneEmail, pass);
+                        const fbUid = (cred && cred.user && cred.user.uid) ? cred.user.uid : '';
                         const snap = await originalDbRef('delegates').once('value');
                         const freshDB = snap.val() || {};
                         if (Object.keys(freshDB).length > 0) cloudDelegates = freshDB;
@@ -7694,7 +7815,9 @@ async function handleLogin() {
                             if (!u) continue;
                             let uPhoneClean = cleanPhoneStr(u.phone);
                             let uEmail = (u.email || '').trim().toLowerCase();
-                            if ((uPhoneClean && uPhoneClean === cleanInputPhone) || (uEmail && uEmail === derivedPhoneEmail)) {
+                            if ((uPhoneClean && uPhoneClean === cleanInputPhone) ||
+                                (uEmail && uEmail === derivedPhoneEmail) ||
+                                (fbUid && u.firebaseUid && u.firebaseUid === fbUid)) {
                                 fKey = k;
                                 break;
                             }
@@ -7713,7 +7836,10 @@ async function handleLogin() {
                                 email: u.email || derivedPhoneEmail,
                                 phone: u.phone || cleanInputPhone,
                                 role: u.role || 'delegate',
-                                allowedRoutes: u.allowedRoutes || ["ALL"]
+                                allowedRoutes: u.allowedRoutes || ["ALL"],
+                                allowedTabs: u.allowedTabs || null,
+                                perms: u.perms || null,
+                                allowedWarehouses: u.allowedWarehouses || null
                             };
                             phoneMatched = true;
                         } else {
@@ -7722,7 +7848,7 @@ async function handleLogin() {
                     } catch (e) {}
 
                     if (!phoneMatched) {
-                        showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا!", "error");
+                        showToast("❌ بيانات تسجيل الدخول غير مسجلة لدينا أو كلمة السر غير صحيحة!", "error");
                         return;
                     }
                 } else { 
@@ -11379,9 +11505,14 @@ function showClientMonthlyStats(clientName) {
                 }
             } else {
                 let u = cloudDelegates[currentDelegate.code];
-                if(u && u.pass === curP) {
+                if(u && String(u.pass || '').trim() === curP) {
                     u.pass = newP;
                     await db.ref('delegates/' + currentDelegate.code + '/pass').set(newP);
+                    if (auth && auth.currentUser && newP.length >= 6) {
+                        try {
+                            await auth.currentUser.updatePassword(newP);
+                        } catch (e) {}
+                    }
                     showToast("✅ تم تغيير كلمة السر بنجاح.", "success");
                 } else {
                     showToast("كلمة السر الحالية غير صحيحة.", "error");
@@ -13305,10 +13436,10 @@ initSalesForm = function() {
     const STORAGE_CONTACTS = "bh_contacts_v5";
     const STORAGE_DOM_OVERRIDES = "bh_dom_text_overrides_v1";
 
-    let portalSiteTextsCache = JSON.parse(localStorage.getItem(STORAGE_TEXTS) || "{}");
-    let managementList = JSON.parse(localStorage.getItem(STORAGE_MGMT) || "[]");
-    let contactItems = JSON.parse(localStorage.getItem(STORAGE_CONTACTS) || "[]");
-    let customDomOverrides = JSON.parse(localStorage.getItem(STORAGE_DOM_OVERRIDES) || "[]");
+    let portalSiteTextsCache = safeJsonParse(safeStorageGet(STORAGE_TEXTS), {});
+    let managementList = safeJsonParse(safeStorageGet(STORAGE_MGMT), []);
+    let contactItems = safeJsonParse(safeStorageGet(STORAGE_CONTACTS), []);
+    let customDomOverrides = safeJsonParse(safeStorageGet(STORAGE_DOM_OVERRIDES), []);
     let adminLiveEditActive = false;
     let showPrices = true;
     let selectedPublicCompany = null;
@@ -13319,7 +13450,7 @@ initSalesForm = function() {
       "جي تي آي": "منتجات وأسعار شركة جي تي آي (JTI) المعتمدة",
       "ادخنه الورده": "منتجات وأسعار ادخنه الورده (قص البرج)"
     };
-    let productsList = JSON.parse(localStorage.getItem(STORAGE_PRODS) || "null") || [
+    let productsList = safeJsonParse(safeStorageGet(STORAGE_PRODS), null) || [
       { id: 1, name: "كليوباترا كينج / بوكس", company: "الشركة الشرقية", desc: "منتجات الشركة الشرقية للتوزيع.", price: "متاح بالكميات المعتمدة", img: "" },
       { id: 2, name: "تارجت / كابتن بلاك / ديفيدوف إيفولف", company: "شركة منصور", desc: "منتجات شركة منصور للتوزيع.", price: "حسب قائمة الأسعار المعتمدة", img: "" },
       { id: 3, name: "قص البرج", company: "ادخنه الورده", desc: "قص البرج التابعة لشركة ادخنه الورده.", price: "متاح للجملة والتجزئة", img: "" },
@@ -14014,12 +14145,12 @@ initSalesForm = function() {
       contact: true
     };
 
-    let portalInfoSpecs = JSON.parse(localStorage.getItem(STORAGE_INFO_SPECS) || "null") || JSON.parse(JSON.stringify(DEFAULT_INFO_SPECS));
-    let portalAboutCards = JSON.parse(localStorage.getItem(STORAGE_ABOUT_CARDS) || "null") || JSON.parse(JSON.stringify(DEFAULT_ABOUT_CARDS));
-    let portalDeptCards = JSON.parse(localStorage.getItem(STORAGE_DEPT_CARDS) || "null") || JSON.parse(JSON.stringify(DEFAULT_DEPT_CARDS));
-    let portalCompaniesList = JSON.parse(localStorage.getItem(STORAGE_COMPANIES) || "null") || JSON.parse(JSON.stringify(DEFAULT_COMPANIES));
-    let portalCustomSections = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_SECS) || "[]");
-    let portalSectionVisibility = JSON.parse(localStorage.getItem(STORAGE_SEC_VISIBILITY) || "null") || { ...DEFAULT_SECTION_VISIBILITY };
+    let portalInfoSpecs = safeJsonParse(safeStorageGet(STORAGE_INFO_SPECS), null) || JSON.parse(JSON.stringify(DEFAULT_INFO_SPECS));
+    let portalAboutCards = safeJsonParse(safeStorageGet(STORAGE_ABOUT_CARDS), null) || JSON.parse(JSON.stringify(DEFAULT_ABOUT_CARDS));
+    let portalDeptCards = safeJsonParse(safeStorageGet(STORAGE_DEPT_CARDS), null) || JSON.parse(JSON.stringify(DEFAULT_DEPT_CARDS));
+    let portalCompaniesList = safeJsonParse(safeStorageGet(STORAGE_COMPANIES), null) || JSON.parse(JSON.stringify(DEFAULT_COMPANIES));
+    let portalCustomSections = safeJsonParse(safeStorageGet(STORAGE_CUSTOM_SECS), []);
+    let portalSectionVisibility = safeJsonParse(safeStorageGet(STORAGE_SEC_VISIBILITY), null) || { ...DEFAULT_SECTION_VISIBILITY };
 
     function renderPublicInfoSpecs() {
       const box = document.getElementById("publicInfoSpecsList");
