@@ -4928,23 +4928,57 @@ html {
         }
 
         const originalDbRef = db.ref.bind(db);
+        const __bhDbListeners = [];
+        let __bhRebinding = false;
+        async function rebindAllDbListenersAfterLogin() {
+            if (__bhRebinding) return;
+            __bhRebinding = true;
+            try {
+                const tasks = __bhDbListeners.map(async (item) => {
+                    try {
+                        const r = originalDbRef(item.path);
+                        try { r.off(item.eventType, item.callback); } catch (e) {}
+                        const snap = await r.once('value');
+                        try { item.callback(snap); } catch (cbErr) {}
+                        r.on(item.eventType, item.callback, () => {});
+                    } catch (e) {}
+                });
+                await Promise.all(tasks);
+            } finally {
+                __bhRebinding = false;
+            }
+        }
+        if (typeof auth !== 'undefined' && auth && typeof auth.onAuthStateChanged === 'function') {
+            let __bhLastAuthUid = null;
+            auth.onAuthStateChanged((user) => {
+                if (user && user.uid && user.uid !== __bhLastAuthUid) {
+                    __bhLastAuthUid = user.uid;
+                    rebindAllDbListenersAfterLogin();
+                } else if (!user) {
+                    __bhLastAuthUid = null;
+                }
+            });
+        }
+
         db.ref = function(path) {
             const refObj = originalDbRef(path);
             const rootKey = path ? String(path).split('/')[0] : '';
+            const origOn = refObj.on.bind(refObj);
 
-            if (activeCloudProvider === 'SUPABASE' && rootKey) {
-                const origOn = refObj.on.bind(refObj);
-                refObj.on = function(eventType, callback) {
-                    if (eventType === 'value' && getSupabaseProxyUrl()) {
+            refObj.on = function(eventType, callback, cancelCallback) {
+                if (eventType === 'value' && typeof callback === 'function') {
+                    __bhDbListeners.push({ path: path || '', eventType, callback });
+                    if (activeCloudProvider === 'SUPABASE' && rootKey && getSupabaseProxyUrl()) {
                         callSupabaseProxy('GET', rootKey).then((data) => {
                             if (data && data.payload !== undefined && data.payload !== null) {
                                 callback({ val: () => data.payload });
                             }
                         }).catch(() => {});
                     }
-                    return origOn(eventType, callback);
-                };
-            }
+                    return origOn(eventType, callback, cancelCallback || (() => {}));
+                }
+                return origOn(eventType, callback, cancelCallback);
+            };
 
             const origSet = refObj.set.bind(refObj);
             refObj.set = function(val, onComplete) {
@@ -7862,6 +7896,7 @@ async function handleLogin() {
                 }
             }
 
+            try { await rebindAllDbListenersAfterLogin(); } catch (e) {}
             document.getElementById('lblDelegateName').innerText = currentDelegate.name;
             let roleText = currentDelegate.role === 'admin' ? 'مدير النظام' : 
                           (currentDelegate.role === 'fleet' ? 'مدير الحركة والأسطول' :
