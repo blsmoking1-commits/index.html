@@ -2571,6 +2571,7 @@ html {
                     <div class="form-group">
                         <label>النوع / الماركة:</label>
                         <select id="dvrInputBrand" onchange="onDvrBrandChange()">
+                            <option value="HEROSPEED">HEROSPEED (P2P EC)</option>
                             <option value="Hikvision">Hikvision</option>
                             <option value="Dahua">Dahua</option>
                             <option value="XMEye">XMEye / XM</option>
@@ -18732,6 +18733,7 @@ function getDvrWarehouseLabel(whId) {
 }
 
 function getBrandRtspTemplate(brand) {
+    if (brand === 'HEROSPEED') return 'rtsp://{user}:{pass}@{host}:{port}/ch{ch}/0';
     if (brand === 'Hikvision') return 'rtsp://{user}:{pass}@{host}:{port}/Streaming/Channels/{ch}01';
     if (brand === 'Dahua') return 'rtsp://{user}:{pass}@{host}:{port}/cam/realmonitor?channel={ch}&subtype=0';
     if (brand === 'XMEye') return 'rtsp://{user}:{pass}@{host}:{port}/user={user}&password={pass}&channel={ch}&stream=0.sdp';
