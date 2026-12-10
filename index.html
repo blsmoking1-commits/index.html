@@ -9,6 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15"></script>
   <style>
     /* ================= التنسيقات العامة وتبديل خلفية البوابة / النظام ================= */
     html {
@@ -18840,6 +18841,23 @@ const DEFAULT_WAREHOUSE_DVRS = {
         password: '',
         notes: 'جهاز التسجيل الخاص بمخزن محمد',
         order: 3
+    },
+    dvr_4: {
+        id: 'dvr_4',
+        name: 'DVR 4 — XVR (X8F2324000009)',
+        warehouseId: 'main',
+        brand: 'HEROSPEED',
+        channels: 8,
+        host: '',
+        rtspPort: 554,
+        webUrl: '',
+        streamUrl: '',
+        rtspTemplate: 'rtsp://{user}:{pass}@{host}:{port}/ch{ch}/0',
+        p2pId: 'X8F2324000009',
+        username: 'admin',
+        password: '',
+        notes: 'XVR(PAL) | S/N: 9780823814125 | Captcha: 9RDNM8 | MAC: 00:00:1B:21:2...',
+        order: 4
     }
 };
 
@@ -18853,6 +18871,33 @@ try {
         }
     }
 } catch (e) {}
+
+const DVR_ATTACHED_XVR_DELETED_KEY = 'bh_dvr_x8f2324000009_deleted_v1';
+
+function ensureAttachedXvrDevice(shouldPersist) {
+    try {
+        if (localStorage.getItem(DVR_ATTACHED_XVR_DELETED_KEY) === '1') return false;
+    } catch (e) {}
+    if (!warehouseDvrsDB || typeof warehouseDvrsDB !== 'object') return false;
+    const exists = Object.values(warehouseDvrsDB).some(
+        d => d && String(d.p2pId || '').trim().toUpperCase() === 'X8F2324000009'
+    );
+    if (exists) return false;
+    const targetId = warehouseDvrsDB.dvr_4 ? 'dvr_x8f2324000009' : 'dvr_4';
+    const nextOrder = Object.keys(warehouseDvrsDB).length + 1;
+    warehouseDvrsDB[targetId] = Object.assign(
+        JSON.parse(JSON.stringify(DEFAULT_WAREHOUSE_DVRS.dvr_4)),
+        { id: targetId, order: nextOrder }
+    );
+    if (shouldPersist) {
+        persistWarehouseDvrs();
+    } else {
+        try { localStorage.setItem(DVR_LOCAL_STORAGE_KEY, JSON.stringify(warehouseDvrsDB)); } catch (e) {}
+    }
+    return true;
+}
+
+ensureAttachedXvrDevice(false);
 
 let dvrViewMode = 'grid';
 let dvrFocusId = 'dvr_1';
@@ -18940,6 +18985,7 @@ if (typeof db !== 'undefined' && db) {
         const val = s.val();
         if (val && typeof val === 'object' && Object.keys(val).length > 0) {
             warehouseDvrsDB = val;
+            ensureAttachedXvrDevice(true);
             try { localStorage.setItem(DVR_LOCAL_STORAGE_KEY, JSON.stringify(warehouseDvrsDB)); } catch (e) {}
         } else {
             warehouseDvrsDB = JSON.parse(JSON.stringify(DEFAULT_WAREHOUSE_DVRS));
@@ -18957,33 +19003,105 @@ function getSortedWarehouseDvrs() {
         .sort((a, b) => (a.order || 99) - (b.order || 99));
 }
 
+function normalizeDvrUrl(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (/^(https?|rtsp|wss?):\/\//i.test(val)) return val;
+    if (val.startsWith('//')) return 'https:' + val;
+    if (val.startsWith('/')) return '';
+    if (/^(localhost|\d{1,3}(?:\.\d{1,3}){3}|[a-z0-9-]+(?:\.[a-z0-9-]+)+)(:\d+)?(\/.*)?$/i.test(val)) {
+        return 'http://' + val;
+    }
+    return '';
+}
+
+function isMixedContentBlocked(url) {
+    return typeof window !== 'undefined'
+        && window.location
+        && window.location.protocol === 'https:'
+        && /^http:\/\//i.test(url);
+}
+
+function initDvrHlsPlayers() {
+    const container = document.getElementById('sectionWarehouseDvr');
+    if (!container) return;
+    const videos = container.querySelectorAll('video[data-hls-src]');
+    videos.forEach((videoEl) => {
+        const src = videoEl.getAttribute('data-hls-src');
+        if (!src) return;
+        if (videoEl._hlsInstance) {
+            try { videoEl._hlsInstance.destroy(); } catch (e) {}
+            videoEl._hlsInstance = null;
+        }
+        if (window.Hls && window.Hls.isSupported()) {
+            const hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+            hls.loadSource(src);
+            hls.attachMedia(videoEl);
+            hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+                videoEl.play().catch(() => {});
+            });
+            videoEl._hlsInstance = hls;
+        } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+            videoEl.src = src;
+            videoEl.play().catch(() => {});
+        }
+    });
+}
+
+function buildDvrMixedContentCard(dvr, h, targetUrl) {
+    return `
+        <div style="width:100%; height:${h}px; background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e2e8f0; text-align:center; padding:14px; border:1px dashed #38bdf8; box-sizing:border-box;">
+            <div style="font-size:26px; margin-bottom:6px;">🔒</div>
+            <div style="font-size:12.5px; font-weight:bold; color:#f8fafc;">المتصفح يمنع عرض رابط HTTP داخل صفحة HTTPS</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:4px; max-width:340px;" dir="ltr">${_dvrEsc(targetUrl)}</div>
+            <button type="button" onclick="openDvrExternal('${_dvrEsc(dvr.id)}')" style="margin-top:10px; padding:6px 14px; border:none; border-radius:6px; background:#0284c7; color:#fff; font-size:11.5px; font-weight:bold; cursor:pointer;">↗️ فتح البث مباشرة في تبويب جديد</button>
+        </div>`;
+}
+
+function buildDvrInvalidUrlCard(dvr, h, rawUrl) {
+    return `
+        <div style="width:100%; height:${h}px; background:linear-gradient(135deg, #1f1218 0%, #2a1829 100%); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fecdd3; text-align:center; padding:14px; border:1px dashed #fb7185; box-sizing:border-box;">
+            <div style="font-size:26px; margin-bottom:6px;">⚠️</div>
+            <div style="font-size:12.5px; font-weight:bold; color:#fff1f2;">الرابط المدخل غير مكتمل (يسبب خطأ 404 داخل الصفحة)</div>
+            <div style="font-size:11px; color:#fda4af; margin-top:4px; max-width:340px;">يجب أن يبدأ الرابط بـ <span dir="ltr">https://</span> أو <span dir="ltr">http://</span> أو عنوان IP صحيح، وليس مساراً نسبياً (<span dir="ltr">${_dvrEsc(rawUrl)}</span>)</div>
+            <button type="button" onclick="openDvrConfigModal('${_dvrEsc(dvr.id)}')" style="margin-top:10px; padding:6px 14px; border:none; border-radius:6px; background:#7c3aed; color:#fff; font-size:11.5px; font-weight:bold; cursor:pointer;">✏️ تعديل الرابط</button>
+        </div>`;
+}
+
 function buildDvrPreviewHtml(dvr, ch, heightPx) {
-    const streamUrl = (dvr.streamUrl || '').trim();
-    const webUrl = (dvr.webUrl || '').trim();
+    const rawStream = (dvr.streamUrl || '').trim();
+    const rawWeb = (dvr.webUrl || '').trim();
     const h = heightPx || 210;
 
-    if (streamUrl) {
-        const resolvedStream = streamUrl.replace(/\{ch\}/g, String(ch || 1));
-        const lower = resolvedStream.toLowerCase();
+    if (rawStream) {
+        const resolvedRawStream = rawStream.replace(/\{ch\}/g, String(ch || 1));
+        const normalizedStream = normalizeDvrUrl(resolvedRawStream);
+        if (!normalizedStream) return buildDvrInvalidUrlCard(dvr, h, resolvedRawStream);
+        if (isMixedContentBlocked(normalizedStream)) return buildDvrMixedContentCard(dvr, h, normalizedStream);
+
+        const lower = normalizedStream.toLowerCase();
         if (lower.includes('.m3u8')) {
             return `
-                <video controls autoplay muted playsinline style="width:100%; height:${h}px; background:#020617; border-radius:8px; object-fit:contain;">
-                    <source src="${_dvrEsc(resolvedStream)}" type="application/vnd.apple.mpegurl">
+                <video data-hls-src="${_dvrEsc(normalizedStream)}" controls autoplay muted playsinline style="width:100%; height:${h}px; background:#020617; border-radius:8px; object-fit:contain;">
                     المتصفح لا يدعم تشغيل HLS مباشرة — استخدم زر الفتح المباشر أو RTSP.
                 </video>`;
         }
         if (/\.(jpg|jpeg|png|webp|mjpg|mjpeg)(\?|$)/i.test(lower) || lower.includes('snapshot') || lower.includes('mjpeg')) {
-            const sep = resolvedStream.includes('?') ? '&' : '?';
-            return `<img src="${_dvrEsc(resolvedStream + sep + '_t=' + dvrStreamNonce)}" alt="${_dvrEsc(dvr.name)}" style="width:100%; height:${h}px; background:#020617; border-radius:8px; object-fit:cover;" onerror="this.alt='تعذر تحميل صورة البث المباشر';">`;
+            const sep = normalizedStream.includes('?') ? '&' : '?';
+            return `<img src="${_dvrEsc(normalizedStream + sep + '_t=' + dvrStreamNonce)}" alt="${_dvrEsc(dvr.name)}" style="width:100%; height:${h}px; background:#020617; border-radius:8px; object-fit:cover;" onerror="this.alt='تعذر تحميل صورة البث المباشر';">`;
         }
-        return `<iframe src="${_dvrEsc(resolvedStream)}" style="width:100%; height:${h}px; border:none; border-radius:8px; background:#020617;" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+        return `<iframe src="${_dvrEsc(normalizedStream)}" style="width:100%; height:${h}px; border:none; border-radius:8px; background:#020617;" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
     }
 
-    if (webUrl) {
-        const resolvedWeb = webUrl.replace(/\{ch\}/g, String(ch || 1));
+    if (rawWeb) {
+        const resolvedRawWeb = rawWeb.replace(/\{ch\}/g, String(ch || 1));
+        const normalizedWeb = normalizeDvrUrl(resolvedRawWeb);
+        if (!normalizedWeb) return buildDvrInvalidUrlCard(dvr, h, resolvedRawWeb);
+        if (isMixedContentBlocked(normalizedWeb)) return buildDvrMixedContentCard(dvr, h, normalizedWeb);
+
         return `
             <div style="position:relative; width:100%; height:${h}px; background:#020617; border-radius:8px; overflow:hidden;">
-                <iframe src="${_dvrEsc(resolvedWeb)}" style="width:100%; height:100%; border:none;" allow="autoplay; fullscreen" allowfullscreen></iframe>
+                <iframe src="${_dvrEsc(normalizedWeb)}" style="width:100%; height:100%; border:none;" allow="autoplay; fullscreen" allowfullscreen></iframe>
                 <div style="position:absolute; bottom:6px; left:6px; background:rgba(15,23,42,0.82); color:#e2e8f0; padding:3px 8px; border-radius:5px; font-size:10px;">
                     إذا لم يظهر البث داخل الإطار استخدم «↗️ فتح مباشر»
                 </div>
@@ -18991,7 +19109,7 @@ function buildDvrPreviewHtml(dvr, ch, heightPx) {
     }
 
     return `
-        <div style="width:100%; height:${h}px; background:linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#cbd5e1; text-align:center; padding:14px; border:1px dashed #475569;">
+        <div style="width:100%; height:${h}px; background:linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#cbd5e1; text-align:center; padding:14px; border:1px dashed #475569; box-sizing:border-box;">
             <div style="font-size:28px; margin-bottom:6px;">📹</div>
             <div style="font-size:12.5px; font-weight:bold; color:#f8fafc;">لم يتم ضبط رابط البث أو IP لهذا الـ DVR بعد</div>
             <div style="font-size:11px; color:#94a3b8; margin-top:4px;">اضغط «✏️ إعدادات الـ DVR» لإدخال رابط الويب أو HLS أو الـ P2P</div>
@@ -19082,6 +19200,7 @@ function renderWarehouseDvrsSection() {
             </div>
         `;
     }).join('');
+    initDvrHlsPlayers();
 }
 
 function renderDvrFocusView(dvrs, canManage) {
@@ -19129,6 +19248,7 @@ function renderDvrFocusView(dvrs, canManage) {
             </div>
         </div>
     `;
+    initDvrHlsPlayers();
 }
 
 function setDvrViewMode(mode) {
@@ -19162,9 +19282,10 @@ function openDvrExternal(dvrId) {
     const dvr = warehouseDvrsDB[dvrId];
     if (!dvr) return;
     const ch = dvrSelectedChannels[dvrId] || 1;
-    const target = (dvr.webUrl || dvr.streamUrl || '').trim().replace(/\{ch\}/g, String(ch));
+    const rawTarget = (dvr.webUrl || dvr.streamUrl || '').trim().replace(/\{ch\}/g, String(ch));
+    const target = normalizeDvrUrl(rawTarget);
     if (!target) {
-        if (typeof showToast === 'function') showToast('⚠️ لم يتم إدخال رابط صفحة الويب لهذا الـ DVR بعد.', 'warning');
+        if (typeof showToast === 'function') showToast('⚠️ أدخل رابطاً صحيحاً يبدأ بـ http:// أو https:// أو عنوان IP في إعدادات الـ DVR.', 'warning');
         return;
     }
     window.open(target, '_blank', 'noopener,noreferrer');
@@ -19280,6 +19401,10 @@ function confirmDeleteDvrConfig() {
     if (typeof hasPerm === 'function' && !hasPerm('dvr_manage')) return;
     const id = (document.getElementById('dvrEditId').value || '').trim();
     if (id && warehouseDvrsDB[id]) {
+        const target = warehouseDvrsDB[id];
+        if (id === 'dvr_4' || id === 'dvr_x8f2324000009' || (target && String(target.p2pId || '').trim().toUpperCase() === 'X8F2324000009')) {
+            try { localStorage.setItem(DVR_ATTACHED_XVR_DELETED_KEY, '1'); } catch (e) {}
+        }
         delete warehouseDvrsDB[id];
         persistWarehouseDvrs();
         closeDvrConfigModal();
@@ -19290,11 +19415,12 @@ function confirmDeleteDvrConfig() {
 
 function resetDefaultDvrs() {
     if (typeof hasPerm === 'function' && !hasPerm('dvr_manage')) return;
+    try { localStorage.removeItem(DVR_ATTACHED_XVR_DELETED_KEY); } catch (e) {}
     warehouseDvrsDB = JSON.parse(JSON.stringify(DEFAULT_WAREHOUSE_DVRS));
     persistWarehouseDvrs();
     closeDvrConfigModal();
     renderWarehouseDvrsSection();
-    if (typeof showToast === 'function') showToast('↺ تم استعادة الـ 3 أجهزة الافتراضية للمخازن.', 'success');
+    if (typeof showToast === 'function') showToast('↺ تم استعادة الأجهزة الافتراضية للمخازن.', 'success');
 }
 
 const _origSwitchTabWhDvr = switchTab;
