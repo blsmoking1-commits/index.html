@@ -5059,6 +5059,7 @@ html {
         let products = [...defaultProducts];
         let cloudSales = [];
         let cloudDelegates = defaultDelegates;
+        let cloudDelegatesLoadedFromServer = false;
         let cloudClients = {};
         let cloudClientsRoutes = {};
         let cloudClientsPhones = {};
@@ -6543,7 +6544,7 @@ html {
         });
 
         db.ref('delegates').on('value', (s) => { 
-            if(s.val()) cloudDelegates = s.val();
+            if(s.val()) { cloudDelegates = s.val(); cloudDelegatesLoadedFromServer = true; }
             if (currentActiveTab === 'settings') {
                 renderRepRoutesInputs(); 
                 renderAdminUsersTable();
@@ -7630,16 +7631,17 @@ async function handleLogin() {
                     return;
                 }
             } else {
-                if (typeof cloudDelegates !== 'object' || Object.keys(cloudDelegates).length === 0) {
+                if (!cloudDelegatesLoadedFromServer) {
                     try {
                         const preSnap = await originalDbRef('delegates').once('value');
                         if (preSnap && preSnap.val() && Object.keys(preSnap.val()).length > 0) {
                             cloudDelegates = preSnap.val();
+                            cloudDelegatesLoadedFromServer = true;
                         }
                     } catch (e) {}
                 }
 
-                const hasCloudDelegates = (typeof cloudDelegates === 'object' && cloudDelegates !== null && Object.keys(cloudDelegates).length > 0);
+                const hasCloudDelegates = cloudDelegatesLoadedFromServer;
                 const dDB = hasCloudDelegates ? cloudDelegates : defaultDelegates;
 
                 let targetKey = null;
@@ -7673,7 +7675,7 @@ async function handleLogin() {
                     const targetPhoneClean = cleanPhoneStr(targetUser.phone);
                     const effectiveFbEmail = (targetUser.email && targetUser.email.includes('@'))
                         ? targetUser.email.trim().toLowerCase()
-                        : (targetPhoneClean ? (targetPhoneClean + '@blackhorse.com') : '');
+                        : (targetPhoneClean ? (targetPhoneClean + '@blackhorse.com') : (!hasCloudDelegates ? (codeLower + '@blackhorse.com') : ''));
 
                     let authSuccess = false;
                     let fbAuthErr = null;
@@ -7718,8 +7720,8 @@ async function handleLogin() {
                             allowedWarehouses: targetUser.allowedWarehouses || null
                         };
                     } else { 
-                        if (!hasCloudDelegates && !effectiveFbEmail && savedPass === '') {
-                            showToast("❌ يرجى تسجيل الدخول بالبريد الإلكتروني أو رقم الهاتف المسجل.", "error");
+                        if (!hasCloudDelegates && savedPass === '') {
+                            showToast("❌ قاعدة البيانات محمية قبل الدخول؛ يرجى الدخول برقم الهاتف أو البريد الإلكتروني المسجل للموظف.", "error");
                         } else {
                             showToast("❌ كلمة السر غير صحيحة!", "error"); 
                         }
@@ -7746,6 +7748,7 @@ async function handleLogin() {
                             const snap = await originalDbRef('delegates').once('value');
                             if (snap && snap.val() && Object.keys(snap.val()).length > 0) {
                                 cloudDelegates = snap.val();
+                                cloudDelegatesLoadedFromServer = true;
                                 freshDB = cloudDelegates;
                             }
                         } catch (e) {}
@@ -7807,7 +7810,7 @@ async function handleLogin() {
                         const fbUid = (cred && cred.user && cred.user.uid) ? cred.user.uid : '';
                         const snap = await originalDbRef('delegates').once('value');
                         const freshDB = snap.val() || {};
-                        if (Object.keys(freshDB).length > 0) cloudDelegates = freshDB;
+                        if (Object.keys(freshDB).length > 0) { cloudDelegates = freshDB; cloudDelegatesLoadedFromServer = true; }
 
                         let fKey = null;
                         for (let k in freshDB) {
