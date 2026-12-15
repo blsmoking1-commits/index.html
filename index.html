@@ -2120,6 +2120,27 @@ html {
             </div>
 
 
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-bottom:10px;">
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px;">
+                    <label style="font-size:11px; font-weight:bold; color:#0f172a; display:block; margin-bottom:4px;">🏭 مصدر خصم البضاعة:</label>
+                    <select id="invStockSourceSelect" style="width:100%; font-weight:bold; font-size:12px;">
+                        <option value="car">🚚 من رصيد سيارة المندوب (الافتراضي)</option>
+                        <option value="hossam">📦 من مخزن حسام دبابة / التحميل مباشر (بدون تقيد برصيد السيارة)</option>
+                        <option value="mohamed">🏢 من المخزن الرئيسي (محمد)</option>
+                    </select>
+                </div>
+                <div id="invGpsControlBox" style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <label style="font-size:11px; font-weight:bold; color:#166534;">📍 إحداثيات اللوكيشن (المحل / المندوب):</label>
+                        <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:2px 8px; font-size:10.5px;" onclick="fillInvoiceGpsNow()">📍 سحب الإحداثيات</button>
+                    </div>
+                    <div style="display:flex; gap:4px; align-items:center;">
+                        <input type="text" id="invManualLat" placeholder="Lat (خط العرض)" style="flex:1; padding:4px 6px; font-size:11px; direction:ltr;">
+                        <input type="text" id="invManualLng" placeholder="Lng (خط الطول)" style="flex:1; padding:4px 6px; font-size:11px; direction:ltr;">
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background:#0284c7; color:#fff;" onclick="openInvoiceGpsMap()">🗺️</button>
+                    </div>
+                </div>
+            </div>
             <div id="productsList"></div>
 
             <div class="grand-box">الإجمالي الكلي: <span id="grandTotal">0.00</span> ج.م</div>
@@ -3616,6 +3637,15 @@ html {
                     </div>
                     <div style="font-size:10.5px; color:#15803d; margin-top:4px;">يتم حفظ مفتاح Gemini API بأمان داخل Cloudflare Worker وليس داخل ملف الصفحة.</div>
                 </div>
+                <div style="background:#fef3c7; border:1.5px solid #d97706; padding:10px; border-radius:8px; margin:10px 0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <h5 style="margin:0; color:#92400e; font-size:13px;">🏷️ تخصيص أسماء التبويبات ومساعد الأدمن الذكي:</h5>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="btn" style="width:auto; margin:0; padding:6px 10px; background:#d97706; color:#fff; font-size:11.5px;" onclick="openTabLabelsEditorModal()">✏️ تعديل أسماء التبويبات</button>
+                            <button type="button" class="btn" style="width:auto; margin:0; padding:6px 10px; background:#7c3aed; color:#fff; font-size:11.5px;" onclick="openAdminAiAssistantModal()">🤖 مساعد الأدمن الذكي</button>
+                        </div>
+                    </div>
+                </div>
                 <button class="btn btn-primary" onclick="saveSystemSettingsDirect()">💾 حفظ وتحديث إعدادات النظام بالكامل</button>
             </div>
 
@@ -4168,11 +4198,25 @@ html {
                     </div>
                 </div>
 
+                <div style="background:#f5f3ff; border:1.5px dashed #7c3aed; border-radius:8px; padding:10px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                        <b style="font-size:12px; color:#5b21b6;">🤖 إعدادات بوت الواتساب للإرسال التلقائي (Webhook / API):</b>
+                        <label style="font-size:11.5px; font-weight:bold; color:#5b21b6; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                            <input type="checkbox" id="waBotEnabled" onchange="saveWaBotConfig()" style="width:auto; margin:0;"> تفعيل البوت
+                        </label>
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:6px;">
+                        <input type="url" id="waBotUrlInput" placeholder="رابط البوت (Webhook / API URL)..." onchange="saveWaBotConfig()" style="padding:6px; font-size:11.5px; direction:ltr;">
+                        <input type="text" id="waBotTokenInput" placeholder="التوكن / المفتاح (اختياري)..." onchange="saveWaBotConfig()" style="padding:6px; font-size:11.5px; direction:ltr;">
+                    </div>
+                </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     <button id="btnStartAutoWaSend" class="btn btn-success" style="width:auto; margin:0; padding:8px 14px; font-size:12.5px; display:none;" onclick="startSequentialWhatsappSend()">🚀 بدء فتح المحادثات بالتتابع (للغير مرسل)</button>
                     <button id="btnStopAutoWaSend" class="btn btn-danger" style="width:auto; margin:0; padding:8px 14px; font-size:12.5px; display:none;" onclick="stopSequentialWhatsappSend()">⏹️ إيقاف التتابع</button>
                     <button class="btn" style="background:#059669; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="loadSystemClientsToWhatsappQuotas()">📥 سحب العملاء وحصصهم من النظام</button>
                     <button class="btn" style="background:#0284c7; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="addManualWhatsappQuotaRow()">➕ إضافة عميل يدوياً</button>
+                    <button type="button" class="btn" style="background:#0f766e; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="exportWhatsappQuotaReadyExcel()">📊 تصدير الجدول جاهز (Excel)</button>
+                    <button type="button" class="btn" style="background:#7c3aed; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="sendAllViaWhatsappBot()">🤖 إرسال الكل عبر البوت</button>
                     <button class="btn" style="background:#64748b; color:#fff; width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="clearWhatsappQuotaList()">🗑️ مسح القائمة</button>
                     <span id="waQuotaStatsBadge" style="font-size:12px; font-weight:bold; color:#166534; margin-right:auto;">الإجمالي: 0 | تم الإرسال: 0</span>
                 </div>
@@ -6433,6 +6477,11 @@ html {
         function checkGlobalOilChangeAlerts() {
             const banner = document.getElementById('oilChangeAlertBanner');
             if(!banner) return;
+            if ((typeof currentPortalCustomer !== 'undefined' && currentPortalCustomer) || typeof currentDelegate === 'undefined' || !currentDelegate || currentDelegate.role === 'customer') {
+                banner.style.display = 'none';
+                banner.innerHTML = '';
+                return;
+            }
 
             let alerts = [];
             for(let key in cloudVehicles) {
@@ -8582,11 +8631,19 @@ async function handleLogin() {
 
                 if (qRibbons > 0) {
                     const qCartonsNeeded = qRibbons / 50;
+                    const stockSource = document.getElementById('invStockSourceSelect')?.value || 'car';
                     let currentCarRibbons = Math.round((carStock[p.code] || 0) * 50);
 
-                    if (qRibbons > currentCarRibbons) {
-                        showToast(`❌ الكمية المطلوبة من (${p.name}) أكبر من رصيد سيارتك (${currentCarRibbons} رابطة متبقية)!`, "error");
-                        return null;
+                    if (stockSource === 'car') {
+                        if (qRibbons > currentCarRibbons) {
+                            showToast(`❌ الكمية المطلوبة من (${p.name}) أكبر من رصيد سيارتك (${currentCarRibbons} رابطة متبقية)! اختر "مخزن حسام دبابة" للخصم المباشر.`, "error");
+                            return null;
+                        }
+                        carStock[p.code] = parseFloat(((carStock[p.code] || 0) - qCartonsNeeded).toFixed(4));
+                    } else {
+                        const whKey = stockSource === 'mohamed' ? 'mohamed' : (cloudWarehouses['hossam'] ? 'hossam' : 'main');
+                        const curWhStock = getProductWarehouseStock(p, whKey);
+                        setProductWarehouseStock(p, whKey, parseFloat((curWhStock - qCartonsNeeded).toFixed(4)));
                     }
 
                     hasItems = true;
@@ -8596,7 +8653,6 @@ async function handleLogin() {
                     let remVal = qRibbons % 50;
                     let qtyStr = cartonsVal > 0 ? `Outer ${pr} / ${cartonsVal} كرتونة${remVal>0?` + ${remVal} رابطة`:''}` : `Outer ${pr} / ${qRibbons} رابطة`;
                     itemsSoldList.push({ name: p.name, code: p.code, qty: qRibbons, qtyText: qtyStr, price: pr, total: tot, unit: 'رابطة' });
-                    carStock[p.code] = parseFloat(((carStock[p.code] || 0) - qCartonsNeeded).toFixed(4));
                 }
             }
 
@@ -8605,7 +8661,14 @@ async function handleLogin() {
             isInvoiceSaving = true;
 
             try {
-                const freshCoords = await getCurrentGpsCoords();
+                const manualLat = parseFloat(document.getElementById('invManualLat')?.value);
+                const manualLng = parseFloat(document.getElementById('invManualLng')?.value);
+                const freshCoords = (!isNaN(manualLat) && !isNaN(manualLng))
+                    ? { lat: manualLat, lng: manualLng, speed: 0 }
+                    : await getCurrentGpsCoords();
+                if ((document.getElementById('invStockSourceSelect')?.value || 'car') !== 'car') {
+                    db.ref('productsList').set(products).catch(() => {});
+                }
                 let locObj = null;
                 if (freshCoords && freshCoords.lat) {
                     locObj = {
@@ -10867,7 +10930,12 @@ function exportClientWithdrawalsExcel() {
             if (filterVal === 'AVG_WITHDRAWALS') {
                 results.sort((a, b) => b.stats.avgCartonsPerDay - a.stats.avgCartonsPerDay);
             } else if (filterVal === 'DELAYED') {
-                results.sort((a, b) => b.stats.daysSinceLast - a.stats.daysSinceLast);
+                results.sort((a, b) => {
+                    const aOver60 = a.stats.daysSinceLast > 60 ? 1 : 0;
+                    const bOver60 = b.stats.daysSinceLast > 60 ? 1 : 0;
+                    if (aOver60 !== bOver60) return aOver60 - bOver60;
+                    return a.stats.daysSinceLast - b.stats.daysSinceLast;
+                });
             } else if (filterVal === 'NEW') {
                 results.sort((a, b) => b.joinDateStr.localeCompare(a.joinDateStr));
             }
@@ -19621,7 +19689,8 @@ function onCameraBarcodeDecoded(decodedText) {
 // --- إعدادات رابط الذكاء الاصطناعي ---
 function getAiWorkerUrl() {
     const raw = (typeof systemSettings !== 'undefined' && systemSettings && systemSettings.aiWorkerUrl)
-        || localStorage.getItem('BH_AI_WORKER_URL') || '';
+        || localStorage.getItem('BH_AI_WORKER_URL')
+        || 'https://bh-proxy.hosamrezoo.workers.dev';
     return String(raw).trim().replace(/\/$/, '');
 }
 
@@ -20087,6 +20156,448 @@ handleReceiptPhotoSelected = async function(event) {
         }
     }
 };
+
+
+// ==================== 1. تصحيح حسابات التفويل: (عداد التفويل القادم - عداد التفويل الحالي) ÷ اللترات ====================
+function bhRecomputeVehicleFuelMetrics() {
+    if (typeof fleetExpensesLog === 'undefined' || !Array.isArray(fleetExpensesLog)) return;
+    const byVehicle = {};
+    fleetExpensesLog.forEach(rec => {
+        if (!rec || rec.type !== 'fuel') return;
+        const vk = rec.vehicleKey || 'default';
+        if (!byVehicle[vk]) byVehicle[vk] = [];
+        byVehicle[vk].push(rec);
+    });
+    Object.values(byVehicle).forEach(list => {
+        list.sort((a, b) => {
+            const odoDiff = (parseFloat(a.odometer) || 0) - (parseFloat(b.odometer) || 0);
+            if (odoDiff !== 0) return odoDiff;
+            return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+        for (let i = 0; i < list.length; i++) {
+            const curr = list[i];
+            const next = list[i + 1];
+            const currOdo = parseFloat(curr.odometer) || 0;
+            const nextOdo = next ? (parseFloat(next.odometer) || 0) : 0;
+            const liters = parseFloat(curr.liters) || 0;
+            if (next && nextOdo > currOdo && currOdo > 0 && liters > 0) {
+                curr.distanceDriven = nextOdo - currOdo;
+                curr.kmPerLiter = parseFloat((curr.distanceDriven / liters).toFixed(2));
+            } else {
+                curr.distanceDriven = 0;
+                curr.kmPerLiter = 0;
+            }
+        }
+    });
+}
+
+if (typeof previewFuelEfficiency === 'function') {
+    previewFuelEfficiency = function() {
+        const vKey = document.getElementById('fuelVehicleSelect')?.value;
+        const odo = parseFloat(document.getElementById('fuelOdometerInput')?.value) || 0;
+        const liters = parseFloat(document.getElementById('fuelLitersInput')?.value) || 0;
+        const box = document.getElementById('fuelEfficiencyPreview');
+        if (!box) return;
+        if (!vKey || odo <= 0) {
+            box.innerText = '📊 اختر السيارة وأدخل العداد واللترات لحساب معدل المشي (عداد التفويل القادم - الحالي ÷ اللترات).';
+            return;
+        }
+        const prevLogs = (fleetExpensesLog || []).filter(e => e && e.type === 'fuel' && e.vehicleKey === vKey && (parseFloat(e.odometer) || 0) > 0)
+            .sort((a, b) => (parseFloat(b.odometer) || 0) - (parseFloat(a.odometer) || 0));
+        const prev = prevLogs[0];
+        if (prev && odo > prev.odometer && (parseFloat(prev.liters) || 0) > 0) {
+            const dist = odo - prev.odometer;
+            const kmPerL = (dist / parseFloat(prev.liters)).toFixed(2);
+            box.innerHTML = `🚗 المسافة المقطوعة على التفويلة السابقة (${prev.odometer} ← ${odo}): <b>${dist} كم</b> ÷ ${prev.liters} لتر = <b style="color:#15803d;">${kmPerL} كم / لتر</b>`;
+        } else if (prev) {
+            box.innerText = `ℹ️ آخر عداد مسجل: ${prev.odometer} كم. أدخل العداد الجديد لحساب استهلاك التفويلة السابقة.`;
+        } else {
+            box.innerText = 'ℹ️ أول تفويلة للسيارة — سيتم حساب معدل استهلاكها تلقائياً عند إدخال التفويلة القادمة.';
+        }
+    };
+}
+
+if (typeof saveVehicleFuelRecord === 'function') {
+    saveVehicleFuelRecord = function() {
+        const vKey = document.getElementById('fuelVehicleSelect')?.value;
+        const date = document.getElementById('fuelDateInput')?.value || new Date().toISOString().split('T')[0];
+        const odo = parseFloat(document.getElementById('fuelOdometerInput')?.value) || 0;
+        const liters = parseFloat(document.getElementById('fuelLitersInput')?.value) || 0;
+        const cost = parseFloat(document.getElementById('fuelCostInput')?.value) || 0;
+        const notes = document.getElementById('fuelNotesInput')?.value.trim() || '';
+
+        if (!vKey) { showToast('❌ اختر السيارة أولاً.', 'error'); return; }
+        if (liters <= 0 && cost <= 0) { showToast('❌ أدخل عدد اللترات أو التكلفة.', 'error'); return; }
+
+        const rec = {
+            id: 'fexp_' + Date.now(),
+            type: 'fuel',
+            vehicleKey: vKey,
+            vehicleName: cloudVehicles[vKey]?.name || vKey,
+            date,
+            odometer: odo,
+            distanceDriven: 0,
+            liters,
+            kmPerLiter: 0,
+            cost,
+            desc: notes ? `تفويل (${notes})` : 'تفويل وقود',
+            createdAt: Date.now()
+        };
+
+        if (odo > (parseFloat(cloudVehicles[vKey]?.currentKm) || 0)) {
+            cloudVehicles[vKey].currentKm = odo;
+            db.ref('vehicles/' + vKey + '/currentKm').set(odo).catch(() => {});
+        }
+
+        fleetExpensesLog.push(rec);
+        bhRecomputeVehicleFuelMetrics();
+
+        // تحديث التفويلة السابقة في Firebase إذا تغيرت قيمتها
+        const prevLogs = fleetExpensesLog.filter(e => e && e.type === 'fuel' && e.vehicleKey === vKey && e.id !== rec.id)
+            .sort((a, b) => (parseFloat(b.odometer) || 0) - (parseFloat(a.odometer) || 0));
+        const prev = prevLogs[0];
+        if (prev && prev.kmPerLiter > 0) {
+            db.ref('fleetExpensesLog/' + prev.id).update({ distanceDriven: prev.distanceDriven, kmPerLiter: prev.kmPerLiter }).catch(() => {});
+        }
+
+        db.ref('fleetExpensesLog/' + rec.id).set(rec).then(() => {
+            const msg = (prev && prev.kmPerLiter > 0)
+                ? `✅ تم حفظ التفويل! معدل التفويلة السابقة: ${prev.kmPerLiter} كم/لتر`
+                : '✅ تم حفظ التفويل بنجاح!';
+            showToast(msg, 'success');
+            document.getElementById('fuelOdometerInput').value = '';
+            document.getElementById('fuelLitersInput').value = '';
+            document.getElementById('fuelCostInput').value = '';
+            document.getElementById('fuelNotesInput').value = '';
+            renderFleetTabOilTable();
+            renderFleetExpensesReport();
+            checkGlobalOilChangeAlerts();
+        });
+    };
+}
+
+const _origRenderFleetExpensesReportFuel = typeof renderFleetExpensesReport === 'function' ? renderFleetExpensesReport : null;
+if (_origRenderFleetExpensesReportFuel) {
+    renderFleetExpensesReport = function() {
+        bhRecomputeVehicleFuelMetrics();
+        _origRenderFleetExpensesReportFuel();
+    };
+}
+
+// ==================== 2. تصدير جدول حصص الواتساب جاهز + بوت الإرسال التلقائي ====================
+function loadWaBotConfig() {
+    try {
+        const cfg = JSON.parse(localStorage.getItem('BH_WA_BOT_CONFIG') || '{}');
+        const urlEl = document.getElementById('waBotUrlInput');
+        const tokEl = document.getElementById('waBotTokenInput');
+        const enEl = document.getElementById('waBotEnabled');
+        if (urlEl && cfg.url) urlEl.value = cfg.url;
+        if (tokEl && cfg.token) tokEl.value = cfg.token;
+        if (enEl) enEl.checked = !!cfg.enabled;
+    } catch (e) {}
+}
+
+function saveWaBotConfig() {
+    const cfg = {
+        enabled: !!document.getElementById('waBotEnabled')?.checked,
+        url: document.getElementById('waBotUrlInput')?.value.trim() || '',
+        token: document.getElementById('waBotTokenInput')?.value.trim() || ''
+    };
+    try { localStorage.setItem('BH_WA_BOT_CONFIG', JSON.stringify(cfg)); } catch (e) {}
+}
+
+function exportWhatsappQuotaReadyExcel() {
+    if (typeof waQuotaRows === 'undefined' || !waQuotaRows.length) {
+        showToast('⚠️ الجدول فارغ! اسحب العملاء أو ارفع ملف إكسيل أولاً.', 'warning');
+        return;
+    }
+    const rows = waQuotaRows.map((r, i) => ({
+        'م': i + 1,
+        'اسم العميل': r.client || '',
+        'رقم التليفون': r.waPhone || r.rawPhone || '',
+        'الحصة': r.quota || '',
+        'ميعاد التسليم': r.delivery || '',
+        'نص الرسالة الجاهز': typeof buildWhatsappQuotaMessage === 'function' ? buildWhatsappQuotaMessage(r) : '',
+        'الحالة': r.sent ? 'تم الإرسال' : 'في الانتظار'
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    if (!ws['!views']) ws['!views'] = [];
+    ws['!views'].push({ rightToLeft: true });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'جدول_حصص_الواتساب');
+    XLSX.writeFile(wb, `جدول_حصص_واتساب_${new Date().toISOString().split('T')[0]}.xlsx`);
+    showToast('✅ تم تصدير جدول الحصص جاهزاً بصيغة Excel!', 'success');
+}
+
+async function sendAllViaWhatsappBot() {
+    saveWaBotConfig();
+    const enabled = document.getElementById('waBotEnabled')?.checked;
+    const botUrl = document.getElementById('waBotUrlInput')?.value.trim();
+    const token = document.getElementById('waBotTokenInput')?.value.trim();
+    if (!enabled) { showToast('⚠️ فعّل خيار "تفعيل البوت" أولاً.', 'warning'); return; }
+    if (!botUrl) { showToast('⚠️ أدخل رابط البوت (Webhook / API URL).', 'warning'); return; }
+    if (typeof waQuotaRows === 'undefined' || !waQuotaRows.length) {
+        showToast('⚠️ لا توجد صفوف لإرسالها.', 'warning');
+        return;
+    }
+
+    const delayMs = Math.max(1000, (parseInt(document.getElementById('waDelaySecondsInput')?.value) || 3) * 1000);
+    let sentNow = 0, failedNow = 0;
+    showToast('🤖 جاري بدء الإرسال التلقائي عبر البوت...', 'info');
+
+    for (let i = 0; i < waQuotaRows.length; i++) {
+        const row = waQuotaRows[i];
+        if (row.sent || !row.waPhone || row.waPhone.length < 11) continue;
+        const message = typeof buildWhatsappQuotaMessage === 'function' ? buildWhatsappQuotaMessage(row) : '';
+        try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            const resp = await fetch(botUrl, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    phone: row.waPhone,
+                    client: row.client,
+                    quota: row.quota,
+                    delivery: row.delivery,
+                    message
+                })
+            });
+            if (resp.ok) {
+                row.sent = true;
+                sentNow++;
+                renderWhatsappQuotaTable();
+            } else {
+                failedNow++;
+            }
+        } catch (e) {
+            failedNow++;
+        }
+        await new Promise(res => setTimeout(res, delayMs));
+    }
+    showToast(`🤖 انتهى البوت: تم إرسال ${sentNow} رسالة${failedNow ? ' | فشل ' + failedNow : ''}.`, sentNow > 0 ? 'success' : 'warning');
+}
+setTimeout(loadWaBotConfig, 400);
+
+// ==================== 3. تدفق المخازن التلقائي (شحنات -> مخزن محمد الرئيسي -> سيارات المناديب / مرتجع لمحمد / حسام دبابة) ====================
+(function enhanceWarehouseAutoFlow() {
+    if (typeof cloudWarehouses !== 'undefined') {
+        if (cloudWarehouses.mohamed) cloudWarehouses.mohamed.name = 'المخزن الرئيسي (محمد)';
+        if (cloudWarehouses.hossam) cloudWarehouses.hossam.name = 'مخزن حسام دبابة';
+    }
+    setTimeout(() => {
+        const menofWh = document.getElementById('menofTargetWarehouseSelect');
+        if (menofWh && menofWh.querySelector('option[value="mohamed"]') && !menofWh.value) {
+            menofWh.value = 'mohamed';
+        }
+        const carWh = document.getElementById('carTransferWarehouseSelect');
+        if (carWh && carWh.querySelector('option[value="mohamed"]') && !carWh.value) {
+            carWh.value = 'mohamed';
+        }
+    }, 800);
+})();
+
+// ==================== 4. إحداثيات اللوكيشن في الفواتير + صلاحيات الرؤية + تعديل التبويبات + مساعد الأدمن الذكي ====================
+async function fillInvoiceGpsNow() {
+    if (typeof getCurrentGpsCoords !== 'function') return;
+    const coords = await getCurrentGpsCoords();
+    if (coords && coords.lat) {
+        const latEl = document.getElementById('invManualLat');
+        const lngEl = document.getElementById('invManualLng');
+        if (latEl) latEl.value = Number(coords.lat).toFixed(6);
+        if (lngEl) lngEl.value = Number(coords.lng).toFixed(6);
+        showToast('📍 تم سحب إحداثيات الموقع الحالي بنجاح!', 'success');
+    } else {
+        showToast('⚠️ تعذر قراءة GPS — تأكد من تفعيل الموقع بالهاتف.', 'warning');
+    }
+}
+
+function openInvoiceGpsMap() {
+    const lat = document.getElementById('invManualLat')?.value.trim();
+    const lng = document.getElementById('invManualLng')?.value.trim();
+    if (!lat || !lng) { showToast('⚠️ أدخل أو اسحب الإحداثيات أولاً.', 'warning'); return; }
+    window.open(`https://maps.google.com/?q=${encodeURIComponent(lat + ',' + lng)}`, '_blank');
+}
+
+// صلاحيات جديدة للإحداثيات + تطبيق أسماء التبويبات المخصصة
+if (typeof PERMISSIONS_CATALOG !== 'undefined' && Array.isArray(PERMISSIONS_CATALOG)) {
+    const invGroup = PERMISSIONS_CATALOG.find(g => g.groupKey === 'invoices');
+    if (invGroup && Array.isArray(invGroup.perms)) {
+        if (!invGroup.perms.some(p => p.key === 'inv_view_gps')) {
+            invGroup.perms.push({ key: 'inv_view_gps', label: 'رؤية إحداثيات اللوكيشن في الفواتير' });
+        }
+        if (!invGroup.perms.some(p => p.key === 'inv_edit_gps')) {
+            invGroup.perms.push({ key: 'inv_edit_gps', label: 'تعديل وإضافة إحداثيات اللوكيشن في الفاتورة' });
+        }
+    }
+}
+
+function applyCustomTabLabels() {
+    const custom = (typeof systemSettings !== 'undefined' && systemSettings.customTabLabels) || {};
+    if (typeof SYSTEM_TABS_REGISTRY === 'undefined') return;
+    SYSTEM_TABS_REGISTRY.forEach(t => {
+        if (custom[t.key]) {
+            const btn = document.getElementById(t.btnId);
+            if (btn) btn.innerText = custom[t.key];
+        }
+    });
+}
+
+const _origApplyBrandingTabs = typeof applySystemBranding === 'function' ? applySystemBranding : null;
+applySystemBranding = function() {
+    if (_origApplyBrandingTabs) _origApplyBrandingTabs();
+    applyCustomTabLabels();
+};
+
+function openTabLabelsEditorModal() {
+    if (typeof isSuperAdmin === 'function' && !isSuperAdmin()) {
+        showToast('❌ تعديل أسماء التبويبات متاح للمدير الرئيسي فقط.', 'error');
+        return;
+    }
+    let modal = document.getElementById('tabLabelsEditorModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'tabLabelsEditorModal';
+        modal.className = 'modal-bg';
+        modal.style.zIndex = '10060';
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width:480px; border:2px solid #d97706;">
+                <h3 style="margin-top:0; color:#92400e; font-size:15px;">✏️ تعديل أسماء التبويبات في النظام</h3>
+                <div id="tabLabelsEditorList" style="max-height:340px; overflow-y:auto; display:grid; gap:6px; margin-bottom:10px;"></div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-success" style="flex:1;" onclick="saveCustomTabLabels()">💾 حفظ الأسماء</button>
+                    <button type="button" class="btn btn-danger" style="width:auto; background:#64748b;" onclick="document.getElementById('tabLabelsEditorModal').style.display='none'">إغلاق</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+    }
+    const custom = (systemSettings && systemSettings.customTabLabels) || {};
+    const listEl = document.getElementById('tabLabelsEditorList');
+    if (listEl && typeof SYSTEM_TABS_REGISTRY !== 'undefined') {
+        listEl.innerHTML = SYSTEM_TABS_REGISTRY.map(t => `
+            <div style="display:flex; gap:6px; align-items:center;">
+                <span style="font-size:11px; color:#64748b; min-width:95px;">${t.key}</span>
+                <input type="text" class="custom-tab-label-input" data-tab-key="${t.key}" value="${(custom[t.key] || t.label).replace(/"/g, '&quot;')}" style="flex:1; padding:5px; font-size:12px;">
+            </div>
+        `).join('');
+    }
+    modal.style.display = 'flex';
+}
+
+function saveCustomTabLabels() {
+    const custom = {};
+    document.querySelectorAll('.custom-tab-label-input').forEach(inp => {
+        const k = inp.getAttribute('data-tab-key');
+        const v = inp.value.trim();
+        if (k && v) custom[k] = v;
+    });
+    systemSettings.customTabLabels = custom;
+    db.ref('systemSettings/customTabLabels').set(custom).then(() => {
+        applyCustomTabLabels();
+        document.getElementById('tabLabelsEditorModal').style.display = 'none';
+        showToast('✅ تم حفظ وتحديث أسماء التبويبات بنجاح!', 'success');
+    });
+}
+
+// --- مساعد الأدمن الذكي (Admin AI Assistant) ---
+function openAdminAiAssistantModal() {
+    if (typeof isSuperAdmin === 'function' && !isSuperAdmin()) {
+        showToast('❌ مساعد الأدمن متاح لحساب المدير الرئيسي فقط.', 'error');
+        return;
+    }
+    let modal = document.getElementById('adminAiAssistantModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'adminAiAssistantModal';
+        modal.className = 'modal-bg';
+        modal.style.zIndex = '10070';
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width:520px; border:2px solid #7c3aed;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <h3 style="margin:0; color:#5b21b6; font-size:15px;">🤖 مساعد الأدمن الذكي (تعديل، إضافة، وتحليل)</h3>
+                    <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px;" onclick="document.getElementById('adminAiAssistantModal').style.display='none'">✖</button>
+                </div>
+                <textarea id="adminAiPromptInput" rows="3" placeholder="اكتب طلبك للأدمن (مثال: أضف صنف جديد باسم ... بكود ... وسعر ... أو اعرض ملخص مبيعات اليوم / المتأخرين)..." style="width:100%; padding:8px; border:1.5px solid #c4b5fd; border-radius:8px; font-family:inherit; margin-bottom:8px;"></textarea>
+                <button type="button" class="btn" style="background:#7c3aed; color:#fff; font-weight:bold; margin-bottom:8px;" onclick="runAdminAiAssistant()">🚀 تنفيذ / استشارة المساعد الذكي</button>
+                <div id="adminAiResponseBox" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font-size:12.5px; line-height:1.6; max-height:260px; overflow-y:auto;"></div>
+                <div id="adminAiActionWrap" style="display:none; margin-top:8px;"></div>
+            </div>`;
+        document.body.appendChild(modal);
+    }
+    modal.style.display = 'flex';
+}
+
+async function runAdminAiAssistant() {
+    const prompt = document.getElementById('adminAiPromptInput')?.value.trim();
+    const resBox = document.getElementById('adminAiResponseBox');
+    const actWrap = document.getElementById('adminAiActionWrap');
+    if (!prompt) { showToast('⚠️ اكتب طلبك أولاً.', 'warning'); return; }
+    const workerUrl = getAiWorkerUrl();
+    if (!workerUrl) { showToast('⚠️ أضف رابط Cloudflare Worker في الإعدادات أولاً.', 'warning'); return; }
+
+    if (resBox) { resBox.style.display = 'block'; resBox.innerText = '⏳ جاري التحليل...'; }
+    if (actWrap) { actWrap.style.display = 'none'; actWrap.innerHTML = ''; }
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todaySales = (typeof cloudSales !== 'undefined' ? cloudSales : []).filter(s => s && s.status !== 'cancelled' && s.date === todayStr);
+    const context = {
+        products: (typeof products !== 'undefined' ? products : []).map(p => ({ code: p.code, name: p.name, price: p.price })),
+        todaySalesCount: todaySales.length,
+        todaySalesTotal: todaySales.reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0),
+        tabs: (typeof SYSTEM_TABS_REGISTRY !== 'undefined' ? SYSTEM_TABS_REGISTRY : []).map(t => ({ key: t.key, label: t.label }))
+    };
+
+    try {
+        const resp = await fetch(`${workerUrl}/admin-assist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt, context })
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(data.error || 'خطأ من الخادم');
+
+        if (resBox) resBox.innerText = data.reply || 'تم التحليل.';
+        if (data.action && data.action.type && actWrap) {
+            window._pendingAdminAiAction = data.action;
+            actWrap.style.display = 'block';
+            actWrap.innerHTML = `<button type="button" class="btn btn-success" onclick="applyPendingAdminAiAction()">✅ تطبيق الإجراء المقترح (${data.action.label || data.action.type})</button>`;
+        }
+    } catch (e) {
+        if (resBox) resBox.innerText = '❌ ' + (e.message || 'تعذر الاتصال بالمساعد الذكي');
+    }
+}
+
+function applyPendingAdminAiAction() {
+    const act = window._pendingAdminAiAction;
+    if (!act) return;
+    if (act.type === 'add_product' && act.name && act.code) {
+        products.push({ name: act.name, code: String(act.code), stock: parseFloat(act.stock) || 0, price: parseFloat(act.price) || 23925 });
+        db.ref('productsList').set(products).then(() => {
+            showToast(`✅ تم إضافة الصنف (${act.name}) بنجاح!`, 'success');
+            if (typeof initSalesForm === 'function') initSalesForm();
+            if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
+        });
+    } else if (act.type === 'update_price' && act.code && act.price) {
+        const p = products.find(x => String(x.code) === String(act.code));
+        if (p) {
+            p.price = parseFloat(act.price);
+            db.ref('productsList').set(products).then(() => {
+                showToast(`✅ تم تحديث سعر (${p.name}) إلى ${p.price} ج.م!`, 'success');
+                if (typeof initSalesForm === 'function') initSalesForm();
+            });
+        }
+    } else if (act.type === 'rename_tab' && act.tabKey && act.newLabel) {
+        if (!systemSettings.customTabLabels) systemSettings.customTabLabels = {};
+        systemSettings.customTabLabels[act.tabKey] = act.newLabel;
+        db.ref('systemSettings/customTabLabels').set(systemSettings.customTabLabels).then(() => {
+            applyCustomTabLabels();
+            showToast(`✅ تم تعديل اسم التبويب إلى (${act.newLabel})!`, 'success');
+        });
+    }
+    const actWrap = document.getElementById('adminAiActionWrap');
+    if (actWrap) actWrap.style.display = 'none';
+}
+
 
 </script>
 </body>
