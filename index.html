@@ -20861,6 +20861,131 @@ generateWaQuotaCardBlob = function(idx) {
 };
 
 
+
+// ==================== 6. تطوير جدول حصص الواتساب ليكون سلساً باختيار الأصناف مباشرة بدون أخطاء ====================
+function bhGetAllWaItemNames() {
+    const names = [];
+    if (typeof products !== 'undefined' && Array.isArray(products)) {
+        products.forEach(p => { if (p && p.name && !names.includes(p.name)) names.push(p.name); });
+    }
+    if (typeof lmItemsList !== 'undefined' && Array.isArray(lmItemsList)) {
+        lmItemsList.forEach(it => { if (it && it.name && !names.includes(it.name)) names.push(it.name); });
+    }
+    return names;
+}
+
+function bhParseQuotaItems(quotaStr) {
+    const raw = String(quotaStr || '').trim();
+    if (!raw) return [];
+    return raw.split(/\s*[\n|،]+\s*/).map(s => s.trim()).filter(Boolean).map(part => {
+        const m = part.match(/^(.+?)\s*[:：\-]\s*(.+)$/);
+        if (m) return { name: m[1].trim(), qty: m[2].trim() };
+        return { name: part, qty: '' };
+    });
+}
+
+function bhAddInlineWaItem(idx) {
+    if (!waQuotaRows[idx]) return;
+    const sel = document.getElementById(`waInlineItemSel_${idx}`);
+    const qtyEl = document.getElementById(`waInlineItemQty_${idx}`);
+    const itemName = sel ? sel.value.trim() : '';
+    const qtyVal = qtyEl ? qtyEl.value.trim() : '';
+    if (!itemName || !qtyVal) {
+        if (typeof showToast === 'function') showToast('⚠️ اختر الصنف واكتب العدد أولاً.', 'warning');
+        return;
+    }
+    const items = bhParseQuotaItems(waQuotaRows[idx].quota);
+    const existing = items.find(x => x.name === itemName);
+    if (existing) {
+        const oldNum = parseFloat(existing.qty);
+        const addNum = parseFloat(qtyVal);
+        existing.qty = (!isNaN(oldNum) && !isNaN(addNum)) ? String(oldNum + addNum) : qtyVal;
+    } else {
+        items.push({ name: itemName, qty: qtyVal });
+    }
+    waQuotaRows[idx].quota = items.map(x => x.qty ? `${x.name}: ${x.qty}` : x.name).join(' | ');
+    renderWhatsappQuotaTable();
+}
+
+function bhRemoveInlineWaItem(idx, itemIdx) {
+    if (!waQuotaRows[idx]) return;
+    const items = bhParseQuotaItems(waQuotaRows[idx].quota);
+    items.splice(itemIdx, 1);
+    waQuotaRows[idx].quota = items.map(x => x.qty ? `${x.name}: ${x.qty}` : x.name).join(' | ');
+    renderWhatsappQuotaTable();
+}
+
+if (typeof renderWhatsappQuotaTable === 'function') {
+    renderWhatsappQuotaTable = function() {
+        const tbody = document.getElementById('waQuotaTableBody');
+        if (!tbody) return;
+        const sentCount = waQuotaRows.filter(r => r.sent).length;
+        const statsBadge = document.getElementById('waQuotaStatsBadge');
+        if (statsBadge) statsBadge.innerText = `الإجمالي: ${waQuotaRows.length} | تم الإرسال: ${sentCount} | المتبقي: ${waQuotaRows.length - sentCount}`;
+
+        const startBtn = document.getElementById('btnStartAutoWaSend');
+        if (startBtn) startBtn.style.display = (waQuotaRows.length > 0 && !waSequentialRunning) ? 'inline-block' : 'none';
+
+        if (waQuotaRows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:18px;">لا توجد صفوف حالياً — اضغط "سحب العملاء" أو "إضافة عميل يدوياً".</td></tr>`;
+            return;
+        }
+
+        const allItemNames = bhGetAllWaItemNames();
+        const itemOptsHtml = allItemNames.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+
+        tbody.innerHTML = waQuotaRows.map((row, idx) => {
+            const validPhone = row.waPhone && row.waPhone.length >= 11;
+            const phoneCell = validPhone
+                ? `<span style="color:#166534; font-weight:bold; direction:ltr; display:inline-block;">+${row.waPhone}</span>`
+                : `<span style="color:#dc2626; font-weight:bold;">⚠️ رقم غير صالح</span>`;
+
+            const statusHtml = row.sent
+                ? `<span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:12px; font-weight:bold; font-size:11px;">✅ تم الإرسال</span>`
+                : `<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:12px; font-weight:bold; font-size:11px;">⏳ في الانتظار</span>`;
+
+            const parsedItems = bhParseQuotaItems(row.quota);
+            const pillsHtml = parsedItems.length
+                ? parsedItems.map((it, iIdx) => `
+                    <span style="display:inline-flex; align-items:center; gap:4px; background:#eff6ff; border:1px solid #93c5fd; color:#1e3a8a; border-radius:14px; padding:2px 8px; font-size:11px; font-weight:bold; margin:2px;">
+                        ${it.name}${it.qty ? ': <span style="color:#dc2626;">' + it.qty + '</span>' : ''}
+                        <button type="button" onclick="bhRemoveInlineWaItem(${idx}, ${iIdx})" style="border:none; background:none; color:#dc2626; cursor:pointer; font-weight:bold; padding:0 2px;">✖</button>
+                    </span>`).join('')
+                : '<span style="font-size:11px; color:#94a3b8;">لم تُحدد أصناف بعد</span>';
+
+            const compactPreview = parsedItems.length
+                ? parsedItems.map(it => `• ${it.name}: ${it.qty || '-'}`).join('\n')
+                : (row.quota || '—');
+
+            return `<tr style="${row.sent ? 'background:#f0fdf4;' : ''}">
+                <td>${idx + 1}</td>
+                <td><input type="text" value="${(row.client || '').replace(/"/g, '&quot;')}" onchange="updateWaQuotaRow(${idx}, 'client', this.value)" style="padding:5px; font-size:12px; min-width:120px; font-weight:bold;"></td>
+                <td>
+                    <input type="text" value="${(row.rawPhone || '').replace(/"/g, '&quot;')}" onchange="updateWaQuotaRow(${idx}, 'rawPhone', this.value)" style="padding:5px; font-size:12px; width:115px; direction:ltr;">
+                    <div style="font-size:10px; margin-top:2px;">${phoneCell}</div>
+                </td>
+                <td style="min-width:250px;">
+                    <div style="margin-bottom:4px; text-align:right;">${pillsHtml}</div>
+                    <div style="display:flex; gap:4px; align-items:center;">
+                        <select id="waInlineItemSel_${idx}" style="flex:2; padding:4px; font-size:11.5px; margin:0;">${itemOptsHtml}</select>
+                        <input type="number" id="waInlineItemQty_${idx}" placeholder="العدد" min="0.1" step="0.5" style="width:65px; padding:4px; font-size:11.5px; margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();bhAddInlineWaItem(${idx});}">
+                        <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:4px 9px; font-size:11.5px;" onclick="bhAddInlineWaItem(${idx})">➕</button>
+                    </div>
+                </td>
+                <td><input type="text" value="${(row.delivery || '').replace(/"/g, '&quot;')}" onchange="updateWaQuotaRow(${idx}, 'delivery', this.value)" placeholder="ميعاد التسليم..." style="padding:5px; font-size:12px; min-width:110px;"></td>
+                <td style="max-width:190px; font-size:11px; color:#334155; white-space:pre-line; background:#f8fafc;">${compactPreview}</td>
+                <td>${statusHtml}</td>
+                <td style="white-space:nowrap;">
+                    <button class="btn btn-warning" style="padding:4px 8px; font-size:11px; width:auto; margin:0 2px;" onclick="downloadWaQuotaCardImage(${idx})" title="معاينة وتحميل صورة الجدول">🖼️ صورة</button>
+                    <button class="btn btn-success" style="padding:4px 8px; font-size:11px; width:auto; margin:0 2px;" onclick="sendSingleWhatsappQuota(${idx})">📲 إرسال</button>
+                    <button class="btn btn-danger" style="padding:4px 7px; font-size:11px; width:auto; margin:0 2px;" onclick="deleteWaQuotaRow(${idx})">🗑️</button>
+                </td>
+            </tr>`;
+        }).join('');
+    };
+}
+
+
 </script>
 </body>
 </html>
