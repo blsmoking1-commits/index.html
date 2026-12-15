@@ -4198,6 +4198,34 @@ html {
                     </div>
                 </div>
 
+                <div id="waAdminCardStyleBox" style="background:#fefce8; border:1.5px solid #eab308; border-radius:8px; padding:10px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; cursor:pointer;" onclick="const b=document.getElementById('waCardStyleFields'); b.style.display=b.style.display==='none'?'block':'none';">
+                        <b style="font-size:12px; color:#854d0e;">🎨 تخصيص ألوان وعناوين صورة الجدول ونص الترحيب (للأدمن) ▾</b>
+                        <span style="font-size:11px; color:#a16207;">اضغط للفتح / الإغلاق</span>
+                    </div>
+                    <div id="waCardStyleFields" style="display:none; margin-top:8px;">
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:6px; margin-bottom:8px;">
+                            <div><label style="font-size:10.5px; font-weight:bold;">خلفية العنوان:</label><input type="color" id="waStyleHeaderBg" value="#ffff00" style="width:100%; height:32px; padding:2px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">لون خط العنوان:</label><input type="color" id="waStyleHeaderText" value="#000000" style="width:100%; height:32px; padding:2px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">خلفية البيانات:</label><input type="color" id="waStyleCardBg" value="#ffffff" style="width:100%; height:32px; padding:2px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">لون خط البيانات:</label><input type="color" id="waStyleBodyText" value="#000000" style="width:100%; height:32px; padding:2px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">لون الحدود:</label><input type="color" id="waStyleBorderColor" value="#000000" style="width:100%; height:32px; padding:2px;"></div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:6px; margin-bottom:8px;">
+                            <div><label style="font-size:10.5px; font-weight:bold;">عمود 1:</label><input type="text" id="waStyleCol1" value="اسم العميل" style="padding:5px; font-size:11.5px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">عمود 2:</label><input type="text" id="waStyleCol2" value="كود العميل" style="padding:5px; font-size:11.5px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">عمود 3:</label><input type="text" id="waStyleCol3" value="ميعاد التسليم" style="padding:5px; font-size:11.5px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">عمود 4:</label><input type="text" id="waStyleCol4" value="الصنف" style="padding:5px; font-size:11.5px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">عمود 5:</label><input type="text" id="waStyleCol5" value="العدد" style="padding:5px; font-size:11.5px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">عمود 6:</label><input type="text" id="waStyleCol6" value="الفترة / الملاحظة" style="padding:5px; font-size:11.5px;"></div>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
+                            <div><label style="font-size:10.5px; font-weight:bold;">عنوان الجدول أعلى الصورة:</label><input type="text" id="waStyleTitleText" placeholder="اتركه فارغاً لاستخدام اسم الشركة" style="padding:5px; font-size:11.5px;"></div>
+                            <div><label style="font-size:10.5px; font-weight:bold;">رسالة الترحيب مع الصورة ({العميل} ، {الشركة}):</label><input type="text" id="waStyleCaptionText" value="السلام عليكم أستاذ {العميل}، مرفق لحضرتك جدول الحصة من {الشركة}:" style="padding:5px; font-size:11.5px;"></div>
+                        </div>
+                        <button type="button" class="btn btn-success" style="width:auto; padding:6px 14px; font-size:12px;" onclick="saveWaCardStyleConfig()">💾 حفظ تصميم وألوان الجدول</button>
+                    </div>
+                </div>
                 <div style="background:#f5f3ff; border:1.5px dashed #7c3aed; border-radius:8px; padding:10px; margin-bottom:10px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
                         <b style="font-size:12px; color:#5b21b6;">🤖 إعدادات بوت الواتساب للإرسال التلقائي (Webhook / API):</b>
@@ -20349,7 +20377,8 @@ async function sendAllViaWhatsappBot() {
         const row = waQuotaRows[i];
         if (row.sent || !row.waPhone || row.waPhone.length < 11) continue;
         const compName = document.getElementById('waCompanyNameInput')?.value || (systemSettings?.companyName || 'شركة بلاك هورس للتوزيع');
-        const shortCaption = `السلام عليكم أستاذ ${row.client || 'عميلنا العزيز'}، مرفق لحضرتك جدول الحصة من ${compName}:`;
+        const stCfgCap = typeof getWaCardStyleConfig === 'function' ? getWaCardStyleConfig().captionText : '';
+        const shortCaption = (stCfgCap || 'السلام عليكم أستاذ {العميل}، مرفق لحضرتك جدول الحصة من {الشركة}:').replace(/\{العميل\}/g, row.client || 'عميلنا العزيز').replace(/\{الشركة\}/g, compName);
         const message = typeof buildWhatsappQuotaMessage === 'function' ? buildWhatsappQuotaMessage(row) : shortCaption;
         let imageBase64 = '';
         let fileName = 'quota-table.png';
@@ -20617,6 +20646,219 @@ function applyPendingAdminAiAction() {
     const actWrap = document.getElementById('adminAiActionWrap');
     if (actWrap) actWrap.style.display = 'none';
 }
+
+
+
+// ==================== 5. تصميم صورة جدول الحصص بالألوان والكلام المخصص من الأدمن ====================
+function getWaCardStyleConfig() {
+    const defaults = {
+        headerBg: '#ffff00',
+        headerText: '#000000',
+        cardBg: '#ffffff',
+        bodyText: '#000000',
+        borderColor: '#000000',
+        col1: 'اسم العميل',
+        col2: 'كود العميل',
+        col3: 'ميعاد التسليم',
+        col4: 'الصنف',
+        col5: 'العدد',
+        col6: 'الفترة / الملاحظة',
+        titleText: '',
+        captionText: 'السلام عليكم أستاذ {العميل}، مرفق لحضرتك جدول الحصة من {الشركة}:'
+    };
+    let saved = {};
+    try {
+        saved = (typeof systemSettings !== 'undefined' && systemSettings.waCardStyle)
+            || JSON.parse(localStorage.getItem('BH_WA_CARD_STYLE') || '{}');
+    } catch (e) {}
+    return {
+        headerBg: document.getElementById('waStyleHeaderBg')?.value || saved.headerBg || defaults.headerBg,
+        headerText: document.getElementById('waStyleHeaderText')?.value || saved.headerText || defaults.headerText,
+        cardBg: document.getElementById('waStyleCardBg')?.value || saved.cardBg || defaults.cardBg,
+        bodyText: document.getElementById('waStyleBodyText')?.value || saved.bodyText || defaults.bodyText,
+        borderColor: document.getElementById('waStyleBorderColor')?.value || saved.borderColor || defaults.borderColor,
+        col1: document.getElementById('waStyleCol1')?.value.trim() || saved.col1 || defaults.col1,
+        col2: document.getElementById('waStyleCol2')?.value.trim() || saved.col2 || defaults.col2,
+        col3: document.getElementById('waStyleCol3')?.value.trim() || saved.col3 || defaults.col3,
+        col4: document.getElementById('waStyleCol4')?.value.trim() || saved.col4 || defaults.col4,
+        col5: document.getElementById('waStyleCol5')?.value.trim() || saved.col5 || defaults.col5,
+        col6: document.getElementById('waStyleCol6')?.value.trim() || saved.col6 || defaults.col6,
+        titleText: document.getElementById('waStyleTitleText')?.value.trim() || saved.titleText || '',
+        captionText: document.getElementById('waStyleCaptionText')?.value.trim() || saved.captionText || defaults.captionText
+    };
+}
+
+function loadWaCardStyleInputs() {
+    let saved = {};
+    try {
+        saved = (typeof systemSettings !== 'undefined' && systemSettings.waCardStyle)
+            || JSON.parse(localStorage.getItem('BH_WA_CARD_STYLE') || '{}');
+    } catch (e) {}
+    const map = {
+        waStyleHeaderBg: saved.headerBg,
+        waStyleHeaderText: saved.headerText,
+        waStyleCardBg: saved.cardBg,
+        waStyleBodyText: saved.bodyText,
+        waStyleBorderColor: saved.borderColor,
+        waStyleCol1: saved.col1,
+        waStyleCol2: saved.col2,
+        waStyleCol3: saved.col3,
+        waStyleCol4: saved.col4,
+        waStyleCol5: saved.col5,
+        waStyleCol6: saved.col6,
+        waStyleTitleText: saved.titleText,
+        waStyleCaptionText: saved.captionText
+    };
+    for (const id in map) {
+        const el = document.getElementById(id);
+        if (el && map[id] !== undefined && map[id] !== '') el.value = map[id];
+    }
+}
+
+function saveWaCardStyleConfig() {
+    const cfg = getWaCardStyleConfig();
+    try { localStorage.setItem('BH_WA_CARD_STYLE', JSON.stringify(cfg)); } catch (e) {}
+    if (typeof systemSettings !== 'undefined') systemSettings.waCardStyle = cfg;
+    if (typeof db !== 'undefined' && db) {
+        db.ref('systemSettings/waCardStyle').set(cfg).then(() => {
+            showToast('✅ تم حفظ ألوان وعناوين الجدول للجميع بنجاح!', 'success');
+        }).catch(() => {
+            showToast('✅ تم حفظ التصميم محلياً.', 'success');
+        });
+    }
+}
+setTimeout(loadWaCardStyleInputs, 500);
+
+generateWaQuotaCardBlob = function(idx) {
+    const stCfg = getWaCardStyleConfig();
+    return new Promise((resolve) => {
+        const row = waQuotaRows[idx];
+        if (!row) { resolve(null); return; }
+        const comp = document.getElementById('waCompanyNameInput')?.value || (systemSettings?.companyName || 'شركة بلاك هورس للتوزيع');
+        const { modeTitle, periodVal, itemsLines } = typeof buildFormattedWhatsappTableText === 'function'
+            ? buildFormattedWhatsappTableText(row)
+            : { modeTitle: 'جدول الحصة', periodVal: '-', itemsLines: [row.quota || '-'] };
+
+        // البحث عن كود العميل تلقائياً من قاعدة البيانات
+        let clientCode = row.clientCode || '-';
+        if (clientCode === '-' && typeof portalCustomersDB !== 'undefined') {
+            for (const uid in portalCustomersDB) {
+                const c = portalCustomersDB[uid];
+                if (c && c.name && c.name.trim() === (row.client || '').trim()) {
+                    clientCode = c.clientCode || '-';
+                    break;
+                }
+            }
+        }
+
+        // تفكيك كل سطر صنف إلى (اسم الصنف + العدد)
+        const parsedItems = (itemsLines.length ? itemsLines : [row.quota || '-']).map(line => {
+            const clean = String(line || '').replace(/^[•\-\s]+/, '').trim();
+            const m = clean.match(/^(.+?)\s*[:：\-]\s*(.+)$/);
+            if (m) return { name: m[1].trim(), qty: m[2].trim() };
+            const m2 = clean.match(/^(.+?)\s+(\d+(?:\.\d+)?(?:\s*كرتونة|\s*علبة)?)$/);
+            if (m2) return { name: m2[1].trim(), qty: m2[2].trim() };
+            return { name: clean, qty: '-' };
+        });
+
+        const width = 1040;
+        const topBannerH = 56;
+        const headRowH = 64;
+        const dataRowH = 42;
+        const pad = 16;
+        const tableH = headRowH + (parsedItems.length * dataRowH);
+        const height = pad + topBannerH + tableH + pad + 24;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        // خلفية بيضاء نظيفة مثل الإكسيل
+        ctx.fillStyle = stCfg.cardBg;
+        ctx.fillRect(0, 0, width, height);
+
+        // عنوان أعلى الجدول
+        ctx.fillStyle = stCfg.bodyText;
+        ctx.font = 'bold 20px Cairo, Tahoma, Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(stCfg.titleText ? stCfg.titleText : `${comp}  —  ${modeTitle}`, width / 2, pad + topBannerH / 2);
+
+        // أعمدة الجدول (من اليمين لليسار)
+        const cols = [
+            { label: stCfg.col1, w: 260 },
+            { label: stCfg.col2, w: 140 },
+            { label: stCfg.col3, w: 160 },
+            { label: stCfg.col4, w: 220 },
+            { label: stCfg.col5, w: 100 },
+            { label: stCfg.col6, w: width - 2 * pad - (260 + 140 + 160 + 220 + 100) }
+        ];
+
+        const startY = pad + topBannerH;
+
+        // رسم صف الرأس الأصفر (#ffff00)
+        let curX = width - pad;
+        cols.forEach(col => {
+            curX -= col.w;
+            ctx.fillStyle = stCfg.headerBg;
+            ctx.fillRect(curX, startY, col.w, headRowH);
+            ctx.strokeStyle = stCfg.borderColor;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(curX, startY, col.w, headRowH);
+
+            ctx.fillStyle = stCfg.headerText;
+            ctx.font = 'bold 17px Cairo, Tahoma, Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(col.label, curX + col.w / 2, startY + headRowH / 2);
+        });
+
+        // رسم صفوف البيانات
+        parsedItems.forEach((it, rIdx) => {
+            const ry = startY + headRowH + (rIdx * dataRowH);
+            const rowVals = [
+                rIdx === 0 ? (row.client || '-') : '',
+                rIdx === 0 ? clientCode : '',
+                rIdx === 0 ? (row.delivery || '-') : '',
+                it.name,
+                it.qty,
+                rIdx === 0 ? periodVal : ''
+            ];
+
+            let cx = width - pad;
+            cols.forEach((col, cIdx) => {
+                cx -= col.w;
+                ctx.fillStyle = stCfg.cardBg;
+                ctx.fillRect(cx, ry, col.w, dataRowH);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(cx, ry, col.w, dataRowH);
+
+                const val = String(rowVals[cIdx] || '');
+                if (val) {
+                    ctx.fillStyle = stCfg.bodyText;
+                    ctx.font = (cIdx === 1 || cIdx === 4 || cIdx === 5)
+                        ? 'bold 15px Cairo, Tahoma, Arial'
+                        : '600 15px Cairo, Tahoma, Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(val, cx + col.w / 2, ry + dataRowH / 2, col.w - 12);
+                }
+            });
+        });
+
+        // إطار خارجي أسود حول الجدول بالكامل
+        ctx.strokeStyle = stCfg.borderColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, startY, width - 2 * pad, tableH);
+
+        canvas.toBlob((blob) => {
+            resolve({
+                blob,
+                fileName: `quota_${(row.client || 'client').replace(/\s+/g, '_')}.png`
+            });
+        }, 'image/png');
+    });
+};
 
 
 </script>
