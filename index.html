@@ -10,6 +10,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     /* ================= التنسيقات العامة وتبديل خلفية البوابة / النظام ================= */
     html {
@@ -2111,10 +2112,13 @@ html {
                 <div class="form-group" style="flex: 1;"><label>التاريخ:</label><input type="date" id="invoiceDate" class="readonly-input"></div>
             </div>
 
-            <div class="form-group" style="display:flex; gap:6px; margin-bottom: 8px;">
-                <input type="text" id="manualBarcodeInput" placeholder="🔍 امسح أو اكتب الباركود واضغط Enter..." style="border: 2px dashed #0284c7; background: #f0f9ff; font-weight: bold;" onkeydown="handleManualBarcodeKey(event)">
-                <button class="btn btn-primary" style="width: auto; margin-top:0; padding:0 15px;" onclick="processBarcodeString(document.getElementById('manualBarcodeInput').value)">إضافة</button>
+            <div class="form-group" style="display:flex; gap:6px; margin-bottom: 8px; flex-wrap:wrap;">
+                <input type="text" id="manualBarcodeInput" placeholder="🔍 امسح أو اكتب الباركود واضغط Enter..." style="flex:1; min-width:180px; border: 2px dashed #0284c7; background: #f0f9ff; font-weight: bold;" onkeydown="handleManualBarcodeKey(event)">
+                <button type="button" class="btn btn-primary" style="width: auto; margin-top:0; padding:0 15px;" onclick="processBarcodeString(document.getElementById('manualBarcodeInput').value)">إضافة</button>
+                <button type="button" class="btn" style="width: auto; margin-top:0; padding:8px 12px; background:#0f766e; color:#fff; font-weight:bold;" onclick="openCameraBarcodeScanner('invoice')">📷 مسح بالكاميرا</button>
+                <button type="button" class="btn" style="width: auto; margin-top:0; padding:8px 10px; background:#475569; color:#fff; font-weight:bold;" onclick="openScanNewProductModal()">➕ ربط/إضافة باركود</button>
             </div>
+
 
             <div id="productsList"></div>
 
@@ -2150,13 +2154,14 @@ html {
                         <div style="font-weight:bold; font-size:12px; color:#92400e; margin-bottom:6px;">📸 إرفاق صورة إيصال التحويل / لقطة الشاشة:</div>
 
                         <input type="file" id="invReceiptCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleReceiptPhotoSelected(event)">
-                        <input type="file" id="invReceiptGalleryInput" accept="image/*" style="display:none;" onchange="handleReceiptPhotoSelected(event)">
+                        <input type="file" id="invReceiptGalleryInput" accept="image/*,application/pdf" style="display:none;" onchange="handleReceiptPhotoSelected(event)">
 
                         <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:6px;">
                             <button type="button" class="btn" style="margin:0; padding:9px 6px; font-size:12px; background:#d97706; color:#fff; font-weight:bold;" onclick="document.getElementById('invReceiptCameraInput').click()">📷 فتح الكاميرا لتصوير الإيصال</button>
                             <button type="button" class="btn" style="margin:0; padding:9px 6px; font-size:11.5px; background:#475569; color:#fff;" onclick="document.getElementById('invReceiptGalleryInput').click()">🖼️ من الاستوديو</button>
                         </div>
 
+                        <div id="invReceiptAiStatus" style="display:none; margin-top:8px; padding:6px 8px; border-radius:6px; font-size:11.5px; font-weight:bold; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe;"></div>
                         <div id="invReceiptPreviewWrap" style="display:none; margin-top:8px; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px;">
                             <img id="invReceiptPreviewImg" src="" alt="صورة الإيصال" style="max-width:100%; max-height:200px; border-radius:6px; display:block; margin:0 auto 6px auto;">
                             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2290,7 +2295,7 @@ html {
                 <h5 style="margin:0 0 8px 0; color:#166534; font-size:13px;">➕ إضافة صنف جديد للنظام وحفظه بالباركود:</h5>
                 <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:6px; margin-bottom:6px;">
                     <div class="form-group" style="margin-bottom:0;"><label>اسم الصنف:</label><input type="text" id="newWarehouseProdName" placeholder="اسم الصنف الجديد..."></div>
-                    <div class="form-group" style="margin-bottom:0;"><label>كود الباركود (امسح بالماسح هنا):</label><input type="text" id="newWarehouseProdCode" placeholder="كود الصنف / الباركود..."></div>
+                    <div class="form-group" style="margin-bottom:0;"><label>كود الباركود (امسح بالماسح هنا):</label><div style="display:flex; gap:4px;"><input type="text" id="newWarehouseProdCode" placeholder="كود الصنف / الباركود..." style="flex:1;"><button type="button" class="btn" style="width:auto; margin:0; padding:0 10px; background:#0f766e; color:#fff; font-size:12px;" onclick="openCameraBarcodeScanner('newWarehouseProdCode')">📷</button></div></div>
                 </div>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
                     <div class="form-group" style="margin-bottom:0;"><label>الرصيد الافتتاحي (كرتونة) في المخزن المختار:</label><input type="number" id="newWarehouseProdStock" placeholder="0" min="0" step="0.1"></div>
@@ -2300,7 +2305,10 @@ html {
             </div>
 
             <div id="warehouseInboundStockBox" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; padding:10px; border-radius:8px; margin-bottom:12px;">
-                <h5 style="margin:0 0 8px 0; color:#0f172a; font-size:13px;">📥 إضافة بضاعة لمخزن (أي إضافة لغير الرئيسي تُخصم من المخزن المختار / الرئيسي تلقائياً):</h5>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <h5 style="margin:0; color:#0f172a; font-size:13px;">📥 إضافة بضاعة لمخزن (أي إضافة لغير الرئيسي تُخصم من المخزن المختار / الرئيسي تلقائياً):</h5>
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:6px 12px; background:#0f766e; color:#fff; font-size:11.5px; font-weight:bold;" onclick="openCameraBarcodeScanner('warehouse')">📷 مسح باركود بالكاميرا</button>
+                </div>
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:6px;">
                     <div>
                         <label style="font-size:10.5px; font-weight:bold;">المخزن المستلم (المضاف إليه):</label>
@@ -3180,6 +3188,16 @@ html {
             
             <div class="filter-box">
                 <h5 style="margin:0 0 8px 0; color:#0f172a;">📥 تسجيل شحنة جديدة / إيداع:</h5>
+                <div style="background:linear-gradient(135deg,#eef2ff,#f0f9ff); border:1.5px dashed #3b82f6; border-radius:8px; padding:10px; margin-bottom:10px;">
+                    <div style="font-weight:bold; font-size:12px; color:#1e3a8a; margin-bottom:6px;">🤖 القراءة التلقائية بالذكاء الاصطناعي (صورة أو PDF):</div>
+                    <input type="file" id="menofAiInvoiceInput" accept="image/*,application/pdf" style="display:none;" onchange="handleMenofAiFileSelected(event, 'shipment')">
+                    <input type="file" id="menofAiTransferInput" accept="image/*,application/pdf" style="display:none;" onchange="handleMenofAiFileSelected(event, 'transfer')">
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:6px;">
+                        <button type="button" class="btn" style="margin:0; padding:8px 10px; background:#2563eb; color:#fff; font-size:12px; font-weight:bold;" onclick="document.getElementById('menofAiInvoiceInput').click()">📄 قراءة فاتورة الشحنة (صورة / PDF)</button>
+                        <button type="button" class="btn" style="margin:0; padding:8px 10px; background:#059669; color:#fff; font-size:12px; font-weight:bold;" onclick="document.getElementById('menofAiTransferInput').click()">💳 قراءة تحويل / إيداع (PDF / سكرين شوت)</button>
+                    </div>
+                    <div id="menofAiStatus" style="display:none; margin-top:7px; padding:6px 8px; border-radius:6px; font-size:11.5px; font-weight:bold; background:#fff; border:1px solid #93c5fd; color:#1e40af;"></div>
+                </div>
                 <input type="hidden" id="editMenofId" value="">
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
                     <div><label>تاريخ الشحنة:</label><input type="date" id="menofDate"></div>
@@ -3390,6 +3408,16 @@ html {
         <div id="sectionLmInvoices" style="display: none;">
             <h4 style="margin-top:0; font-size:14px; color:#1e293b;">🚬 فواتير LM:</h4>
             <div class="filter-box">
+                <div style="background:linear-gradient(135deg,#fef3c7,#fffbeb); border:1.5px dashed #d97706; border-radius:8px; padding:10px; margin-bottom:10px;">
+                    <div style="font-weight:bold; font-size:12px; color:#92400e; margin-bottom:6px;">🤖 قراءة فواتير LM وإيصالات الإيداع تلقائياً (صورة أو PDF):</div>
+                    <input type="file" id="lmAiInvoiceInput" accept="image/*,application/pdf" style="display:none;" onchange="handleLmAiFileSelected(event, 'lm')">
+                    <input type="file" id="lmAiTransferInput" accept="image/*,application/pdf" style="display:none;" onchange="handleLmAiFileSelected(event, 'transfer')">
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:6px;">
+                        <button type="button" class="btn" style="margin:0; padding:8px 10px; background:#d97706; color:#fff; font-size:12px; font-weight:bold;" onclick="document.getElementById('lmAiInvoiceInput').click()">📄 قراءة فاتورة LM تلقائياً (صورة / PDF)</button>
+                        <button type="button" class="btn" style="margin:0; padding:8px 10px; background:#059669; color:#fff; font-size:12px; font-weight:bold;" onclick="document.getElementById('lmAiTransferInput').click()">💳 قراءة إيصال التحويل / الإيداع</button>
+                    </div>
+                    <div id="lmAiStatus" style="display:none; margin-top:7px; padding:6px 8px; border-radius:6px; font-size:11.5px; font-weight:bold; background:#fff; border:1px solid #fcd34d; color:#92400e;"></div>
+                </div>
                 <input type="hidden" id="editLmId" value="">
                 <div class="form-group">
                     <label>اختر الفاتورة:</label>
@@ -3580,6 +3608,14 @@ html {
         <input type="url" id="sysInputCustomPayLink" placeholder="https://...">
     </div>
 </div>
+                <div style="background:#f0fdf4; border:1.5px solid #16a34a; padding:10px; border-radius:8px; margin:10px 0;">
+                    <h5 style="margin:0 0 6px 0; color:#166534; font-size:13px;">🤖 ربط الذكاء الاصطناعي (قراءة الفواتير وإيصالات التحويل PDF/صور):</h5>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>رابط Cloudflare Worker الخاص بالذكاء الاصطناعي (Gemini Proxy URL):</label>
+                        <input type="url" id="sysInputAiWorkerUrl" placeholder="https://bh-ai-parser.your-subdomain.workers.dev">
+                    </div>
+                    <div style="font-size:10.5px; color:#15803d; margin-top:4px;">يتم حفظ مفتاح Gemini API بأمان داخل Cloudflare Worker وليس داخل ملف الصفحة.</div>
+                </div>
                 <button class="btn btn-primary" onclick="saveSystemSettingsDirect()">💾 حفظ وتحديث إعدادات النظام بالكامل</button>
             </div>
 
@@ -4477,6 +4513,23 @@ html {
 
     </div>
 
+    <div id="cameraBarcodeModal" class="modal-bg" style="z-index:10050;">
+        <div class="modal-content" style="border: 2px solid #0f766e; max-width:440px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0; color:#0f766e; font-size:15px;">📷 ماسح الباركود بالكاميرا</h3>
+                <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px; font-size:12px;" onclick="closeCameraBarcodeScanner()">✖ إغلاق</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                <div id="cameraBarcodeHint" style="font-size:11.5px; color:#475569;">وجّه كاميرا الهاتف نحو الباركود لقراءته تلقائياً...</div>
+                <label style="font-size:11px; font-weight:bold; color:#0f766e; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" id="cameraContinuousScan" style="width:auto; margin:0;"> مسح متتالي (بدون إغلاق)
+                </label>
+            </div>
+            <div id="cameraBarcodeReader" style="width:100%; border-radius:8px; overflow:hidden; background:#0f172a; min-height:220px;"></div>
+            <div id="cameraBarcodeError" style="display:none; margin-top:8px; padding:8px; border-radius:6px; background:#fef2f2; color:#b91c1c; font-size:11.5px; font-weight:bold;"></div>
+        </div>
+    </div>
+
     <!-- Modals -->
     <div id="quickAddBarcodeModal" class="modal-bg">
         <div class="modal-content" style="border: 2px solid #10b981;">
@@ -4485,7 +4538,10 @@ html {
             
             <div class="form-group">
                 <label>كود الباركود المقروء:</label>
-                <input type="text" id="modalScanBarcodeCode" style="font-weight:bold; color:#0284c7; background:#f1f5f9;">
+                <div style="display:flex; gap:6px;">
+                    <input type="text" id="modalScanBarcodeCode" style="flex:1; font-weight:bold; color:#0284c7; background:#f1f5f9;">
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:0 12px; background:#0f766e; color:#fff; font-size:12px;" onclick="openCameraBarcodeScanner('modalScanBarcodeCode')">📷</button>
+                </div>
             </div>
             <div class="form-group">
                 <label>اسم الصنف:</label>
@@ -4502,7 +4558,15 @@ html {
                 </div>
             </div>
 
-            <button class="btn btn-success" onclick="saveQuickScannedProduct()">💾 حفظ الصنف وإدراجه فوراً</button>
+            <div style="background:#eff6ff; border:1.5px dashed #3b82f6; border-radius:8px; padding:8px; margin-bottom:10px;">
+                <div style="font-size:11.5px; font-weight:bold; color:#1e40af; margin-bottom:4px;">🔗 ربط هذا الباركود بصنف موجود بالفعل (كود علبة أو كرتونة إضافي):</div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <select id="modalLinkExistingProduct" style="flex:1; margin:0;"></select>
+                    <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:8px 12px; font-size:12px;" onclick="linkBarcodeToExistingProduct()">🔗 ربط</button>
+                </div>
+            </div>
+            <div style="text-align:center; font-size:11px; color:#64748b; margin-bottom:6px;">— أو سجّله كصنف جديد بالكامل —</div>
+            <button class="btn btn-success" onclick="saveQuickScannedProduct()">💾 حفظ الصنف الجديد وإدراجه فوراً</button>
             <button class="btn btn-danger" style="background:#64748b; margin-top:6px;" onclick="closeQuickAddBarcodeModal()">إلغاء</button>
         </div>
     </div>
@@ -19445,6 +19509,583 @@ setupUserTabs = function() {
     if (typeof currentDelegate === 'undefined' || !currentDelegate) return;
     const btn = document.getElementById('tabWarehouseDvr');
     if (btn) btn.style.display = (typeof hasPerm === 'function' && hasPerm('dvr_view')) ? 'block' : 'none';
+};
+
+
+// ==================== محرك مسح الباركود بالكاميرا + قراءة الفواتير والتحويلات بالذكاء الاصطناعي ====================
+let bhHtml5QrScanner = null;
+let bhCameraScanTarget = 'invoice';
+let bhCameraIsRunning = false;
+
+function openCameraBarcodeScanner(targetMode = 'invoice') {
+    bhCameraScanTarget = targetMode || 'invoice';
+    const modal = document.getElementById('cameraBarcodeModal');
+    const errBox = document.getElementById('cameraBarcodeError');
+    const hintBox = document.getElementById('cameraBarcodeHint');
+    if (errBox) { errBox.style.display = 'none'; errBox.innerText = ''; }
+    if (hintBox) hintBox.innerText = '⏳ جاري تشغيل الكاميرا الخلفية...';
+    if (modal) modal.style.display = 'flex';
+
+    if (typeof Html5Qrcode === 'undefined') {
+        if (errBox) {
+            errBox.style.display = 'block';
+            errBox.innerText = '⚠️ مكتبة الكاميرا غير محمّلة. تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.';
+        }
+        return;
+    }
+
+    const startScanner = async () => {
+        try {
+            if (bhHtml5QrScanner && bhCameraIsRunning) {
+                await bhHtml5QrScanner.stop().catch(() => {});
+                bhCameraIsRunning = false;
+            }
+            bhHtml5QrScanner = new Html5Qrcode('cameraBarcodeReader');
+            const config = {
+                fps: 12,
+                qrbox: { width: 250, height: 150 },
+                aspectRatio: 1.333,
+                experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+            };
+            try {
+                await bhHtml5QrScanner.start(
+                    { facingMode: 'environment' },
+                    config,
+                    (decodedText) => { onCameraBarcodeDecoded(decodedText); },
+                    () => {}
+                );
+            } catch (primaryErr) {
+                const cams = await Html5Qrcode.getCameras();
+                if (!cams || !cams.length) throw primaryErr;
+                const backCam = cams.find(c => /back|rear|environment/i.test(c.label)) || cams[cams.length - 1];
+                await bhHtml5QrScanner.start(
+                    backCam.id,
+                    config,
+                    (decodedText) => { onCameraBarcodeDecoded(decodedText); },
+                    () => {}
+                );
+            }
+            bhCameraIsRunning = true;
+            if (hintBox) hintBox.innerText = '✅ وجّه الكاميرا نحو الباركود (يدعم EAN-13 و Code-128 و QR)';
+        } catch (err) {
+            bhCameraIsRunning = false;
+            if (errBox) {
+                errBox.style.display = 'block';
+                errBox.innerText = '❌ تعذر فتح الكاميرا: تأكد من فتح الموقع عبر HTTPS ومنح المتصفح صلاحية الكاميرا. (' + (err?.message || err) + ')';
+            }
+        }
+    };
+    setTimeout(startScanner, 120);
+}
+
+function closeCameraBarcodeScanner() {
+    const modal = document.getElementById('cameraBarcodeModal');
+    if (bhHtml5QrScanner && bhCameraIsRunning) {
+        bhCameraIsRunning = false;
+        bhHtml5QrScanner.stop().then(() => {
+            try { bhHtml5QrScanner.clear(); } catch (e) {}
+        }).catch(() => {});
+    }
+    if (modal) modal.style.display = 'none';
+}
+
+let bhLastScannedCode = '';
+let bhLastScannedAt = 0;
+
+function onCameraBarcodeDecoded(decodedText) {
+    const code = String(decodedText || '').trim();
+    if (!code) return;
+    const now = Date.now();
+    if (code === bhLastScannedCode && (now - bhLastScannedAt) < 1500) return;
+    bhLastScannedCode = code;
+    bhLastScannedAt = now;
+
+    const keepOpen = document.getElementById('cameraContinuousScan')?.checked && (bhCameraScanTarget === 'invoice' || bhCameraScanTarget === 'warehouse');
+    if (!keepOpen) closeCameraBarcodeScanner();
+    if (typeof playBeep === 'function') playBeep(true);
+
+    if (bhCameraScanTarget === 'invoice' || bhCameraScanTarget === 'warehouse') {
+        if (typeof processBarcodeString === 'function') {
+            processBarcodeString(code);
+        }
+    } else {
+        const inputEl = document.getElementById(bhCameraScanTarget);
+        if (inputEl) {
+            inputEl.value = code;
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            if (typeof showToast === 'function') showToast(`✅ تم مسح الكود: ${code}`, 'success');
+        }
+    }
+}
+
+// --- إعدادات رابط الذكاء الاصطناعي ---
+function getAiWorkerUrl() {
+    const raw = (typeof systemSettings !== 'undefined' && systemSettings && systemSettings.aiWorkerUrl)
+        || localStorage.getItem('BH_AI_WORKER_URL') || '';
+    return String(raw).trim().replace(/\/$/, '');
+}
+
+(function hydrateAiWorkerSettings() {
+    try {
+        const cached = localStorage.getItem('BH_AI_WORKER_URL') || '';
+        if (cached && typeof systemSettings !== 'undefined' && !systemSettings.aiWorkerUrl) {
+            systemSettings.aiWorkerUrl = cached;
+        }
+    } catch (e) {}
+})();
+
+const _origApplyBrandingAi = typeof applySystemBranding === 'function' ? applySystemBranding : null;
+applySystemBranding = function() {
+    if (_origApplyBrandingAi) _origApplyBrandingAi();
+    try {
+        const cached = localStorage.getItem('BH_AI_WORKER_URL') || '';
+        if (cached && !systemSettings.aiWorkerUrl) systemSettings.aiWorkerUrl = cached;
+    } catch (e) {}
+    const el = document.getElementById('sysInputAiWorkerUrl');
+    if (el) el.value = systemSettings.aiWorkerUrl || '';
+};
+
+const _origSaveSystemSettingsAi = typeof saveSystemSettingsDirect === 'function' ? saveSystemSettingsDirect : null;
+saveSystemSettingsDirect = function() {
+    const aiUrl = document.getElementById('sysInputAiWorkerUrl')?.value.trim().replace(/\/$/, '') || '';
+    if (typeof systemSettings !== 'undefined') systemSettings.aiWorkerUrl = aiUrl;
+    try {
+        if (aiUrl) localStorage.setItem('BH_AI_WORKER_URL', aiUrl);
+        else localStorage.removeItem('BH_AI_WORKER_URL');
+    } catch (e) {}
+    if (_origSaveSystemSettingsAi) _origSaveSystemSettingsAi();
+    if (typeof db !== 'undefined' && db && typeof isSuperAdmin === 'function' && isSuperAdmin()) {
+        db.ref('systemSettings').update({ aiWorkerUrl: aiUrl }).catch(() => {});
+    }
+};
+
+// --- تجهيز الصور وملفات PDF وإرسالها لـ Cloudflare Worker ---
+function bhReadFileForAi(file) {
+    return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error('لم يتم اختيار ملف'));
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+        if (isPdf) {
+            if (file.size > 10 * 1024 * 1024) {
+                return reject(new Error('حجم ملف PDF كبير جداً (الحد الأقصى 10 ميجا).'));
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = String(e.target.result || '');
+                const base64 = dataUrl.split(',')[1] || '';
+                resolve({ mimeType: 'application/pdf', dataBase64: base64 });
+            };
+            reader.onerror = () => reject(new Error('تعذر قراءة ملف PDF'));
+            reader.readAsDataURL(file);
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const maxDim = 1600;
+                let w = img.width, h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                    else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                const jpegUrl = canvas.toDataURL('image/jpeg', 0.84);
+                resolve({ mimeType: 'image/jpeg', dataBase64: jpegUrl.split(',')[1] || '' });
+            };
+            img.onerror = () => reject(new Error('تعذر معالجة الصورة'));
+            img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+        reader.readAsDataURL(file);
+    });
+}
+
+async function bhCallAiParser(docType, file) {
+    const workerUrl = getAiWorkerUrl();
+    if (!workerUrl) {
+        throw new Error('يرجى إدخال رابط Cloudflare Worker في الإعدادات أولاً (قسم الإعدادات العامة).');
+    }
+    const { mimeType, dataBase64 } = await bhReadFileForAi(file);
+    const headers = { 'Content-Type': 'application/json' };
+    try {
+        if (typeof auth !== 'undefined' && auth.currentUser) {
+            headers['Authorization'] = 'Bearer ' + await auth.currentUser.getIdToken();
+        }
+    } catch (e) {}
+
+    const payload = {
+        docType,
+        mimeType,
+        dataBase64,
+        products: (typeof products !== 'undefined' ? products : []).map(p => ({ code: p.code, name: p.name })),
+        lmItems: (typeof lmItemsList !== 'undefined' ? lmItemsList : []).map((it, idx) => ({ index: idx, code: it.code, name: it.name }))
+    };
+
+    const resp = await fetch(`${workerUrl}/parse-document`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok || json.error) {
+        throw new Error(json.error || `خطأ من الخادم (${resp.status})`);
+    }
+    return json;
+}
+
+function bhNormalizeAr(str) {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function bhMatchProductCode(item) {
+    if (!item || typeof products === 'undefined') return '';
+    if (item.code) {
+        const byCode = products.find(p => String(p.code).trim() === String(item.code).trim());
+        if (byCode) return byCode.code;
+    }
+    const target = bhNormalizeAr(item.name || '');
+    if (!target) return '';
+    let bestCode = '', bestScore = 0;
+    const targetWords = target.split(' ').filter(Boolean);
+    for (const p of products) {
+        const pNorm = bhNormalizeAr(p.name);
+        if (pNorm === target) return p.code;
+        if (pNorm.includes(target) || target.includes(pNorm)) return p.code;
+        const pWords = pNorm.split(' ').filter(Boolean);
+        let hits = 0;
+        for (const w of targetWords) {
+            if (pWords.some(pw => pw.includes(w) || w.includes(pw))) hits++;
+        }
+        const score = hits / Math.max(targetWords.length, pWords.length, 1);
+        if (score > bestScore && score >= 0.45) {
+            bestScore = score;
+            bestCode = p.code;
+        }
+    }
+    return bestCode;
+}
+
+function bhMatchLmIndex(item) {
+    if (!item || typeof lmItemsList === 'undefined') return -1;
+    if (typeof item.index === 'number' && lmItemsList[item.index]) return item.index;
+    if (item.code) {
+        const byCode = lmItemsList.findIndex(x => x.code === item.code);
+        if (byCode !== -1) return byCode;
+    }
+    const raw = (String(item.code || '') + ' ' + String(item.name || '')).toUpperCase();
+    let aliasCode = '';
+    if (/TB-LMRED|L&M\s*RED|LM\s*RED/.test(raw)) aliasCode = 'lm_red';
+    else if (/TB-LMBLUE|L&M\s*BLUE|LM\s*BLUE/.test(raw)) aliasCode = 'lm_blue';
+    else if (/TB-LMWHITE|L&M\s*WHITE|L&M\s*SILVER|LM\s*WHITE/.test(raw)) aliasCode = 'lm_white';
+    else if (/TB-MARLBRED|MRLB\s*RED|MARLBORO\s*RED/.test(raw)) aliasCode = 'marl_red';
+    else if (/TB-MARLBGOLD|MRLB\s*GOLD|MRLB\s*WHITE|MARLBORO\s*GOLD|MARLBORO\s*WHITE/.test(raw)) aliasCode = 'marl_white';
+    else if (/TB-MERFILT|MERIT/.test(raw)) aliasCode = 'merit';
+    else if (/CRAFT/.test(raw)) aliasCode = 'marl_craft';
+    if (aliasCode) {
+        const byAlias = lmItemsList.findIndex(x => x.code === aliasCode);
+        if (byAlias !== -1) return byAlias;
+    }
+    const target = bhNormalizeAr(item.name || '');
+    if (!target) return -1;
+    for (let i = 0; i < lmItemsList.length; i++) {
+        const n = bhNormalizeAr(lmItemsList[i].name);
+        if (n === target || n.includes(target) || target.includes(n)) return i;
+    }
+    return -1;
+}
+
+// --- دعم تعدد الباركود للصنف (باركود العلبة + باركود الكرتونة) وربط الباركود غير المسجل ---
+function bhFindProductIndexByBarcode(scannedCode) {
+    const code = String(scannedCode || '').trim();
+    if (!code || typeof products === 'undefined') return -1;
+    return products.findIndex(p => {
+        if (String(p.code || '').trim() === code) return true;
+        if (Array.isArray(p.extraBarcodes)) {
+            return p.extraBarcodes.some(eb => String(eb || '').trim() === code);
+        }
+        return false;
+    });
+}
+
+const _origOpenQuickAddBarcodeModal = typeof openQuickAddBarcodeModal === 'function' ? openQuickAddBarcodeModal : null;
+openQuickAddBarcodeModal = function(code = '') {
+    if (_origOpenQuickAddBarcodeModal) _origOpenQuickAddBarcodeModal(code);
+    const sel = document.getElementById('modalLinkExistingProduct');
+    if (sel && typeof products !== 'undefined') {
+        sel.innerHTML = products.map(p => `<option value="${p.code}">${p.name} (${p.code})</option>`).join('');
+    }
+};
+
+function linkBarcodeToExistingProduct() {
+    const code = document.getElementById('modalScanBarcodeCode')?.value.trim();
+    const targetCode = document.getElementById('modalLinkExistingProduct')?.value;
+    if (!code || !targetCode) {
+        if (typeof showToast === 'function') showToast('⚠️ يرجى تحديد كود الباركود والصنف.', 'warning');
+        return;
+    }
+    const idx = products.findIndex(p => String(p.code) === String(targetCode));
+    if (idx === -1) return;
+    if (!Array.isArray(products[idx].extraBarcodes)) products[idx].extraBarcodes = [];
+    if (!products[idx].extraBarcodes.includes(code) && String(products[idx].code) !== code) {
+        products[idx].extraBarcodes.push(code);
+    }
+    db.ref('productsList').set(products).then(() => {
+        if (typeof showToast === 'function') showToast(`🔗 تم ربط الباركود (${code}) بالصنف: ${products[idx].name}`, 'success');
+        if (typeof closeQuickAddBarcodeModal === 'function') closeQuickAddBarcodeModal();
+        if (typeof processBarcodeString === 'function') processBarcodeString(code);
+    });
+}
+
+processBarcodeString = function(scannedCode) {
+    if (!scannedCode) return;
+    const statusLabel = document.getElementById('barcodeLastScanned');
+    const prodIdx = bhFindProductIndexByBarcode(scannedCode);
+
+    if (prodIdx !== -1) {
+        const prod = products[prodIdx];
+        if (typeof playBeep === 'function') playBeep(true);
+        if (typeof currentActiveTab !== 'undefined' && currentActiveTab === 'warehouse') {
+            const selectIn = document.getElementById('selectWarehouseProductIn');
+            if (selectIn) selectIn.value = prod.code;
+            const qtyIn = document.getElementById('qtyWarehouseProductIn');
+            if (qtyIn) {
+                qtyIn.value = (parseFloat(qtyIn.value) || 0) + 1;
+                qtyIn.focus();
+            }
+            if (statusLabel) statusLabel.innerText = `📦 تم تحديد الصنف بالمخزن: ${prod.name}`;
+        } else {
+            const qtyInput = document.getElementById(`qty_${prodIdx}`);
+            if (qtyInput) {
+                qtyInput.value = (parseFloat(qtyInput.value) || 0) + 1;
+                if (typeof calcTotals === 'function') calcTotals();
+                if (statusLabel) statusLabel.innerText = `✅ تم مسح وإضافة: ${prod.name}`;
+            } else if (typeof showToast === 'function') {
+                showToast(`✅ تم قراءة الصنف: ${prod.name}`, 'success');
+            }
+        }
+    } else {
+        if (typeof playBeep === 'function') playBeep(false);
+        if (statusLabel) statusLabel.innerText = `⚠ باركود جديد غير مسجل: (${scannedCode})`;
+        openQuickAddBarcodeModal(scannedCode);
+    }
+};
+
+// --- 1) قراءة فاتورة الشحنة أو إيصال التحويل في قسم منوف / التحميلات ---
+async function handleMenofAiFileSelected(event, docType) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const statusEl = document.getElementById('menofAiStatus');
+    const setStatus = (msg, isErr = false) => {
+        if (!statusEl) return;
+        statusEl.style.display = 'block';
+        statusEl.style.color = isErr ? '#b91c1c' : '#1e40af';
+        statusEl.style.borderColor = isErr ? '#fca5a5' : '#93c5fd';
+        statusEl.innerText = msg;
+    };
+
+    try {
+        setStatus(docType === 'transfer' ? '⏳ جاري قراءة بيانات التحويل...' : '⏳ جاري قراءة الفاتورة واستخراج الأصناف والكراتين...');
+        const data = await bhCallAiParser(docType, file);
+
+        if (docType === 'transfer') {
+            const amt = parseFloat(data.amount || data.deposit || 0) || 0;
+            if (amt > 0) {
+                const depEl = document.getElementById('menofDeposit');
+                if (depEl) depEl.value = amt;
+                if (data.date && document.getElementById('menofDate') && !document.getElementById('menofDate').value) {
+                    document.getElementById('menofDate').value = data.date;
+                }
+                if (typeof calcMenofTotal === 'function') calcMenofTotal();
+                setStatus(`✅ تم استخراج مبلغ التحويل: ${amt.toLocaleString()} ج.م${data.reference ? ' (مرجع: ' + data.reference + ')' : ''}`);
+                if (typeof showToast === 'function') showToast(`✅ تم كتابة المبلغ المودع: ${amt.toLocaleString()} ج.م`, 'success');
+            } else {
+                setStatus('⚠️ لم يتم العثور على مبلغ واضح في ملف التحويل.', true);
+            }
+            return;
+        }
+
+        // docType === 'shipment'
+        if (data.date && document.getElementById('menofDate')) {
+            document.getElementById('menofDate').value = data.date;
+        }
+        const dep = parseFloat(data.deposit || data.amount || 0) || 0;
+        if (dep > 0 && document.getElementById('menofDeposit')) {
+            document.getElementById('menofDeposit').value = dep;
+        }
+
+        const items = Array.isArray(data.items) ? data.items : [];
+        const container = document.getElementById('menofProductsDynamicContainer');
+        if (items.length > 0 && container) {
+            container.innerHTML = '';
+            let matchedCount = 0;
+            let totalQty = 0;
+            let convertedNotes = [];
+            let unmatchedItems = [];
+            for (const it of items) {
+                let rawQty = parseFloat(it.rawQty || it.packs || it.qty || it.cartons || 0) || 0;
+                if (rawQty <= 0) continue;
+                let cartons = parseFloat(it.cartons || it.qty || 0) || 0;
+                const unitStr = String(it.unit || '').toLowerCase();
+                // فواتير الشرقية / كليوباترا بتطلع بالعلبة: الكرتونة = 50 قاروصة × 10 علب = 500 علبة
+                if (unitStr === 'packs' || unitStr === 'علبة' || (unitStr !== 'cartons' && rawQty >= 500)) {
+                    cartons = Math.round((rawQty / 50 / 10) * 1000) / 1000;
+                    convertedNotes.push(`${rawQty.toLocaleString()} علبة = ${cartons} كرتونة`);
+                } else if (cartons <= 0) {
+                    cartons = rawQty;
+                }
+                const code = bhMatchProductCode(it);
+                if (code) {
+                    addMenofProductRow(code, cartons);
+                    matchedCount++;
+                    totalQty += cartons;
+                } else {
+                    unmatchedItems.push(`${it.name || it.code || 'صنف غير معروف'} (${cartons} كرتونة)`);
+                    addMenofProductRow('', cartons);
+                }
+            }
+            if (typeof calcMenofTotal === 'function') calcMenofTotal();
+            const convInfo = convertedNotes.length ? ' (تحويل العلب ÷500)' : '';
+            const unmInfo = unmatchedItems.length ? ` | ⚠️ أصناف غير مسجلة: ${unmatchedItems.join('، ')}` : '';
+            setStatus(`✅ تم قراءة الفاتورة: ${matchedCount} صنف بإجمالي ${Math.round(totalQty * 100) / 100} كرتونة${convInfo}${dep > 0 ? ' | إيداع: ' + dep.toLocaleString() + ' ج.م' : ''}${unmInfo}`);
+            if (typeof showToast === 'function') showToast('✅ تم تعبئة بيانات الفاتورة تلقائياً!', 'success');
+        } else {
+            if (typeof calcMenofTotal === 'function') calcMenofTotal();
+            setStatus('⚠️ تم قراءة الملف ولكن لم يتم التعرف على أصناف واضحة.', true);
+        }
+    } catch (err) {
+        setStatus('❌ ' + (err?.message || 'حدث خطأ أثناء القراءة'), true);
+        if (typeof showToast === 'function') showToast('❌ ' + (err?.message || 'فشل قراءة الملف'), 'error');
+    }
+}
+
+// --- 2) قراءة فاتورة LM أو إيصال إيداع LM ---
+async function handleLmAiFileSelected(event, docType) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const statusEl = document.getElementById('lmAiStatus');
+    const setStatus = (msg, isErr = false) => {
+        if (!statusEl) return;
+        statusEl.style.display = 'block';
+        statusEl.style.color = isErr ? '#b91c1c' : '#92400e';
+        statusEl.style.borderColor = isErr ? '#fca5a5' : '#fcd34d';
+        statusEl.innerText = msg;
+    };
+
+    try {
+        setStatus(docType === 'transfer' ? '⏳ جاري قراءة مبلغ الإيداع...' : '⏳ جاري قراءة فاتورة LM تلقائياً...');
+        const data = await bhCallAiParser(docType, file);
+
+        const dep = parseFloat(data.deposit || data.amount || 0) || 0;
+        if (dep > 0 && document.getElementById('lmDeposit')) {
+            document.getElementById('lmDeposit').value = dep;
+        }
+
+        if (docType === 'transfer') {
+            if (dep > 0) {
+                setStatus(`✅ تم استخراج قيمة الإيداع: ${dep.toLocaleString()} ج.م`);
+                if (typeof showToast === 'function') showToast(`✅ تم تسجيل الإيداع: ${dep.toLocaleString()} ج.م`, 'success');
+            } else {
+                setStatus('⚠️ لم يتم العثور على مبلغ واضح في الإيصال.', true);
+            }
+            return;
+        }
+
+        const typeSelect = document.getElementById('lmInvoiceType');
+        const selectedTypeLabel = typeSelect && typeSelect.options[typeSelect.selectedIndex]
+            ? typeSelect.options[typeSelect.selectedIndex].text
+            : '';
+        const repNote = selectedTypeLabel ? ` [${selectedTypeLabel}]` : '';
+
+        const items = Array.isArray(data.items) ? data.items : [];
+        let matched = 0, totalQty = 0, unmatchedLm = [];
+        if (typeof lmItemsList !== 'undefined') {
+            lmItemsList.forEach((_, i) => {
+                const qEl = document.getElementById(`lm_qty_${i}`);
+                if (qEl) qEl.value = '';
+            });
+            for (const it of items) {
+                const idx = bhMatchLmIndex(it);
+                const qty = parseFloat(it.qty || it.cartons || 0) || 0;
+                if (idx !== -1 && qty > 0) {
+                    const qEl = document.getElementById(`lm_qty_${idx}`);
+                    if (qEl) qEl.value = (parseFloat(qEl.value) || 0) + qty;
+                    matched++;
+                    totalQty += qty;
+                } else if (qty > 0) {
+                    unmatchedLm.push(`${it.name || it.code || 'صنف'} (${qty})`);
+                }
+            }
+        }
+        const unmLmInfo = unmatchedLm.length ? ` | ⚠️ أصناف غير مضافة بالقائمة: ${unmatchedLm.join('، ')}` : '';
+        setStatus(`✅ تم قراءة فاتورة LM${repNote}: ${matched} أصناف (${totalQty} كرتونة)${dep > 0 ? ' | الإيداع: ' + dep.toLocaleString() + ' ج.م' : ''}${unmLmInfo}`);
+        if (typeof showToast === 'function') showToast('✅ تم تعبئة فاتورة LM تلقائياً!', 'success');
+    } catch (err) {
+        setStatus('❌ ' + (err?.message || 'حدث خطأ أثناء القراءة'), true);
+        if (typeof showToast === 'function') showToast('❌ ' + (err?.message || 'فشل قراءة فاتورة LM'), 'error');
+    }
+}
+
+// --- 3) قراءة إيصال التحويل تلقائياً في فاتورة المندوب (عند تفعيل AI Worker) ---
+const _origHandleReceiptPhotoSelectedAi = typeof handleReceiptPhotoSelected === 'function' ? handleReceiptPhotoSelected : null;
+handleReceiptPhotoSelected = async function(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+
+    if (!isPdf && _origHandleReceiptPhotoSelectedAi) {
+        _origHandleReceiptPhotoSelectedAi(event);
+    } else if (isPdf) {
+        const wrap = document.getElementById('invReceiptPreviewWrap');
+        const badge = document.getElementById('invReceiptSizeBadge');
+        if (wrap) wrap.style.display = 'block';
+        if (badge) badge.innerText = `📄 تم إرفاق ملف PDF: ${file.name}`;
+    }
+
+    const workerUrl = getAiWorkerUrl();
+    if (!workerUrl) return;
+
+    const statusEl = document.getElementById('invReceiptAiStatus');
+    if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#1e40af';
+        statusEl.innerText = '🤖 جاري قراءة مبلغ التحويل من الإيصال...';
+    }
+    try {
+        const data = await bhCallAiParser('transfer', file);
+        const amt = parseFloat(data.amount || data.deposit || 0) || 0;
+        const grandVal = parseFloat(document.getElementById('grandTotal')?.innerText) || 0;
+        if (statusEl) {
+            if (amt > 0) {
+                const diff = Math.abs(amt - grandVal);
+                const matchNote = grandVal > 0
+                    ? (diff < 1 ? ' (مطابق تماماً لإجمالي الفاتورة ✅)' : ` (الفرق عن الفاتورة: ${(amt - grandVal).toLocaleString()} ج.م)`)
+                    : '';
+                statusEl.style.color = '#15803d';
+                statusEl.innerText = `✅ المبلغ المقروء من الإيصال: ${amt.toLocaleString()} ج.م${matchNote}`;
+            } else {
+                statusEl.style.color = '#b45309';
+                statusEl.innerText = '⚠️ تم إرفاق الإيصال، لكن لم يظهر مبلغ واضح للقراءة التلقائية.';
+            }
+        }
+    } catch (err) {
+        if (statusEl) {
+            statusEl.style.color = '#b91c1c';
+            statusEl.innerText = '⚠️ تعذر القراءة التلقائية للإيصال: ' + (err?.message || '');
+        }
+    }
 };
 
 </script>
