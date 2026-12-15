@@ -20348,7 +20348,25 @@ async function sendAllViaWhatsappBot() {
     for (let i = 0; i < waQuotaRows.length; i++) {
         const row = waQuotaRows[i];
         if (row.sent || !row.waPhone || row.waPhone.length < 11) continue;
-        const message = typeof buildWhatsappQuotaMessage === 'function' ? buildWhatsappQuotaMessage(row) : '';
+        const compName = document.getElementById('waCompanyNameInput')?.value || (systemSettings?.companyName || 'شركة بلاك هورس للتوزيع');
+        const shortCaption = `السلام عليكم أستاذ ${row.client || 'عميلنا العزيز'}، مرفق لحضرتك جدول الحصة من ${compName}:`;
+        const message = typeof buildWhatsappQuotaMessage === 'function' ? buildWhatsappQuotaMessage(row) : shortCaption;
+        let imageBase64 = '';
+        let fileName = 'quota-table.png';
+        if (typeof generateWaQuotaCardBlob === 'function') {
+            try {
+                const imgData = await generateWaQuotaCardBlob(i);
+                if (imgData && imgData.blob) {
+                    fileName = imgData.fileName || fileName;
+                    imageBase64 = await new Promise((res) => {
+                        const fr = new FileReader();
+                        fr.onload = () => res(String(fr.result || ''));
+                        fr.onerror = () => res('');
+                        fr.readAsDataURL(imgData.blob);
+                    });
+                }
+            } catch (e) {}
+        }
         try {
             const headers = { 'Content-Type': 'application/json' };
             if (token) headers['Authorization'] = 'Bearer ' + token;
@@ -20360,7 +20378,9 @@ async function sendAllViaWhatsappBot() {
                     client: row.client,
                     quota: row.quota,
                     delivery: row.delivery,
-                    message
+                    message: imageBase64 ? shortCaption : message,
+                    imageBase64,
+                    fileName
                 })
             });
             if (resp.ok) {
