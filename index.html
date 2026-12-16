@@ -2029,7 +2029,9 @@ html {
             <div id="tabWarehouse" class="tab-btn" onclick="switchTab('warehouse')" style="background:#fef3c7; color:#92400e;">📦 المخزن وتزويد الأصناف</div>
             <div id="tabWarehouseLogs" class="tab-btn" onclick="switchTab('warehouseLogs')" style="display:none; background:#e0e7ff; color:#1e3a8a;">📋 سجل عمليات المخازن</div>
             <div id="tabWarehouseDvr" class="tab-btn" onclick="switchTab('warehouseDvr')" style="display:none; background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe;">📹 كاميرات المخازن (3 DVR)</div>
+            <div id="tabWarehouseDvrCloud" class="tab-btn" onclick="switchTab('warehouseDvrCloud')" style="display:none; background:linear-gradient(135deg,#0f172a,#312e81); color:#e0e7ff; border:1px solid #6366f1;">🎥 كاميرات السحابة (تجريبي)</div>
             <div id="tabClientsManage" class="tab-btn" onclick="switchTab('clientsManage')" style="display:none; background:#ecfdf5; color:#065f46;">👥 إدارة العملاء</div>
+            <div id="tabRoutingAdmin" class="tab-btn" onclick="switchTab('routingAdmin')" style="display:none; background:linear-gradient(135deg,#ecfdf5,#d1fae5); color:#065f46; border:1px solid #34d399;">🗺️ قسم الراوتنج واللوكيشن</div>
             <div id="tabPendingOrders" class="tab-btn" onclick="switchTab('pendingOrders')" style="display:none; background:#fef3c7; color:#92400e;">🔔 طلبات العملاء وموافقات الحصص <span id="badgePendingCount" class="badge-notify" style="display:none;">0</span></div>
             <div id="tabClientOrderOnly" class="tab-btn" onclick="switchTab('clientOrderOnly')" style="display:none; background:#e0f2fe; color:#0369a1;">📦 طلب فاتورة</div>
             <div id="tabSavedInvoices" class="tab-btn" onclick="switchTab('saved')">📂 الفواتير</div>
@@ -2122,27 +2124,7 @@ html {
             </div>
 
 
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-bottom:10px;">
-                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px;">
-                    <label style="font-size:11px; font-weight:bold; color:#0f172a; display:block; margin-bottom:4px;">🏭 مصدر خصم البضاعة:</label>
-                    <select id="invStockSourceSelect" style="width:100%; font-weight:bold; font-size:12px;">
-                        <option value="car">🚚 من رصيد سيارة المندوب (الافتراضي)</option>
-                        <option value="hossam">📦 من مخزن حسام دبابة / التحميل مباشر (بدون تقيد برصيد السيارة)</option>
-                        <option value="mohamed">🏢 من المخزن الرئيسي (محمد)</option>
-                    </select>
-                </div>
-                <div id="invGpsControlBox" style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:8px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <label style="font-size:11px; font-weight:bold; color:#166534;">📍 إحداثيات اللوكيشن (المحل / المندوب):</label>
-                        <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:2px 8px; font-size:10.5px;" onclick="fillInvoiceGpsNow()">📍 سحب الإحداثيات</button>
-                    </div>
-                    <div style="display:flex; gap:4px; align-items:center;">
-                        <input type="text" id="invManualLat" placeholder="Lat (خط العرض)" style="flex:1; padding:4px 6px; font-size:11px; direction:ltr;">
-                        <input type="text" id="invManualLng" placeholder="Lng (خط الطول)" style="flex:1; padding:4px 6px; font-size:11px; direction:ltr;">
-                        <button type="button" class="btn" style="width:auto; margin:0; padding:4px 8px; font-size:11px; background:#0284c7; color:#fff;" onclick="openInvoiceGpsMap()">🗺️</button>
-                    </div>
-                </div>
-            </div>
+
             <div id="productsList"></div>
 
             <div class="grand-box">الإجمالي الكلي: <span id="grandTotal">0.00</span> ج.م</div>
@@ -2180,7 +2162,7 @@ html {
                         <input type="file" id="invReceiptGalleryInput" accept="image/*,application/pdf" style="display:none;" onchange="handleReceiptPhotoSelected(event)">
 
                         <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:6px;">
-                            <button type="button" class="btn" style="margin:0; padding:9px 6px; font-size:12px; background:#d97706; color:#fff; font-weight:bold;" onclick="document.getElementById('invReceiptCameraInput').click()">📷 فتح الكاميرا لتصوير الإيصال</button>
+                            <button type="button" class="btn" style="margin:0; padding:9px 6px; font-size:12px; background:#d97706; color:#fff; font-weight:bold;" onclick="openLiveCameraModal('invoiceReceipt')">📷 تصوير مباشر بالكاميرا</button>
                             <button type="button" class="btn" style="margin:0; padding:9px 6px; font-size:11.5px; background:#475569; color:#fff;" onclick="document.getElementById('invReceiptGalleryInput').click()">🖼️ من الاستوديو</button>
                         </div>
 
@@ -2579,6 +2561,79 @@ html {
             <div id="dvrFocusContainer" style="display:none; background:#0f172a; border-radius:10px; padding:12px; color:#fff; border:1.5px solid #7c3aed;"></div>
         </div>
 
+        <!-- قسم الراوتنج واللوكيشن (خاص بالأدمن) -->
+        <div id="sectionRoutingAdmin" style="display: none;">
+            <div style="background:linear-gradient(135deg,#064e3b,#047857); color:#fff; padding:12px 14px; border-radius:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <h4 style="margin:0; font-size:15px;">🗺️ قسم الراوتنج وضبط إحداثيات العملاء</h4>
+                    <div style="font-size:11px; color:#d1fae5; margin-top:2px;">مراجعة وتحديث مواقع المحلات (GPS) للعملاء الذين لا يملكون إحداثيات أو مواقعهم تحتاج تصحيح</div>
+                </div>
+                <button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:6px 12px; font-size:11.5px;" onclick="renderRoutingMissingClients()">🔄 تحديث القائمة</button>
+            </div>
+
+            <div id="invGpsControlBox" style="background:#f0fdf4; border:1.5px solid #34d399; border-radius:10px; padding:12px; margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <label style="font-size:12.5px; font-weight:bold; color:#065f46; margin:0;">📍 تحديث إحداثيات لوكيشن عميل:</label>
+                    <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="fillInvoiceGpsNow()">📍 سحب إحداثيات موقعي الحالي</button>
+                </div>
+                <div style="margin-bottom:8px;">
+                    <select id="routingClientSelect" onchange="onRoutingClientSelectChange()" style="width:100%; font-weight:bold; font-size:12px; padding:8px; border-radius:6px; border:1px solid #10b981; background:#fff;"></select>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <input type="text" id="invManualLat" placeholder="Lat (خط العرض)" style="flex:1; min-width:120px; padding:7px; font-size:12px; direction:ltr;">
+                    <input type="text" id="invManualLng" placeholder="Lng (خط الطول)" style="flex:1; min-width:120px; padding:7px; font-size:12px; direction:ltr;">
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:7px 12px; font-size:12px; background:#0284c7; color:#fff;" onclick="openInvoiceGpsMap()">🗺️ معاينة</button>
+                    <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 14px; font-size:12px;" onclick="saveRoutingClientGps()">💾 حفظ اللوكيشن للعميل</button>
+                </div>
+            </div>
+
+            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <h5 style="margin:0; font-size:13px; color:#0f172a;">⚠️ عملاء بدون إحداثيات لوكيشن (أو تحتاج مراجعة):</h5>
+                    <span id="routingMissingCountBadge" style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:bold;">0</span>
+                </div>
+                <div style="overflow-x:auto; max-height:360px;">
+                    <table class="report-table">
+                        <thead><tr><th>العميل</th><th>الخط / القرية</th><th>الحالة</th><th>إجراء</th></tr></thead>
+                        <tbody id="routingMissingClientsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- تبويب كاميرات السحابة التجريبي (منفصل عن التبويب الحالي) -->
+        <div id="sectionWarehouseDvrCloud" style="display: none;">
+            <div style="background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#fff; padding:14px; border-radius:12px; margin-bottom:12px; border:1px solid #4f46e5; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <h4 style="margin:0; font-size:15px; color:#c7d2fe;">🎥 مركز كاميرات السحابة (نسخة تجريبية آمنة)</h4>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:3px;">تجربة روابط البث السحابي (HLS / Cloudflare Tunnel / WebRTC / Snapshot) بشكل منفصل عن التبويب الأساسي</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:6px 12px; font-size:11.5px;" onclick="addCloudCamCardPrompt()">➕ إضافة رابط سحابي</button>
+                    <button type="button" class="btn btn-info" style="width:auto; margin:0; padding:6px 12px; font-size:11.5px;" onclick="renderCloudDvrSection()">🔄 تحديث الكل</button>
+                </div>
+            </div>
+            <div id="cloudDvrGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap:12px;"></div>
+        </div>
+
+        <!-- مودال الكاميرا المباشرة داخل التطبيق -->
+        <div id="liveCameraModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:10050; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#0f172a; color:#fff; border-radius:14px; max-width:480px; width:100%; padding:14px; border:1.5px solid #38bdf8; box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <b style="font-size:14px; color:#e0f2fe;">📷 التصوير المباشر داخل التطبيق</b>
+                    <button type="button" onclick="closeLiveCameraModal()" style="background:#334155; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-weight:bold; cursor:pointer;">✖</button>
+                </div>
+                <div style="position:relative; background:#000; border-radius:10px; overflow:hidden; margin-bottom:10px; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center;">
+                    <video id="liveCameraVideo" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+                    <canvas id="liveCameraCanvas" style="display:none;"></canvas>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-success" style="flex:2; margin:0; padding:11px; font-size:13px; font-weight:bold;" onclick="snapLiveCameraPhoto()">📸 التقاط الصورة الآن</button>
+                    <button type="button" class="btn btn-info" style="flex:1; margin:0; padding:11px; font-size:12px;" onclick="switchLiveCameraFacing()">🔄 قلب</button>
+                </div>
+            </div>
+        </div>
+
         <!-- مودال إعدادات جهاز DVR -->
         <div id="dvrConfigModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.72); z-index:9999; align-items:center; justify-content:center; padding:12px;">
             <div style="background:#fff; border-radius:12px; max-width:540px; width:100%; max-height:90vh; overflow-y:auto; padding:16px; box-shadow:0 20px 45px rgba(0,0,0,0.35); border-top:5px solid #7c3aed;">
@@ -2959,6 +3014,14 @@ html {
             <h4 style="margin-top:0; font-size:14px; color:#1e293b;">🚚 رصيد سيارة المندوب الحالي:</h4>
             
             <div id="adminCarSetupBox" style="display:none; background:#eff6ff; padding:10px; border-radius:8px; border:1px solid #bfdbfe; margin-bottom:10px;">
+                <div style="background:#fff; border:1.5px solid #cbd5e1; border-radius:8px; padding:8px; margin-bottom:10px;">
+                    <label style="font-size:11.5px; font-weight:bold; color:#0f172a; display:block; margin-bottom:4px;">🏭 مصدر خصم البضاعة الافتراضي للفواتير (خاص بالمخازن والأدمن):</label>
+                    <select id="invStockSourceSelect" style="width:100%; font-weight:bold; font-size:12px;">
+                        <option value="car">🚚 من رصيد سيارة المندوب (وإذا كانت سيارة دبابة يُخصم من مخزن الدبابة تلقائياً)</option>
+                        <option value="hossam">📦 من مخزن حسام دبابة مباشر (بدون تقيد برصيد السيارة)</option>
+                        <option value="mohamed">🏢 من المخزن الرئيسي (محمد)</option>
+                    </select>
+                </div>
                 <h5 style="margin:0 0 6px 0; color:#1e40af;">⚙️ تحويل بضاعة لسيارة مندوب (يخصم من المخزن) / رد بضاعة:</h5>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
                     <div>
@@ -3218,13 +3281,21 @@ html {
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:6px;">
                         <button type="button" class="btn" style="margin:0; padding:8px 10px; background:#2563eb; color:#fff; font-size:12px; font-weight:bold;" onclick="document.getElementById('menofAiInvoiceInput').click()">📄 قراءة فاتورة الشحنة (صورة / PDF)</button>
                         <button type="button" class="btn" style="margin:0; padding:8px 10px; background:#059669; color:#fff; font-size:12px; font-weight:bold;" onclick="document.getElementById('menofAiTransferInput').click()">💳 قراءة تحويل / إيداع (PDF / سكرين شوت)</button>
+                        <button type="button" class="btn" style="margin:0; padding:8px 10px; background:#d97706; color:#fff; font-size:12px; font-weight:bold;" onclick="openLiveCameraModal('menofShipment')">📷 تصوير الفاتورة مباشرة</button>
                     </div>
                     <div id="menofAiStatus" style="display:none; margin-top:7px; padding:6px 8px; border-radius:6px; font-size:11.5px; font-weight:bold; background:#fff; border:1px solid #93c5fd; color:#1e40af;"></div>
                 </div>
                 <input type="hidden" id="editMenofId" value="">
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
                     <div><label>تاريخ الشحنة:</label><input type="date" id="menofDate"></div>
-                    <div><label>المخزن المستلم للبضاعة:</label><select id="menofTargetWarehouseSelect" style="font-weight:bold;"></select></div>
+                    <div>
+                        <label>المخزن المستلم للبضاعة:</label>
+                        <select id="menofTargetWarehouseSelect" style="font-weight:bold;"></select>
+                        <label style="display:flex; align-items:center; gap:5px; margin-top:4px; font-size:11px; color:#1e40af; cursor:pointer;">
+                            <input type="checkbox" id="menofAutoOverflowMohamed" checked style="width:auto; margin:0;">
+                            <span>ترحيل الزائد عن سعة الدبابة (105 كرتونة) تلقائياً لمخزن محمد</span>
+                        </label>
+                    </div>
                     <div><label>إجمالي الكراتين:</label><input type="number" id="menofCartons" placeholder="0" min="0" readonly style="background:#f1f5f9; font-weight:bold;" oninput="calcMenofTotal()"></div>
                 </div>
 
@@ -8664,12 +8735,25 @@ async function handleLogin() {
                     const stockSource = document.getElementById('invStockSourceSelect')?.value || 'car';
                     let currentCarRibbons = Math.round((carStock[p.code] || 0) * 50);
 
+                    const selVehicleEl = document.getElementById('invoiceVehicleSelect');
+                    const selVehicleText = (selVehicleEl && selVehicleEl.selectedIndex >= 0) ? (selVehicleEl.options[selVehicleEl.selectedIndex]?.text || '') : '';
+                    const isDabbabaVehicle = /دبابة|دبابه|dabbaba|جامبو/i.test(selVehicleText);
+
                     if (stockSource === 'car') {
                         if (qRibbons > currentCarRibbons) {
-                            showToast(`❌ الكمية المطلوبة من (${p.name}) أكبر من رصيد سيارتك (${currentCarRibbons} رابطة متبقية)! اختر "مخزن حسام دبابة" للخصم المباشر.`, "error");
-                            return null;
+                            if (isDabbabaVehicle) {
+                                // بيع مباشر من مخزن السيارة الدبابة تلقائياً حتى لو لم يتم تحميل رصيد للمندوب
+                                const dabbabaWhKey = cloudWarehouses['hossam'] ? 'hossam' : 'main';
+                                const curDabStock = getProductWarehouseStock(p, dabbabaWhKey);
+                                setProductWarehouseStock(p, dabbabaWhKey, parseFloat((curDabStock - qCartonsNeeded).toFixed(4)));
+                                window._lastInvoiceUsedDabbabaDirect = true;
+                            } else {
+                                showToast(`❌ الكمية المطلوبة من (${p.name}) أكبر من رصيد سيارتك (${currentCarRibbons} رابطة متبقية)!`, "error");
+                                return null;
+                            }
+                        } else {
+                            carStock[p.code] = parseFloat(((carStock[p.code] || 0) - qCartonsNeeded).toFixed(4));
                         }
-                        carStock[p.code] = parseFloat(((carStock[p.code] || 0) - qCartonsNeeded).toFixed(4));
                     } else {
                         const whKey = stockSource === 'mohamed' ? 'mohamed' : (cloudWarehouses['hossam'] ? 'hossam' : 'main');
                         const curWhStock = getProductWarehouseStock(p, whKey);
@@ -8696,7 +8780,8 @@ async function handleLogin() {
                 const freshCoords = (!isNaN(manualLat) && !isNaN(manualLng))
                     ? { lat: manualLat, lng: manualLng, speed: 0 }
                     : await getCurrentGpsCoords();
-                if ((document.getElementById('invStockSourceSelect')?.value || 'car') !== 'car') {
+                if ((document.getElementById('invStockSourceSelect')?.value || 'car') !== 'car' || window._lastInvoiceUsedDabbabaDirect) {
+                    window._lastInvoiceUsedDabbabaDirect = false;
                     db.ref('productsList').set(products).catch(() => {});
                 }
                 let locObj = null;
@@ -9656,6 +9741,8 @@ function exportClientWithdrawalsExcel() {
 
             document.getElementById('tabPendingOrders').style.display = isAdm ? 'block' : 'none';
             document.getElementById('tabClientsManage').style.display = isAdm ? 'block' : 'none';
+            if(document.getElementById('tabRoutingAdmin')) document.getElementById('tabRoutingAdmin').style.display = isAdm ? 'block' : 'none';
+            if(document.getElementById('tabWarehouseDvrCloud')) document.getElementById('tabWarehouseDvrCloud').style.display = isAdm ? 'block' : 'none';
             document.getElementById('tabRatios').style.display = isViewer ? 'none' : 'block';
             document.getElementById('tabMenof').style.display = (isAdm || isAccounting) ? 'block' : 'none';
             if(document.getElementById('tabDebtsSettlement')) document.getElementById('tabDebtsSettlement').style.display = (isAdm || isAccounting) ? 'block' : 'none';
@@ -9748,6 +9835,8 @@ function exportClientWithdrawalsExcel() {
                 'warehouseLogs': { btn: 'tabWarehouseLogs', sec: 'sectionWarehouseLogs' },
                 'attendanceLog': { btn: 'tabAttendanceLog', sec: 'sectionAttendanceLog' },
                 'clientsManage': { btn: 'tabClientsManage', sec: 'sectionClientsManage' },
+                'routingAdmin': { btn: 'tabRoutingAdmin', sec: 'sectionRoutingAdmin' },
+                'warehouseDvrCloud': { btn: 'tabWarehouseDvrCloud', sec: 'sectionWarehouseDvrCloud' },
                 'pendingOrders': { btn: 'tabPendingOrders', sec: 'sectionPendingOrders' },
                 'clientOrderOnly': { btn: 'tabClientOrderOnly', sec: 'sectionClientOrderOnly' },
                 'saved': { btn: 'tabSavedInvoices', sec: 'sectionSaved' },
@@ -9783,6 +9872,8 @@ function exportClientWithdrawalsExcel() {
             if(tabKey === 'attendanceLog') renderAttendanceLogTable();
             if(tabKey === 'pendingOrders') renderAdminPendingOrdersTable();
             if(tabKey === 'clientsManage') renderAdminPortalCustomersTable();
+            if(tabKey === 'routingAdmin') renderRoutingMissingClients();
+            if(tabKey === 'warehouseDvrCloud') renderCloudDvrSection();
             if(tabKey === 'menof') {
                 const todayMonth = new Date().toISOString().slice(0, 7);
                 if(document.getElementById('menofMonthFilter') && !document.getElementById('menofMonthFilter').value) {
@@ -10291,7 +10382,21 @@ function exportClientWithdrawalsExcel() {
                         totalGoods += qty * pr;
                         loadedItems[code] = (loadedItems[code] || 0) + qty;
 
-                        if (pObj) setProductWarehouseStock(pObj, targetWh, getProductWarehouseStock(pObj, targetWh) + qty);
+                        if (pObj) {
+                            const autoOverflow = document.getElementById('menofAutoOverflowMohamed')?.checked;
+                            const isDabbabaTarget = (targetWh === 'hossam' || targetWh === 'main');
+                            if (autoOverflow && isDabbabaTarget && cloudWarehouses['mohamed']) {
+                                const dabbabaCap = 105;
+                                const curDabTotal = products.reduce((s, pr) => s + (getProductWarehouseStock(pr, targetWh) || 0), 0);
+                                const freeDabSpace = Math.max(0, dabbabaCap - curDabTotal);
+                                const toDab = Math.min(qty, freeDabSpace);
+                                const toMohamed = parseFloat((qty - toDab).toFixed(4));
+                                if (toDab > 0) setProductWarehouseStock(pObj, targetWh, getProductWarehouseStock(pObj, targetWh) + toDab);
+                                if (toMohamed > 0) setProductWarehouseStock(pObj, 'mohamed', getProductWarehouseStock(pObj, 'mohamed') + toMohamed);
+                            } else {
+                                setProductWarehouseStock(pObj, targetWh, getProductWarehouseStock(pObj, targetWh) + qty);
+                            }
+                        }
                     }
                 });
             } else {
@@ -20995,5 +21100,189 @@ if ('serviceWorker' in navigator) {
 
 
 </script>
+
+<style>
+.btn { transition: transform 0.12s ease, box-shadow 0.15s ease; border-radius: 8px; }
+.btn:active { transform: scale(0.98); }
+.tab-btn { border-radius: 10px !important; box-shadow: 0 2px 5px rgba(15,23,42,0.06); transition: all 0.15s ease; }
+.tab-btn.active { box-shadow: 0 4px 12px rgba(37,99,235,0.28) !important; transform: translateY(-1px); }
+</style>
+<script>
+// ==================== Live In-App Camera Modal ====================
+let _liveCamStream = null;
+let _liveCamMode = 'invoiceReceipt';
+let _liveCamFacing = 'environment';
+
+async function openLiveCameraModal(mode) {
+    _liveCamMode = mode || 'invoiceReceipt';
+    const modal = document.getElementById('liveCameraModal');
+    const video = document.getElementById('liveCameraVideo');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (_liveCamMode === 'invoiceReceipt') document.getElementById('invReceiptCameraInput')?.click();
+        else document.getElementById('menofAiInvoiceInput')?.click();
+        return;
+    }
+    try {
+        if (_liveCamStream) { _liveCamStream.getTracks().forEach(t => t.stop()); _liveCamStream = null; }
+        _liveCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: _liveCamFacing }, audio: false });
+        video.srcObject = _liveCamStream;
+        modal.style.display = 'flex';
+    } catch (err) {
+        showToast('⚠️ تعذر فتح الكاميرا المباشرة، سيتم فتح الخيار البديل...', 'warning');
+        if (_liveCamMode === 'invoiceReceipt') document.getElementById('invReceiptCameraInput')?.click();
+        else document.getElementById('menofAiInvoiceInput')?.click();
+    }
+}
+
+function closeLiveCameraModal() {
+    const modal = document.getElementById('liveCameraModal');
+    if (modal) modal.style.display = 'none';
+    if (_liveCamStream) { _liveCamStream.getTracks().forEach(t => t.stop()); _liveCamStream = null; }
+}
+
+function switchLiveCameraFacing() {
+    _liveCamFacing = (_liveCamFacing === 'environment') ? 'user' : 'environment';
+    openLiveCameraModal(_liveCamMode);
+}
+
+function snapLiveCameraPhoto() {
+    const video = document.getElementById('liveCameraVideo');
+    const canvas = document.getElementById('liveCameraCanvas');
+    if (!video || !canvas || !video.videoWidth) return;
+    const maxDim = 1000;
+    let w = video.videoWidth, h = video.videoHeight;
+    if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+        else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+    }
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+    closeLiveCameraModal();
+
+    if (_liveCamMode === 'invoiceReceipt') {
+        attachedReceiptImageBase64 = dataUrl;
+        const prevImg = document.getElementById('invReceiptPreviewImg');
+        const sizeBadge = document.getElementById('invReceiptSizeBadge');
+        const wrap = document.getElementById('invReceiptPreviewWrap');
+        if (prevImg) prevImg.src = dataUrl;
+        if (sizeBadge) sizeBadge.innerText = '✅ تم التقاط صورة الإيصال مباشرة';
+        if (wrap) wrap.style.display = 'block';
+        showToast('📸 تم التقاط الإيصال وإرفاقه بنجاح!', 'success');
+    } else if (_liveCamMode === 'menofShipment' && typeof handleMenofAiFileSelected === 'function') {
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            const file = new File([blob], 'shipment_cam.jpg', { type: 'image/jpeg' });
+            handleMenofAiFileSelected({ target: { files: [file] } }, 'shipment');
+        }, 'image/jpeg', 0.85);
+    }
+}
+
+// ==================== Routing Admin Section ====================
+function renderRoutingMissingClients() {
+    const sel = document.getElementById('routingClientSelect');
+    const tbody = document.getElementById('routingMissingClientsBody');
+    const badge = document.getElementById('routingMissingCountBadge');
+    const clients = (typeof cloudClients !== 'undefined' && cloudClients) ? Object.values(cloudClients) : [];
+    if (sel) {
+        const curVal = sel.value;
+        sel.innerHTML = '<option value="">-- اختر العميل لضبط اللوكيشن --</option>' +
+            clients.map(c => `<option value="${c.code}">${c.name} (${c.route || 'بدون خط'})</option>`).join('');
+        if (curVal) sel.value = curVal;
+    }
+    const missing = clients.filter(c => !c.lat || !c.lng);
+    if (badge) badge.innerText = missing.length;
+    if (tbody) {
+        tbody.innerHTML = missing.slice(0, 120).map(c => `
+            <tr>
+                <td><b>${c.name || '-'}</b><br><span style="font-size:10px;color:#64748b;">${c.code || ''}</span></td>
+                <td>${c.route || '-'} / ${c.village || '-'}</td>
+                <td><span style="color:#dc2626;font-weight:bold;">بدون لوكيشن</span></td>
+                <td><button type="button" class="btn btn-info" style="margin:0;padding:4px 8px;font-size:11px;" onclick="selectClientForRouting('${c.code}')">📍 تحديد</button></td>
+            </tr>
+        `).join('') || '<tr><td colspan="4" style="text-align:center;color:#16a34a;font-weight:bold;">✅ جميع العملاء لديهم إحداثيات!</td></tr>';
+    }
+}
+
+function selectClientForRouting(code) {
+    const sel = document.getElementById('routingClientSelect');
+    if (sel) { sel.value = code; onRoutingClientSelectChange(); }
+    document.getElementById('invGpsControlBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function onRoutingClientSelectChange() {
+    const code = document.getElementById('routingClientSelect')?.value;
+    const c = (code && typeof cloudClients !== 'undefined') ? cloudClients[code] : null;
+    const latEl = document.getElementById('invManualLat');
+    const lngEl = document.getElementById('invManualLng');
+    if (latEl) latEl.value = (c && c.lat) ? c.lat : '';
+    if (lngEl) lngEl.value = (c && c.lng) ? c.lng : '';
+}
+
+function saveRoutingClientGps() {
+    const code = document.getElementById('routingClientSelect')?.value;
+    const lat = parseFloat(document.getElementById('invManualLat')?.value);
+    const lng = parseFloat(document.getElementById('invManualLng')?.value);
+    if (!code || !cloudClients[code]) { showToast('⚠️ اختر العميل أولاً.', 'warning'); return; }
+    if (isNaN(lat) || isNaN(lng)) { showToast('⚠️ أدخل أو اسحب إحداثيات صحيحة.', 'warning'); return; }
+    cloudClients[code].lat = lat;
+    cloudClients[code].lng = lng;
+    cloudClients[code].mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
+    db.ref('clients/' + code).update({ lat, lng, mapUrl: cloudClients[code].mapUrl }).then(() => {
+        showToast('✅ تم حفظ إحداثيات العميل بنجاح!', 'success');
+        renderRoutingMissingClients();
+    });
+}
+
+// ==================== Cloud DVR Experimental Tab 2 ====================
+const CLOUD_DVR_KEY = 'bh_cloud_dvr_test_v1';
+let cloudDvrTestList = [];
+try {
+    cloudDvrTestList = JSON.parse(localStorage.getItem(CLOUD_DVR_KEY) || '[]');
+} catch(e) { cloudDvrTestList = []; }
+if (!cloudDvrTestList.length) {
+    cloudDvrTestList = [
+        { id: 'cdvr_1', name: 'مخزن الدبابة — بث سحابي تجريبي', url: 'https://global.ezcloud.uniview.com/userWeb/video/video-view', type: 'iframe' }
+    ];
+}
+
+function renderCloudDvrSection() {
+    const grid = document.getElementById('cloudDvrGrid');
+    if (!grid) return;
+    grid.innerHTML = cloudDvrTestList.map((cam, idx) => `
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:10px; color:#fff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <b style="font-size:13px; color:#a5b4fc;">📹 ${cam.name}</b>
+                <div style="display:flex; gap:5px;">
+                    <a href="${cam.url}" target="_blank" style="background:#2563eb; color:#fff; text-decoration:none; padding:3px 8px; border-radius:6px; font-size:11px;">↗️ فتح</a>
+                    <button type="button" onclick="removeCloudCamCard(${idx})" style="background:#dc2626; color:#fff; border:none; border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer;">🗑️</button>
+                </div>
+            </div>
+            ${cam.type === 'img'
+                ? `<img src="${cam.url}" style="width:100%; height:220px; object-fit:cover; border-radius:8px; background:#000;">`
+                : `<iframe src="${cam.url}" allow="local-network-access; autoplay; fullscreen" style="width:100%; height:220px; border:none; border-radius:8px; background:#000;"></iframe>`
+            }
+        </div>
+    `).join('');
+}
+
+function addCloudCamCardPrompt() {
+    const name = prompt('اسم الكاميرا / المخزن:');
+    if (!name) return;
+    const url = prompt('رابط البث السحابي (HTTPS / Snapshot / Cloudflare Tunnel):');
+    if (!url) return;
+    const isImg = /mjpeg|snapshot|\.jpg|\.png/i.test(url);
+    cloudDvrTestList.push({ id: 'cdvr_' + Date.now(), name, url, type: isImg ? 'img' : 'iframe' });
+    try { localStorage.setItem(CLOUD_DVR_KEY, JSON.stringify(cloudDvrTestList)); } catch(e) {}
+    renderCloudDvrSection();
+}
+
+function removeCloudCamCard(idx) {
+    cloudDvrTestList.splice(idx, 1);
+    try { localStorage.setItem(CLOUD_DVR_KEY, JSON.stringify(cloudDvrTestList)); } catch(e) {}
+    renderCloudDvrSection();
+}
+</script>
+
 </body>
 </html>
