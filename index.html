@@ -2024,29 +2024,39 @@ html {
 
         <!-- شريط التبويبات المحدث (تمت إضافة محصص العملاء وحذف تتبع المناديب وحقن الأكواد) -->
         <div class="tab-menu" id="tabMenuContainer">
+            <!-- 1. المبيعات والطلبات -->
             <div id="tabNewInvoice" class="tab-btn active" onclick="switchTab('invoice')">📝 فاتورة</div>
-            <div id="tabClientQuota" class="tab-btn" onclick="switchTab('clientQuota')" style="display:none; background:#fef08a; color:#854d0e;">🎯 محصص العملاء</div>
-            <div id="tabWarehouse" class="tab-btn" onclick="switchTab('warehouse')" style="background:#fef3c7; color:#92400e;">📦 المخزن وتزويد الأصناف</div>
-            <div id="tabWarehouseLogs" class="tab-btn" onclick="switchTab('warehouseLogs')" style="display:none; background:#e0e7ff; color:#1e3a8a;">📋 سجل عمليات المخازن</div>
-            <div id="tabWarehouseDvr" class="tab-btn" onclick="switchTab('warehouseDvr')" style="display:none; background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe;">📹 كاميرات المخازن (3 DVR)</div>
-            <div id="tabWarehouseDvrCloud" class="tab-btn" onclick="switchTab('warehouseDvrCloud')" style="display:none; background:linear-gradient(135deg,#0f172a,#312e81); color:#e0e7ff; border:1px solid #6366f1;">🎥 كاميرات السحابة (تجريبي)</div>
-            <div id="tabClientsManage" class="tab-btn" onclick="switchTab('clientsManage')" style="display:none; background:#ecfdf5; color:#065f46;">👥 إدارة العملاء</div>
-            <div id="tabRoutingAdmin" class="tab-btn" onclick="switchTab('routingAdmin')" style="display:none; background:linear-gradient(135deg,#ecfdf5,#d1fae5); color:#065f46; border:1px solid #34d399;">🗺️ قسم الراوتنج واللوكيشن</div>
-            <div id="tabPendingOrders" class="tab-btn" onclick="switchTab('pendingOrders')" style="display:none; background:#fef3c7; color:#92400e;">🔔 طلبات العملاء وموافقات الحصص <span id="badgePendingCount" class="badge-notify" style="display:none;">0</span></div>
-            <div id="tabClientOrderOnly" class="tab-btn" onclick="switchTab('clientOrderOnly')" style="display:none; background:#e0f2fe; color:#0369a1;">📦 طلب فاتورة</div>
             <div id="tabSavedInvoices" class="tab-btn" onclick="switchTab('saved')">📂 الفواتير</div>
             <div id="tabDailyReport" class="tab-btn" onclick="switchTab('report')">📊 التقارير</div>
+            <div id="tabRatios" class="tab-btn" onclick="switchTab('ratios')" style="background:#e0f2fe;">⚖️ النسب</div>
+            <div id="tabPendingOrders" class="tab-btn" onclick="switchTab('pendingOrders')" style="display:none; background:#fef3c7; color:#92400e;">🔔 طلبات العملاء وموافقات الحصص <span id="badgePendingCount" class="badge-notify" style="display:none;">0</span></div>
+            <div id="tabClientOrderOnly" class="tab-btn" onclick="switchTab('clientOrderOnly')" style="display:none; background:#e0f2fe; color:#0369a1;">📦 طلب فاتورة</div>
+
+            <!-- 2. السيارات والمخازن -->
             <div id="tabCarStock" class="tab-btn" onclick="switchTab('carStock')">🚚 السيارة والجرد</div>
             <div id="tabFleetMaintenance" class="tab-btn" onclick="switchTab('fleetMaintenance')" style="display:none; background:#fef3c7; color:#92400e;">🚗 الزيت والتفويل والصيانة</div>
-            <div id="tabRatios" class="tab-btn" onclick="switchTab('ratios')" style="background:#e0f2fe;">⚖️ النسب</div>
+            <div id="tabWarehouse" class="tab-btn" onclick="switchTab('warehouse')" style="background:#fef3c7; color:#92400e;">📦 المخزن وتزويد الأصناف</div>
+            <div id="tabWarehouseLogs" class="tab-btn" onclick="switchTab('warehouseLogs')" style="display:none; background:#e0e7ff; color:#1e3a8a;">📋 سجل عمليات المخازن</div>
+
+            <!-- 3. العملاء والراوتنج -->
+            <div id="tabClientsManage" class="tab-btn" onclick="switchTab('clientsManage')" style="display:none; background:#ecfdf5; color:#065f46;">👥 إدارة العملاء</div>
+            <div id="tabRoutingAdmin" class="tab-btn" onclick="switchTab('routingAdmin')" style="display:none; background:linear-gradient(135deg,#ecfdf5,#d1fae5); color:#065f46; border:1px solid #34d399;">🗺️ قسم الراوتنج واللوكيشن</div>
+            <div id="tabClientQuota" class="tab-btn" onclick="switchTab('clientQuota')" style="display:none; background:#fef08a; color:#854d0e;">🎯 محصص العملاء</div>
+            <div id="tabWhatsappQuotas" class="tab-btn" onclick="switchTab('whatsappQuotas')" style="display:none; background:#dcfce7; color:#166534;">💬 إشعارات الحصص (واتساب)</div>
+
+            <!-- 4. الشحنات والحسابات والضرائب -->
             <div id="tabMenof" class="tab-btn" onclick="switchTab('menof')" style="display:none; background:#dbeafe;">🏭 التحميل والذمم (الشحنات)</div>
             <div id="tabDebtsSettlement" class="tab-btn" onclick="switchTab('debtsSettlement')" style="display:none; background:#e0f2fe; color:#0369a1;">🗓 كشف وتصفية الذمامات</div>
             <div id="tabLmInvoices" class="tab-btn" onclick="switchTab('lmInvoices')" style="display:none; background:#fef3c7;">🚬 فواتير LM</div>
-            <div id="tabSettings" class="tab-btn" onclick="switchTab('settings')">⚙️ الإعدادات والتحكم</div>
-            <div id="tabWhatsappQuotas" class="tab-btn" onclick="switchTab('whatsappQuotas')" style="display:none; background:#dcfce7; color:#166534;">💬 إشعارات الحصص (واتساب)</div>
             <div id="tabSecretPayment" class="tab-btn" onclick="switchTab('secretPayment')" style="display:none; background:#e0f2fe; color:#0369a1; border:1px dashed #0284c7;">💳 روابط الدفع</div>
             <div id="tabEtaPrep" class="tab-btn" onclick="switchTab('etaPrep')" style="display:none; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;">📤 تجهيز ومتابعة المنظومة</div>
             <div id="tabTaxAudit" class="tab-btn" onclick="switchTab('taxAudit')" style="display:none; background:#fef2f2; color:#991b1b; border:1px solid #fca5a5;">🔒 حسبة ومراجعة الضرائب (خاص)</div>
+
+            <!-- 5. الكاميرات والأدمن -->
+            <div id="tabWarehouseDvr" class="tab-btn" onclick="switchTab('warehouseDvr')" style="display:none; background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe;">📹 كاميرات المخازن (3 DVR)</div>
+            <div id="tabWarehouseDvrCloud" class="tab-btn" onclick="switchTab('warehouseDvrCloud')" style="display:none; background:linear-gradient(135deg,#0f172a,#312e81); color:#e0e7ff; border:1px solid #6366f1;">🎥 كاميرات السحابة (تجريبي)</div>
+            <div id="tabAdminAiQuick" class="tab-btn" onclick="openAdminAiAssistantModal()" style="display:none; background:linear-gradient(135deg,#6d28d9,#4c1d95); color:#fff; border:1px solid #a78bfa;">🤖 الأدمن الذكي</div>
+            <div id="tabSettings" class="tab-btn" onclick="switchTab('settings')">⚙️ الإعدادات والتحكم</div>
         </div>
 
         <!-- أ) فاتورة جديدة -->
@@ -9743,6 +9753,7 @@ function exportClientWithdrawalsExcel() {
             document.getElementById('tabClientsManage').style.display = isAdm ? 'block' : 'none';
             if(document.getElementById('tabRoutingAdmin')) document.getElementById('tabRoutingAdmin').style.display = isAdm ? 'block' : 'none';
             if(document.getElementById('tabWarehouseDvrCloud')) document.getElementById('tabWarehouseDvrCloud').style.display = isAdm ? 'block' : 'none';
+            if(document.getElementById('tabAdminAiQuick')) document.getElementById('tabAdminAiQuick').style.display = isAdm ? 'block' : 'none';
             document.getElementById('tabRatios').style.display = isViewer ? 'none' : 'block';
             document.getElementById('tabMenof').style.display = (isAdm || isAccounting) ? 'block' : 'none';
             if(document.getElementById('tabDebtsSettlement')) document.getElementById('tabDebtsSettlement').style.display = (isAdm || isAccounting) ? 'block' : 'none';
