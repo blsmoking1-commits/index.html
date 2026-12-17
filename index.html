@@ -3297,7 +3297,7 @@ html {
                 </div>
                 <input type="hidden" id="editMenofId" value="">
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
-                    <div><label>تاريخ الشحنة:</label><input type="date" id="menofDate"></div>
+                    <div><label>تاريخ الشحنة <span style="color:#dc2626;">*</span>:</label><input type="date" id="menofDate" required title="يجب تحديد تاريخ الشحنة يدوياً قبل الحفظ"></div>
                     <div>
                         <label>المخزن المستلم للبضاعة:</label>
                         <select id="menofTargetWarehouseSelect" style="font-weight:bold;"></select>
@@ -10311,16 +10311,32 @@ function exportClientWithdrawalsExcel() {
             resBox.innerHTML = html;
         }
 
+        // دوال التاريخ المحلي (بتوقيت الجهاز/مصر لتفادي فرق توقيت UTC)
+        window.bhGetLocalDateStr = function(d = new Date()) {
+            const yr = d.getFullYear();
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            const dy = String(d.getDate()).padStart(2, '0');
+            return `${yr}-${mo}-${dy}`;
+        };
+        window.bhGetLocalMonthStr = function(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        };
+
         // ==================== منوف (التحميل الشهري + الذمم الشهرية التراكمية) ====================
-           window.addMenofProductRow = function(selectedCode = '', qty = '') {
+        window.addMenofProductRow = function(selectedCode = '', qty = '') {
             const container = document.getElementById('menofProductsDynamicContainer');
             if (!container) return;
+
+            const selCodeStr = String(selectedCode || '').trim();
+            const hasMatch = selCodeStr !== '' && products.some(p => String(p.code).trim() === selCodeStr);
+            const borderStyle = hasMatch ? '' : 'border:1.5px solid #dc2626; background:#fef2f2;';
 
             const div = document.createElement('div');
             div.style = "display:flex; gap:6px; margin-bottom:4px; align-items:center;";
             div.innerHTML = `
-                <select class="menof-prod-code" style="flex:2;" onchange="calcMenofTotal()">
-                    ${products.map(p => `<option value="${p.code}" ${p.code === selectedCode ? 'selected' : ''}>${p.name}</option>`).join('')}
+                <select class="menof-prod-code" style="flex:2; ${borderStyle}" onchange="this.style.border=this.value?'':'1.5px solid #dc2626'; this.style.background=this.value?'':'#fef2f2'; calcMenofTotal();">
+                    <option value="" ${!hasMatch ? 'selected' : ''}>-- اختر الصنف --</option>
+                    ${products.map(p => `<option value="${p.code}" ${String(p.code).trim() === selCodeStr ? 'selected' : ''}>${p.name}</option>`).join('')}
                 </select>
                 <input type="number" class="menof-prod-qty" value="${qty}" placeholder="الكمية (كرتونة)" style="flex:1;" oninput="calcMenofTotal()">
                 <button type="button" class="btn btn-danger" style="padding:4px 8px; width:auto;" onclick="this.parentElement.remove(); calcMenofTotal();">✖</button>
@@ -10337,9 +10353,9 @@ function exportClientWithdrawalsExcel() {
             const rows = document.querySelectorAll('#menofProductsDynamicContainer > div');
             if (rows.length > 0) {
                 rows.forEach(row => {
-                    const code = row.querySelector('.menof-prod-code').value;
-                    const qty = parseFloat(row.querySelector('.menof-prod-qty').value) || 0;
-                    const pObj = products.find(p => p.code === code);
+                    const code = (row.querySelector('.menof-prod-code')?.value || '').trim();
+                    const qty = parseFloat(row.querySelector('.menof-prod-qty')?.value) || 0;
+                    const pObj = code ? products.find(p => String(p.code).trim() === code) : null;
                     const pr = pObj ? (parseFloat(pObj.price) || defaultPrice) : defaultPrice;
 
                     totalCartons += qty;
@@ -10360,7 +10376,14 @@ function exportClientWithdrawalsExcel() {
 
         function saveMenofLoad() {
             const editId = document.getElementById('editMenofId').value;
-            const date = document.getElementById('menofDate').value || new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('menofDate');
+            const date = (dateInput?.value || '').trim();
+            if (!date) {
+                showToast("❌ يرجى تحديد تاريخ الشحنة أولاً قبل الحفظ!", "error");
+                if (dateInput) dateInput.focus();
+                return false;
+            }
+
             const targetWh = document.getElementById('menofTargetWarehouseSelect')?.value || (cloudWarehouses['menof'] ? 'menof' : 'main');
             const deposit = parseFloat(document.getElementById('menofDeposit').value) || 0;
             const defaultPrice = systemSettings.defaultCartonPrice || 23925;
@@ -10368,54 +10391,71 @@ function exportClientWithdrawalsExcel() {
             let totalCartons = 0;
             let totalGoods = 0;
             let loadedItems = {};
-
-            if (editId) {
-                let oldRec = cloudMenofLoads.find(m => String(m.id) === String(editId));
-                if (oldRec && oldRec.items) {
-                    const oldWh = oldRec.warehouseId || (cloudWarehouses['menof'] ? 'menof' : 'main');
-                    for (let code in oldRec.items) {
-                        let pObj = products.find(p => p.code === code);
-                        if (pObj) setProductWarehouseStock(pObj, oldWh, getProductWarehouseStock(pObj, oldWh) - oldRec.items[code]);
-                    }
-                }
-            }
+            const parsedRows = [];
 
             const rows = document.querySelectorAll('#menofProductsDynamicContainer > div');
             if (rows.length > 0) {
-                rows.forEach(row => {
-                    let code = row.querySelector('.menof-prod-code').value;
-                    let qty = parseFloat(row.querySelector('.menof-prod-qty').value) || 0;
+                for (const row of rows) {
+                    const sel = row.querySelector('.menof-prod-code');
+                    const code = (sel?.value || '').trim();
+                    const qty = parseFloat(row.querySelector('.menof-prod-qty')?.value) || 0;
                     if (qty > 0) {
-                        let pObj = products.find(p => p.code === code);
-                        let pr = pObj ? (parseFloat(pObj.price) || defaultPrice) : defaultPrice;
-
+                        if (!code) {
+                            if (sel) {
+                                sel.style.border = '1.5px solid #dc2626';
+                                sel.style.background = '#fef2f2';
+                                sel.focus();
+                            }
+                            showToast("❌ يوجد صنف بكمية بدون تحديد اسم الصنف. يرجى اختيار كل صنف قبل الحفظ!", "error");
+                            return false;
+                        }
+                        const pObj = products.find(p => String(p.code).trim() === code);
+                        const pr = pObj ? (parseFloat(pObj.price) || defaultPrice) : defaultPrice;
+                        parsedRows.push({ code, qty, pObj, pr });
                         totalCartons += qty;
                         totalGoods += qty * pr;
                         loadedItems[code] = (loadedItems[code] || 0) + qty;
-
-                        if (pObj) {
-                            const autoOverflow = document.getElementById('menofAutoOverflowMohamed')?.checked;
-                            const isDabbabaTarget = (targetWh === 'hossam' || targetWh === 'main');
-                            if (autoOverflow && isDabbabaTarget && cloudWarehouses['mohamed']) {
-                                const dabbabaCap = 105;
-                                const curDabTotal = products.reduce((s, pr) => s + (getProductWarehouseStock(pr, targetWh) || 0), 0);
-                                const freeDabSpace = Math.max(0, dabbabaCap - curDabTotal);
-                                const toDab = Math.min(qty, freeDabSpace);
-                                const toMohamed = parseFloat((qty - toDab).toFixed(4));
-                                if (toDab > 0) setProductWarehouseStock(pObj, targetWh, getProductWarehouseStock(pObj, targetWh) + toDab);
-                                if (toMohamed > 0) setProductWarehouseStock(pObj, 'mohamed', getProductWarehouseStock(pObj, 'mohamed') + toMohamed);
-                            } else {
-                                setProductWarehouseStock(pObj, targetWh, getProductWarehouseStock(pObj, targetWh) + qty);
-                            }
-                        }
                     }
-                });
+                }
             } else {
                 totalCartons = parseFloat(document.getElementById('menofCartons').value) || 0;
                 totalGoods = totalCartons * defaultPrice;
             }
 
-            if (totalCartons <= 0 && deposit <= 0) { showToast("أدخل بيانات الشحنة أو الإيداع.", "error"); return; }
+            if (totalCartons <= 0 && deposit <= 0) {
+                showToast("أدخل بيانات الشحنة أو الإيداع.", "error");
+                return false;
+            }
+
+            // خصم رصيد الشحنة القديمة بعد نجاح التحقق فقط (حتى لا يتلف المخزون لو فشل الحفظ)
+            if (editId) {
+                let oldRec = cloudMenofLoads.find(m => String(m.id) === String(editId));
+                if (oldRec && oldRec.items) {
+                    const oldWh = oldRec.warehouseId || (cloudWarehouses['menof'] ? 'menof' : 'main');
+                    for (let code in oldRec.items) {
+                        let pObj = products.find(p => String(p.code).trim() === String(code).trim());
+                        if (pObj) setProductWarehouseStock(pObj, oldWh, getProductWarehouseStock(pObj, oldWh) - oldRec.items[code]);
+                    }
+                }
+            }
+
+            parsedRows.forEach(({ qty, pObj }) => {
+                if (pObj) {
+                    const autoOverflow = document.getElementById('menofAutoOverflowMohamed')?.checked;
+                    const isDabbabaTarget = (targetWh === 'hossam' || targetWh === 'main');
+                    if (autoOverflow && isDabbabaTarget && cloudWarehouses['mohamed']) {
+                        const dabbabaCap = 105;
+                        const curDabTotal = products.reduce((s, pr) => s + (getProductWarehouseStock(pr, targetWh) || 0), 0);
+                        const freeDabSpace = Math.max(0, dabbabaCap - curDabTotal);
+                        const toDab = Math.min(qty, freeDabSpace);
+                        const toMohamed = parseFloat((qty - toDab).toFixed(4));
+                        if (toDab > 0) setProductWarehouseStock(pObj, targetWh, getProductWarehouseStock(pObj, targetWh) + toDab);
+                        if (toMohamed > 0) setProductWarehouseStock(pObj, 'mohamed', getProductWarehouseStock(pObj, 'mohamed') + toMohamed);
+                    } else {
+                        setProductWarehouseStock(pObj, targetWh, getProductWarehouseStock(pObj, targetWh) + qty);
+                    }
+                }
+            });
 
             const zimam = deposit - totalGoods;
 
@@ -10441,12 +10481,14 @@ function exportClientWithdrawalsExcel() {
                 showToast("✅ تم حفظ الشحنة وتغذية رصيد المخزن المختار تلقائياً!", "success");
                 document.getElementById('editMenofId').value = '';
                 if (document.getElementById('menofProductsDynamicContainer')) document.getElementById('menofProductsDynamicContainer').innerHTML = '';
+                if (document.getElementById('menofDate')) document.getElementById('menofDate').value = '';
                 document.getElementById('menofCartons').value = '';
                 document.getElementById('menofDeposit').value = '';
                 renderMenofTable();
                 renderMenofItemLoadsTable();
                 renderWarehouseTable();
             });
+            return true;
         }
 
         function editMenofLoad(id) {
@@ -10479,7 +10521,7 @@ function exportClientWithdrawalsExcel() {
 
             let selectedMonth = document.getElementById('menofMonthFilter')?.value;
             if (!selectedMonth && document.getElementById('menofMonthFilter')) {
-                selectedMonth = new Date().toISOString().slice(0, 7);
+                selectedMonth = bhGetLocalMonthStr();
                 document.getElementById('menofMonthFilter').value = selectedMonth;
             }
 
@@ -10604,7 +10646,7 @@ function exportClientWithdrawalsExcel() {
         function resetMenofItemDateRangeToSelectedMonth() {
             let mVal = document.getElementById('menofItemsMonthSelect')?.value;
             if (!mVal) {
-                mVal = new Date().toISOString().slice(0, 7);
+                mVal = bhGetLocalMonthStr();
                 if (document.getElementById('menofItemsMonthSelect')) {
                     document.getElementById('menofItemsMonthSelect').value = mVal;
                 }
@@ -15600,7 +15642,7 @@ function logWarehouseInboundTransaction({ opType = 'inbound', warehouseId, sourc
     const tx = {
         id: 'wtx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
         opType,
-        date: date || new Date().toISOString().split('T')[0],
+        date: date || bhGetLocalDateStr(),
         time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
         warehouseId,
         warehouseName: cloudWarehouses[warehouseId]?.name || warehouseId,
@@ -15672,9 +15714,9 @@ populateAllWarehouseSelects = function() {
     }
 
     const inbDate = document.getElementById('inboundDateInput');
-    if (inbDate && !inbDate.value) inbDate.value = new Date().toISOString().split('T')[0];
+    if (inbDate && !inbDate.value) inbDate.value = bhGetLocalDateStr();
     const trDate = document.getElementById('transferDateInput');
-    if (trDate && !trDate.value) trDate.value = new Date().toISOString().split('T')[0];
+    if (trDate && !trDate.value) trDate.value = bhGetLocalDateStr();
 
     onInboundProductSelectChange();
     onTransferProductSelectChange();
@@ -15817,7 +15859,7 @@ addStockToWarehouseDirect = function() {
 
     const code = document.getElementById('selectWarehouseProductIn').value;
     const qty = parseFloat(document.getElementById('qtyWarehouseProductIn').value) || 0;
-    const date = document.getElementById('inboundDateInput')?.value || new Date().toISOString().split('T')[0];
+    const date = document.getElementById('inboundDateInput')?.value || bhGetLocalDateStr();
 
     if (qty <= 0) { showToast("أدخل كمية كراتين صحيحة.", "error"); return; }
 
@@ -15871,7 +15913,7 @@ transferStockBetweenWarehouses = function() {
     const toWh = document.getElementById('transferToWarehouseSelect')?.value;
     const pCode = document.getElementById('transferWarehouseProdSelect')?.value;
     const qty = parseFloat(document.getElementById('transferWarehouseQtyInput')?.value) || 0;
-    const date = document.getElementById('transferDateInput')?.value || new Date().toISOString().split('T')[0];
+    const date = document.getElementById('transferDateInput')?.value || bhGetLocalDateStr();
 
     if (!fromWh || !toWh || fromWh === toWh) {
         showToast("❌ اختر مخزنين مختلفين للتحويل بينهما.", "error");
@@ -15918,16 +15960,17 @@ transferStockBetweenWarehouses = function() {
 const _origSaveMenofLoad = saveMenofLoad;
 saveMenofLoad = function() {
     const targetWh = document.getElementById('menofTargetWarehouseSelect')?.value || 'main';
-    const date = document.getElementById('menofDate')?.value || new Date().toISOString().split('T')[0];
+    const date = (document.getElementById('menofDate')?.value || '').trim();
     const rows = document.querySelectorAll('#menofProductsDynamicContainer > div');
     const capturedItems = [];
     rows.forEach(row => {
-        const code = row.querySelector('.menof-prod-code')?.value;
+        const code = (row.querySelector('.menof-prod-code')?.value || '').trim();
         const qty = parseFloat(row.querySelector('.menof-prod-qty')?.value) || 0;
         if (code && qty > 0) capturedItems.push({ code, qty });
     });
 
-    _origSaveMenofLoad();
+    const savedOk = _origSaveMenofLoad();
+    if (!savedOk) return false;
 
     if ((isSalesWarehouse(targetWh) || targetWh === 'mohamed') && capturedItems.length > 0) {
         const defaultPrice = systemSettings.defaultCartonPrice || 23925;
@@ -16207,7 +16250,7 @@ function previewFuelEfficiency() {
 
 function saveVehicleFuelRecord() {
     const vKey = document.getElementById('fuelVehicleSelect')?.value;
-    const date = document.getElementById('fuelDateInput')?.value || new Date().toISOString().split('T')[0];
+    const date = document.getElementById('fuelDateInput')?.value || bhGetLocalDateStr();
     const odo = parseFloat(document.getElementById('fuelOdometerInput')?.value) || 0;
     const liters = parseFloat(document.getElementById('fuelLitersInput')?.value) || 0;
     const cost = parseFloat(document.getElementById('fuelCostInput')?.value) || 0;
@@ -16255,7 +16298,7 @@ function saveVehicleFuelRecord() {
 
 function saveVehicleMaintenanceRecord() {
     const vKey = document.getElementById('maintVehicleSelect')?.value;
-    const date = document.getElementById('maintDateInput')?.value || new Date().toISOString().split('T')[0];
+    const date = document.getElementById('maintDateInput')?.value || bhGetLocalDateStr();
     const desc = document.getElementById('maintDescInput')?.value.trim();
     const cost = parseFloat(document.getElementById('maintCostInput')?.value) || 0;
     const odo = parseFloat(document.getElementById('maintOdometerInput')?.value) || 0;
@@ -20119,11 +20162,16 @@ async function handleMenofAiFileSelected(event, docType) {
             if (amt > 0) {
                 const depEl = document.getElementById('menofDeposit');
                 if (depEl) depEl.value = amt;
-                if (data.date && document.getElementById('menofDate') && !document.getElementById('menofDate').value) {
-                    document.getElementById('menofDate').value = data.date;
+                let dateNote = '';
+                const dateEl = document.getElementById('menofDate');
+                if (data.date && dateEl && !dateEl.value) {
+                    dateEl.value = data.date;
+                    dateNote = ` | 📅 تم ضبط التاريخ: ${data.date} (راجعه قبل الحفظ)`;
+                } else if (data.date && dateEl && dateEl.value && dateEl.value !== data.date) {
+                    dateNote = ` | ⚠️ تاريخ الإيصال (${data.date}) مختلف عن التاريخ المختار (${dateEl.value})`;
                 }
                 if (typeof calcMenofTotal === 'function') calcMenofTotal();
-                setStatus(`✅ تم استخراج مبلغ التحويل: ${amt.toLocaleString()} ج.م${data.reference ? ' (مرجع: ' + data.reference + ')' : ''}`);
+                setStatus(`✅ تم استخراج مبلغ التحويل: ${amt.toLocaleString()} ج.م${data.reference ? ' (مرجع: ' + data.reference + ')' : ''}${dateNote}`);
                 if (typeof showToast === 'function') showToast(`✅ تم كتابة المبلغ المودع: ${amt.toLocaleString()} ج.م`, 'success');
             } else {
                 setStatus('⚠️ لم يتم العثور على مبلغ واضح في ملف التحويل.', true);
@@ -20132,8 +20180,15 @@ async function handleMenofAiFileSelected(event, docType) {
         }
 
         // docType === 'shipment'
-        if (data.date && document.getElementById('menofDate')) {
-            document.getElementById('menofDate').value = data.date;
+        let shipmentDateNote = '';
+        const shipDateEl = document.getElementById('menofDate');
+        if (data.date && shipDateEl) {
+            if (!shipDateEl.value) {
+                shipDateEl.value = data.date;
+                shipmentDateNote = ` | 📅 التاريخ من الفاتورة: ${data.date} (راجعه قبل الحفظ)`;
+            } else if (shipDateEl.value !== data.date) {
+                shipmentDateNote = ` | ⚠️ تاريخ الفاتورة (${data.date}) مختلف عن تاريخك (${shipDateEl.value}) — تم الإبقاء على تاريخك`;
+            }
         }
         const dep = parseFloat(data.deposit || data.amount || 0) || 0;
         if (dep > 0 && document.getElementById('menofDeposit')) {
@@ -20172,9 +20227,15 @@ async function handleMenofAiFileSelected(event, docType) {
             }
             if (typeof calcMenofTotal === 'function') calcMenofTotal();
             const convInfo = convertedNotes.length ? ' (تحويل العلب ÷500)' : '';
-            const unmInfo = unmatchedItems.length ? ` | ⚠️ أصناف غير مسجلة: ${unmatchedItems.join('، ')}` : '';
-            setStatus(`✅ تم قراءة الفاتورة: ${matchedCount} صنف بإجمالي ${Math.round(totalQty * 100) / 100} كرتونة${convInfo}${dep > 0 ? ' | إيداع: ' + dep.toLocaleString() + ' ج.م' : ''}${unmInfo}`);
-            if (typeof showToast === 'function') showToast('✅ تم تعبئة بيانات الفاتورة تلقائياً!', 'success');
+            const unmInfo = unmatchedItems.length ? ` | ⚠️ أصناف تحتاج اختيار يدوي: ${unmatchedItems.join('، ')}` : '';
+            setStatus(`${unmatchedItems.length ? '⚠️' : '✅'} تم قراءة الفاتورة: ${matchedCount} صنف متطابق بإجمالي ${Math.round(totalQty * 100) / 100} كرتونة${convInfo}${dep > 0 ? ' | إيداع: ' + dep.toLocaleString() + ' ج.م' : ''}${shipmentDateNote}${unmInfo}`, unmatchedItems.length > 0);
+            if (typeof showToast === 'function') {
+                if (unmatchedItems.length > 0) {
+                    showToast(`⚠️ تم تعبئة الفاتورة لكن يوجد ${unmatchedItems.length} صنف لم يُطابق — يرجى اختيارهم يدوياً قبل الحفظ!`, 'warning');
+                } else {
+                    showToast('✅ تم تعبئة بيانات الفاتورة تلقائياً! راجع التاريخ والأصناف قبل الحفظ.', 'success');
+                }
+            }
         } else {
             if (typeof calcMenofTotal === 'function') calcMenofTotal();
             setStatus('⚠️ تم قراءة الملف ولكن لم يتم التعرف على أصناف واضحة.', true);
@@ -20366,7 +20427,7 @@ if (typeof previewFuelEfficiency === 'function') {
 if (typeof saveVehicleFuelRecord === 'function') {
     saveVehicleFuelRecord = function() {
         const vKey = document.getElementById('fuelVehicleSelect')?.value;
-        const date = document.getElementById('fuelDateInput')?.value || new Date().toISOString().split('T')[0];
+        const date = document.getElementById('fuelDateInput')?.value || bhGetLocalDateStr();
         const odo = parseFloat(document.getElementById('fuelOdometerInput')?.value) || 0;
         const liters = parseFloat(document.getElementById('fuelLitersInput')?.value) || 0;
         const cost = parseFloat(document.getElementById('fuelCostInput')?.value) || 0;
