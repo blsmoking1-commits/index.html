@@ -10321,6 +10321,53 @@ function exportClientWithdrawalsExcel() {
         window.bhGetLocalMonthStr = function(d = new Date()) {
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         };
+        window.bhGetLocalDateTimeStr = function(d = new Date()) {
+            const datePart = bhGetLocalDateStr(d);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${datePart} ${hh}:${mm}`;
+        };
+        window.bhGetCurrentActorName = function() {
+            try {
+                if (typeof currentDelegate !== 'undefined' && currentDelegate && currentDelegate.name) {
+                    return String(currentDelegate.name).trim();
+                }
+                if (typeof auth !== 'undefined' && auth && auth.currentUser) {
+                    return auth.currentUser.displayName || auth.currentUser.email || 'الأدمن الرئيسي';
+                }
+            } catch (e) {}
+            return 'الأدمن الرئيسي';
+        };
+        window.bhStampEditAudit = function(record, actionLabel, detailsText = '') {
+            if (!record || typeof record !== 'object') return;
+            const actor = bhGetCurrentActorName();
+            const nowStr = bhGetLocalDateTimeStr();
+            const nowTs = Date.now();
+            record.lastEditedBy = actor;
+            record.lastEditedAt = nowStr;
+            record.lastEditedAtTs = nowTs;
+            if (!Array.isArray(record.editHistory)) record.editHistory = [];
+            record.editHistory.unshift({ by: actor, at: nowStr, ts: nowTs, action: actionLabel || 'تعديل', details: detailsText || '' });
+            if (record.editHistory.length > 10) record.editHistory = record.editHistory.slice(0, 10);
+            try {
+                if (typeof db !== 'undefined' && db && typeof db.ref === 'function') {
+                    db.ref('auditLogs').push({
+                        by: actor,
+                        at: nowStr,
+                        ts: nowTs,
+                        action: actionLabel || 'تعديل',
+                        details: detailsText || '',
+                        recordId: String(record.id || '')
+                    });
+                }
+            } catch (e) {}
+        };
+        window.bhFormatEditBadge = function(record) {
+            if (!record || !record.lastEditedBy || !record.lastEditedAt) return '';
+            const safeBy = String(record.lastEditedBy).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const safeAt = String(record.lastEditedAt).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return `<div style="font-size:9.5px; color:#6d28d9; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:4px; padding:1px 5px; margin-top:3px; display:inline-block;">✏️ تم التعديل: <b>${safeBy}</b> — ${safeAt}</div>`;
+        };
 
         // ==================== منوف (التحميل الشهري + الذمم الشهرية التراكمية) ====================
         window.addMenofProductRow = function(selectedCode = '', qty = '') {
@@ -10463,6 +10510,7 @@ function exportClientWithdrawalsExcel() {
             if (editId) {
                 targetMenofLoad = cloudMenofLoads.find(m => String(m.id) === String(editId));
                 if (targetMenofLoad) {
+                    const prevDate = targetMenofLoad.date || '';
                     targetMenofLoad.date = date;
                     targetMenofLoad.warehouseId = targetWh;
                     targetMenofLoad.cartons = totalCartons;
@@ -10470,6 +10518,7 @@ function exportClientWithdrawalsExcel() {
                     targetMenofLoad.deposit = deposit;
                     targetMenofLoad.zimam = zimam;
                     if (Object.keys(loadedItems).length > 0) targetMenofLoad.items = loadedItems;
+                    bhStampEditAudit(targetMenofLoad, 'تعديل شحنة/ذمة منوف', `تاريخ: ${prevDate} -> ${date} | كراتين: ${totalCartons} | إيداع: ${deposit}`);
                 }
             } else {
                 targetMenofLoad = { id: String(Date.now()), date, warehouseId: targetWh, cartons: totalCartons, totalGoods, deposit, zimam, items: loadedItems };
@@ -10555,7 +10604,7 @@ function exportClientWithdrawalsExcel() {
 
                     rowsHtml += `
                         <tr>
-                            <td>${m.date}</td>
+                            <td>${m.date}${bhFormatEditBadge(m)}</td>
                             <td><b style="color:#0284c7;">${m.cartons}</b></td>
                             <td>${(goods).toLocaleString()} ج.م</td>
                             <td style="color:#16a34a; font-weight:bold;">${(deposit).toLocaleString()} ج.م</td>
@@ -10687,6 +10736,7 @@ function exportClientWithdrawalsExcel() {
             populateMenofItemProdFilter();
             renderMenofItemLoadsTable();
             loadMonthlyDebts();
+            if (typeof applyCustomTabOrder === 'function') applyCustomTabOrder();
         });
 
         async function loadMonthlyDebts() {
@@ -10790,14 +10840,23 @@ function exportClientWithdrawalsExcel() {
                 currentMonthDebtsLedger.push(client);
 
                 const tr = document.createElement('tr');
+                const latestShopEdit = cloudShops
+                    .filter(sh => (sh.name || sh.clientName || '') === client.name && sh.lastEditedAtTs)
+                    .sort((a, b) => (b.lastEditedAtTs || 0) - (a.lastEditedAtTs || 0))[0];
+                const latestSaleEdit = cloudSales
+                    .filter(sl => sl && sl.status !== 'cancelled' && (sl.client || '') === client.name && sl.lastEditedAtTs)
+                    .sort((a, b) => (b.lastEditedAtTs || 0) - (a.lastEditedAtTs || 0))[0];
+                const latestEditRec = [latestShopEdit, latestSaleEdit].filter(Boolean).sort((a, b) => (b.lastEditedAtTs || 0) - (a.lastEditedAtTs || 0))[0];
+                const safeClientArg = String(client.name).replace(/'/g, "\\'");
                 tr.innerHTML = `
-                    <td><b>${client.name}</b></td>
+                    <td><b>${client.name}</b>${bhFormatEditBadge(latestEditRec)}</td>
                     <td style="color:${client.previousBalance > 0 ? '#dc2626' : '#16a34a'}; font-weight:bold;">${client.previousBalance.toFixed(2)} ج.م</td>
                     <td style="color:#2563eb; font-weight:bold;">${client.monthSales.toFixed(2)} ج.م</td>
                     <td style="color:#16a34a; font-weight:bold;">${client.monthPaid.toFixed(2)} ج.م</td>
                     <td style="color:${client.closingBalance > 0 ? '#dc2626' : '#16a34a'}; font-weight:bold; background:${client.closingBalance > 0 ? '#fee2e2' : '#f0fdf4'};">${client.closingBalance.toFixed(2)} ج.م</td>
                     <td>
-                        <button class="btn btn-primary" style="padding:3px 8px; font-size:10px; width:auto; margin:0;" onclick="printClientStatement('${client.name}', '${selectedMonth}', ${client.previousBalance}, ${client.monthSales}, ${client.monthPaid}, ${client.closingBalance})">🖨️ طباعة كشف</button>
+                        <button class="btn btn-warning" style="padding:3px 7px; font-size:10px; width:auto; margin:0 2px;" onclick="openDebtEditModal('${safeClientArg}')">✏️ تعديل</button>
+                        <button class="btn btn-primary" style="padding:3px 8px; font-size:10px; width:auto; margin:0;" onclick="printClientStatement('${safeClientArg}', '${selectedMonth}', ${client.previousBalance}, ${client.monthSales}, ${client.monthPaid}, ${client.closingBalance})">🖨️ طباعة كشف</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -10807,6 +10866,122 @@ function exportClientWithdrawalsExcel() {
             if (document.getElementById('totalMonthSales')) document.getElementById('totalMonthSales').innerText = `${grandSales.toFixed(2)} ج.م`;
             if (document.getElementById('totalMonthPaid')) document.getElementById('totalMonthPaid').innerText = `${grandPaid.toFixed(2)} ج.م`;
             if (document.getElementById('totalClosingBalance')) document.getElementById('totalClosingBalance').innerText = `${grandClosing.toFixed(2)} ج.م`;
+        }
+
+        function openDebtEditModal(clientName) {
+            let modal = document.getElementById('debtEditModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'debtEditModal';
+                modal.className = 'modal-bg';
+                modal.style.zIndex = '10080';
+                modal.innerHTML = `
+                    <div class="modal-content" style="max-width:650px; border:2px solid #0284c7; max-height:85vh; overflow-y:auto;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <h3 id="debtEditModalTitle" style="margin:0; color:#0369a1; font-size:15px;">✏️ تعديل قيود الذمم للعميل</h3>
+                            <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px;" onclick="document.getElementById('debtEditModal').style.display='none'">✖</button>
+                        </div>
+                        <div id="debtEditModalBody" style="display:grid; gap:8px;"></div>
+                    </div>`;
+                document.body.appendChild(modal);
+            }
+            const titleEl = document.getElementById('debtEditModalTitle');
+            const bodyEl = document.getElementById('debtEditModalBody');
+            if (titleEl) titleEl.innerText = `✏️ تعديل حركات وذمم: ${clientName}`;
+
+            const shopEntries = cloudShops
+                .map((s, idx) => ({ s, idx }))
+                .filter(({ s }) => (s.name || s.clientName || '') === clientName);
+            const saleEntries = cloudSales
+                .map((s, idx) => ({ s, idx }))
+                .filter(({ s }) => s && s.status !== 'cancelled' && (s.client || '') === clientName);
+
+            let html = '';
+            if (shopEntries.length === 0 && saleEntries.length === 0) {
+                html = '<div style="padding:12px; color:#64748b; text-align:center;">لا توجد حركات مسجلة لهذا العميل.</div>';
+            }
+            if (shopEntries.length > 0) {
+                html += `<div style="font-weight:bold; font-size:12px; color:#0369a1; border-bottom:1px solid #bae6fd; padding-bottom:4px;">🏪 قيود المحلات والذمم (${shopEntries.length})</div>`;
+                shopEntries.forEach(({ s, idx }) => {
+                    html += `
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px; display:grid; gap:6px;">
+                            <div style="display:grid; grid-template-columns:1.2fr 1fr 0.8fr 0.8fr; gap:6px;">
+                                <div><label style="font-size:10px;">الاسم/الوصف:</label><input id="de_shop_name_${idx}" value="${String(s.name || '').replace(/"/g, '&quot;')}" style="font-size:11px; padding:4px;"></div>
+                                <div><label style="font-size:10px;">التاريخ:</label><input type="date" id="de_shop_date_${idx}" value="${s.date || ''}" style="font-size:11px; padding:4px;"></div>
+                                <div><label style="font-size:10px;">الإجمالي:</label><input type="number" id="de_shop_tot_${idx}" value="${parseFloat(s.totalPrice) || 0}" style="font-size:11px; padding:4px;"></div>
+                                <div><label style="font-size:10px;">المدفوع:</label><input type="number" id="de_shop_paid_${idx}" value="${parseFloat(s.paid) || 0}" style="font-size:11px; padding:4px;"></div>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                                <div>${bhFormatEditBadge(s)}</div>
+                                <button type="button" class="btn btn-success" style="width:auto; padding:4px 10px; font-size:11px; margin:0;" onclick="saveDebtShopInline(${idx})">💾 حفظ التعديل</button>
+                            </div>
+                        </div>`;
+                });
+            }
+            if (saleEntries.length > 0) {
+                html += `<div style="font-weight:bold; font-size:12px; color:#15803d; border-bottom:1px solid #bbf7d0; padding-bottom:4px; margin-top:6px;">🧾 فواتير المبيعات (${saleEntries.length})</div>`;
+                saleEntries.forEach(({ s, idx }) => {
+                    html += `
+                        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px; display:grid; gap:6px;">
+                            <div style="display:grid; grid-template-columns:1.2fr 1fr 0.8fr 0.8fr; gap:6px;">
+                                <div><label style="font-size:10px;">العميل:</label><input id="de_sale_name_${idx}" value="${String(s.client || '').replace(/"/g, '&quot;')}" style="font-size:11px; padding:4px;"></div>
+                                <div><label style="font-size:10px;">التاريخ:</label><input type="date" id="de_sale_date_${idx}" value="${s.date || ''}" style="font-size:11px; padding:4px;"></div>
+                                <div><label style="font-size:10px;">الإجمالي:</label><input type="number" id="de_sale_tot_${idx}" value="${parseFloat(s.total) || 0}" style="font-size:11px; padding:4px;"></div>
+                                <div><label style="font-size:10px;">المدفوع:</label><input type="number" id="de_sale_paid_${idx}" value="${s.paid !== undefined ? parseFloat(s.paid) : (parseFloat(s.total) || 0)}" style="font-size:11px; padding:4px;"></div>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                                <div>${bhFormatEditBadge(s)}</div>
+                                <button type="button" class="btn btn-success" style="width:auto; padding:4px 10px; font-size:11px; margin:0;" onclick="saveDebtSaleInline(${idx})">💾 حفظ التعديل</button>
+                            </div>
+                        </div>`;
+                });
+            }
+            if (bodyEl) bodyEl.innerHTML = html;
+            modal.style.display = 'flex';
+        }
+
+        function saveDebtShopInline(idx) {
+            const s = cloudShops[idx];
+            if (!s) return;
+            const newName = (document.getElementById(`de_shop_name_${idx}`)?.value || '').trim();
+            const newDate = (document.getElementById(`de_shop_date_${idx}`)?.value || '').trim();
+            const newTot = parseFloat(document.getElementById(`de_shop_tot_${idx}`)?.value) || 0;
+            const newPaid = parseFloat(document.getElementById(`de_shop_paid_${idx}`)?.value) || 0;
+            if (!newName) { showToast('⚠️ الاسم مطلوب.', 'warning'); return; }
+            s.name = newName;
+            if (newDate) s.date = newDate;
+            s.totalPrice = newTot;
+            s.paid = newPaid;
+            s.zimam = newTot - newPaid;
+            bhStampEditAudit(s, 'تعديل ذمة محل من كشف الذمامات', `${newName} | إجمالي: ${newTot} | مدفوع: ${newPaid}`);
+            db.ref('shops').set(Object.assign({}, cloudShops)).then(() => {
+                showToast('✅ تم تعديل قيد المحل وتسجيل اسم وتاريخ التعديل!', 'success');
+                renderShopsTable();
+                loadMonthlyDebts();
+                openDebtEditModal(newName);
+            });
+        }
+
+        function saveDebtSaleInline(idx) {
+            const s = cloudSales[idx];
+            if (!s) return;
+            const newName = (document.getElementById(`de_sale_name_${idx}`)?.value || '').trim();
+            const newDate = (document.getElementById(`de_sale_date_${idx}`)?.value || '').trim();
+            const newTot = parseFloat(document.getElementById(`de_sale_tot_${idx}`)?.value) || 0;
+            const newPaid = parseFloat(document.getElementById(`de_sale_paid_${idx}`)?.value) || 0;
+            if (!newName) { showToast('⚠️ اسم العميل مطلوب.', 'warning'); return; }
+            s.client = newName;
+            if (newDate) s.date = newDate;
+            s.total = newTot;
+            s.paid = newPaid;
+            bhStampEditAudit(s, 'تعديل فاتورة من كشف الذمامات', `${newName} | إجمالي: ${newTot} | مدفوع: ${newPaid}`);
+            const targetRef = s.id ? db.ref('sales/' + s.id).set(s) : db.ref('sales').set(cloudSales);
+            targetRef.then(() => {
+                showToast('✅ تم تعديل الفاتورة وتسجيل اسم وتاريخ التعديل!', 'success');
+                loadMonthlyDebts();
+                if (typeof renderSavedInvoices === 'function') renderSavedInvoices();
+                openDebtEditModal(newName);
+            });
         }
 
         function printClientStatement(clientName, monthStr, prev, sales, paid, closing) {
@@ -10881,13 +11056,17 @@ function exportClientWithdrawalsExcel() {
             let paid = parseFloat(document.getElementById('shopPaidVal').value) || 0;
             let totalPrice = cartons * (systemSettings.defaultCartonPrice || 23925);
             let zimam = totalPrice - paid;
-            let dateStr = new Date().toISOString().split('T')[0];
+            let dateStr = bhGetLocalDateStr();
 
             if(!name) { showToast("أدخل اسم المحل.", "error"); return; }
 
             if(id) {
                 let idx = cloudShops.findIndex(s => String(s.id) === String(id));
-                if(idx !== -1) cloudShops[idx] = { ...cloudShops[idx], name, cartons, totalPrice, paid, zimam };
+                if(idx !== -1) {
+                    const prev = cloudShops[idx];
+                    cloudShops[idx] = { ...prev, name, cartons, totalPrice, paid, zimam };
+                    bhStampEditAudit(cloudShops[idx], 'تعديل حساب محل/ذمة', `${name} | كراتين: ${cartons} | مدفوع: ${paid}`);
+                }
                 document.getElementById('editShopId').value = '';
             } else {
                 cloudShops.push({ id: String(Date.now()), name, cartons, totalPrice, paid, zimam, date: dateStr });
@@ -10904,6 +11083,18 @@ function exportClientWithdrawalsExcel() {
             });
         }
 
+        function editShopRecord(id) {
+            const s = cloudShops.find(x => String(x.id) === String(id));
+            if (!s) return;
+            document.getElementById('editShopId').value = s.id;
+            document.getElementById('shopNameInput').value = s.name || '';
+            document.getElementById('shopCartons').value = s.cartons || 0;
+            document.getElementById('shopPaidVal').value = s.paid || 0;
+            calcShopTotal();
+            document.getElementById('shopNameInput')?.focus();
+            showToast(`✏️ تم تحميل بيانات (${s.name}) للتعديل — عدّل ثم اضغط حفظ.`, 'info');
+        }
+
         function renderShopsTable() {
             const tbody = document.getElementById('shopsTableBody');
             if(!tbody) return;
@@ -10911,12 +11102,13 @@ function exportClientWithdrawalsExcel() {
 
             cloudShops.slice().reverse().forEach(s => {
                 html += `<tr>
-                    <td><b>${s.name}</b></td>
+                    <td><b>${s.name}</b>${bhFormatEditBadge(s)}</td>
                     <td>${s.cartons}</td>
-                    <td>${s.totalPrice.toLocaleString()}</td>
-                    <td>${s.paid.toLocaleString()}</td>
-                    <td style="color:${s.zimam > 0 ? 'red':'green'}; font-weight:bold;">${s.zimam.toLocaleString()}</td>
+                    <td>${(parseFloat(s.totalPrice) || 0).toLocaleString()}</td>
+                    <td>${(parseFloat(s.paid) || 0).toLocaleString()}</td>
+                    <td style="color:${s.zimam > 0 ? 'red':'green'}; font-weight:bold;">${(parseFloat(s.zimam) || 0).toLocaleString()}</td>
                     <td>
+                        <button class="btn btn-warning" style="padding:2px 6px; font-size:10px; width:auto;" onclick="editShopRecord('${s.id}')" title="تعديل">✏️</button>
                         <button class="btn btn-primary" style="padding:2px 6px; font-size:10px; width:auto;" onclick="openShopPayModal('${s.id}')">💳 سداد</button>
                         <button class="btn btn-danger" style="padding:2px 6px; font-size:10px; width:auto;" onclick="deleteShopRecord('${s.id}')">❌</button>
                     </td>
@@ -10946,6 +11138,7 @@ function exportClientWithdrawalsExcel() {
             if(s) {
                 s.paid = (parseFloat(s.paid) || 0) + payVal;
                 s.zimam = (parseFloat(s.totalPrice) || 0) - s.paid;
+                bhStampEditAudit(s, 'سداد ذمة محل', `${s.name} | سداد: ${payVal} ج.م`);
                 db.ref('shops').set(Object.assign({}, cloudShops)).then(() => {
                     showToast("✅ تم خصم السداد من المديونية.", "success");
                     closeShopPayModal();
@@ -19962,7 +20155,120 @@ function bhReadFileForAi(file) {
     });
 }
 
+// --- قارئ محلي لإيصالات البنوك المصرية (يعمل حتى لو موديل الذكاء الاصطناعي عليه ضغط) ---
+function bhNormalizeBankDateToIso(rawDate) {
+    const s = String(rawDate || '').trim();
+    if (!s) return '';
+    // YYYY-MM-DD
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+    // DD-MM-YYYY or DD/MM/YYYY
+    m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+    if (m) return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+    return '';
+}
+
+function bhParseMoneyValue(rawNum) {
+    const cleaned = String(rawNum || '').replace(/,/g, '').replace(/\s+/g, '').trim();
+    const val = parseFloat(cleaned);
+    return Number.isFinite(val) ? val : 0;
+}
+
+function bhParseTransferTextLocally(rawText) {
+    const txt = String(rawText || '').replace(/\r/g, '\n');
+    const out = { bank: '', amount: 0, deposit: 0, date: '', valueDate: '', reference: '', parsedLocally: false };
+    if (!txt.trim()) return out;
+
+    // 1) كشف البنك ونوع الإيصال
+    if (/ebs\.ca-egypt\.com|Domestic\s+Transfers\s*-\s*Confirm|Host\s+Reference\s+Number/i.test(txt)) {
+        out.bank = 'كريدي أجريكول (تحويل بنكي business)';
+        const amtM = txt.match(/Transfer\s+amount\s*:\s*([\d,]+(?:\.\d{1,2})?)/i);
+        if (amtM) out.amount = bhParseMoneyValue(amtM[1]);
+        const dateM = txt.match(/Pay\s+Now\s*:\s*(\d{1,2}[-/]\d{1,2}[-/]\d{4})/i) ||
+                      txt.match(/Confirm\s*\n\s*(\d{1,2}[-/]\d{1,2}[-/]\d{4})/i) ||
+                      txt.match(/(\d{1,2}[-/]\d{1,2}[-/]\d{4})\s+\d{2}:\d{2}:\d{2}/);
+        if (dateM) out.date = bhNormalizeBankDateToIso(dateM[1]);
+        const refM = txt.match(/Host\s+Reference\s+Number\s*:\s*([A-Z0-9]+)/i) ||
+                     txt.match(/reference\s+number\s+([A-Z0-9]+)/i);
+        if (refM) out.reference = refM[1];
+    } else if (/Cr[eé]dit\s+Agricole|Amount\/Transaction\s+CCY|TRN\s+Date/i.test(txt)) {
+        out.bank = 'كريدي أجريكول (إيداع نقدي)';
+        const amtM = txt.match(/Amount\/Transaction\s+CCY\s*:\s*([\d,]+(?:\.\d{1,2})?)/i) ||
+                     txt.match(/([\d,]+\.\d{2})\s+EGP/i);
+        if (amtM) out.amount = bhParseMoneyValue(amtM[1]);
+        // نستخدم TRN Date دائماً وليس VAL Date
+        const trnM = txt.match(/TRN\s+Date\s*:\s*(\d{4}-\d{1,2}-\d{1,2})/i);
+        if (trnM) out.date = bhNormalizeBankDateToIso(trnM[1]);
+        const refM = txt.match(/\b(FJB[A-Z0-9]{8,})\b/i);
+        if (refM) out.reference = refM[1];
+    } else if (/Emirates\s+NBD|بنك\s*الإمارات\s*دبي|Tran\s+Date/i.test(txt)) {
+        out.bank = 'الإمارات دبي الوطني (إيداع نقدي)';
+        // نأخذ الإجمالي Total EGP أو السطر بجانب EGP قبل Payback/Getback وليس تفاصيل الفئات
+        const amtM = txt.match(/EGP\s*([\d,]+\.\d{2})\s*(?:\n|\r|\s)*Total/i) ||
+                     txt.match(/EGP\s+([\d,]+\.\d{2})/i) ||
+                     txt.match(/Total\s*[:\s]*([\d,]+\.\d{2})/i);
+        if (amtM) out.amount = bhParseMoneyValue(amtM[1]);
+        // نستخدم Tran Date / Date الفعلي دائماً ونتجاهل Value Date (+1 يوم)
+        const trnM = txt.match(/Tran\s+Date\s*:\s*(\d{1,2}[-/]\d{1,2}[-/]\d{4})/i) ||
+                     txt.match(/Date\s*:\s*(\d{1,2}[-/]\d{1,2}[-/]\d{4})/i);
+        if (trnM) out.date = bhNormalizeBankDateToIso(trnM[1]);
+        const valM = txt.match(/Value\s+Date\s*:\s*(\d{1,2}[-/]\d{1,2}[-/]\d{4})/i);
+        if (valM) out.valueDate = bhNormalizeBankDateToIso(valM[1]);
+        const refM = txt.match(/Tran\s+ID\s*:\s*([A-Z0-9]+)/i) ||
+                     txt.match(/SALES\s+ORDER\s+NO\s*[:\s]*([0-9]+)/i);
+        if (refM) out.reference = refM[1];
+    }
+
+    if (out.amount > 0) {
+        out.deposit = out.amount;
+        out.parsedLocally = true;
+    }
+    return out;
+}
+
+async function bhTryExtractPdfTextLocally(file) {
+    try {
+        if (!file || !(file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) return '';
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const latin = new TextDecoder('latin1').decode(bytes);
+        const chunks = [];
+        // فك ضغط تدفقات FlateDecode إن كان المتصفح يدعم DecompressionStream
+        const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+        let sm;
+        while ((sm = streamRe.exec(latin)) !== null) {
+            const rawSlice = bytes.subarray(sm.index + sm[0].indexOf(sm[1]), sm.index + sm[0].indexOf(sm[1]) + sm[1].length);
+            let decoded = sm[1];
+            if (typeof DecompressionStream !== 'undefined') {
+                try {
+                    const ds = new DecompressionStream('deflate');
+                    const writer = ds.writable.getWriter();
+                    writer.write(rawSlice);
+                    writer.close();
+                    const resBuf = await new Response(ds.readable).arrayBuffer();
+                    decoded = new TextDecoder('latin1').decode(resBuf);
+                } catch (e) {}
+            }
+            const parenTexts = decoded.match(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g) || [];
+            if (parenTexts.length > 0) {
+                chunks.push(parenTexts.map(p => p.slice(1, -1).replace(/\\([()\\])/g, '$1')).join(' '));
+            }
+        }
+        return chunks.join('\n');
+    } catch (e) {
+        return '';
+    }
+}
+
 async function bhCallAiParser(docType, file) {
+    // محاولة القراءة المحلية أولاً لإيصالات التحويل PDF (تعمل فوراً وبدون انتظار موديل الذكاء الاصطناعي)
+    if (docType === 'transfer' && file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) {
+        const pdfText = await bhTryExtractPdfTextLocally(file);
+        const localRes = bhParseTransferTextLocally(pdfText);
+        if (localRes.parsedLocally && localRes.amount > 0) {
+            return localRes;
+        }
+    }
     const workerUrl = getAiWorkerUrl();
     if (!workerUrl) {
         throw new Error('يرجى إدخال رابط Cloudflare Worker في الإعدادات أولاً (قسم الإعدادات العامة).');
@@ -19980,19 +20286,55 @@ async function bhCallAiParser(docType, file) {
         mimeType,
         dataBase64,
         products: (typeof products !== 'undefined' ? products : []).map(p => ({ code: p.code, name: p.name })),
-        lmItems: (typeof lmItemsList !== 'undefined' ? lmItemsList : []).map((it, idx) => ({ index: idx, code: it.code, name: it.name }))
+        lmItems: (typeof lmItemsList !== 'undefined' ? lmItemsList : []).map((it, idx) => ({ index: idx, code: it.code, name: it.name })),
+        bankParsingRules: 'Always use TRN Date / Tran Date / Pay Now (transaction date), NEVER use Value Date / VAL Date. For Emirates NBD Cash Deposit use Total EGP (ignore denomination rows and Payback/Getback). For Credit Agricole Cash Deposit use Amount/Transaction CCY. For Credit Agricole Banki Business Domestic Transfer PDF use Transfer amount.'
     };
 
-    const resp = await fetch(`${workerUrl}/parse-document`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload)
-    });
-    const json = await resp.json().catch(() => ({}));
-    if (!resp.ok || json.error) {
-        throw new Error(json.error || `خطأ من الخادم (${resp.status})`);
+    const maxAttempts = 3;
+    const retryDelays = [1500, 3500];
+    let lastError = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const resp = await fetch(`${workerUrl}/parse-document`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(payload)
+            });
+            const json = await resp.json().catch(() => ({}));
+            if (resp.ok && !json.error) {
+                return json;
+            }
+            const rawMsg = String(json.error || `خطأ من الخادم (${resp.status})`);
+            const isTempOverload = resp.status === 429 || resp.status === 502 || resp.status === 503 || resp.status === 504 ||
+                /high demand|overloaded|spikes in demand|temporarily|try again later|rate limit|resource exhausted/i.test(rawMsg);
+
+            if (isTempOverload && attempt < maxAttempts) {
+                const statusEl = docType === 'transfer' || docType === 'shipment'
+                    ? (document.getElementById('lmAiStatus') || document.getElementById('menofAiStatus'))
+                    : document.getElementById('menofAiStatus');
+                if (statusEl) {
+                    statusEl.style.display = 'block';
+                    statusEl.innerText = `⏳ ضغط مؤقت على موديل الذكاء الاصطناعي، جاري إعادة المحاولة تلقائياً (${attempt + 1}/${maxAttempts})...`;
+                }
+                await new Promise(r => setTimeout(r, retryDelays[attempt - 1] || 2000));
+                continue;
+            }
+            if (isTempOverload) {
+                throw new Error('موديل الذكاء الاصطناعي عليه ضغط مؤقت حالياً (تمت المحاولة 3 مرات تلقائياً). انتظر لحظات وحاول مرة أخرى، أو بدّل الموديل الاحتياطي في Cloudflare Worker.');
+            }
+            throw new Error(rawMsg);
+        } catch (err) {
+            lastError = err;
+            const isNetOrTemp = /high demand|ضغط مؤقت|overloaded|failed to fetch|network/i.test(String(err?.message || ''));
+            if (isNetOrTemp && attempt < maxAttempts && !String(err?.message || '').includes('3 مرات')) {
+                await new Promise(r => setTimeout(r, retryDelays[attempt - 1] || 2000));
+                continue;
+            }
+            throw err;
+        }
     }
-    return json;
+    throw lastError || new Error('تعذر قراءة الملف حالياً.');
 }
 
 function bhNormalizeAr(str) {
@@ -20660,6 +21002,30 @@ if (typeof PERMISSIONS_CATALOG !== 'undefined' && Array.isArray(PERMISSIONS_CATA
     }
 }
 
+function applyCustomTabOrder() {
+    const menu = document.getElementById('tabMenuContainer');
+    if (!menu || typeof SYSTEM_TABS_REGISTRY === 'undefined') return;
+    let savedOrder = (typeof systemSettings !== 'undefined' && Array.isArray(systemSettings.customTabOrder)) ? systemSettings.customTabOrder : null;
+    if (!savedOrder) {
+        try {
+            const local = JSON.parse(localStorage.getItem('bh_custom_tab_order') || 'null');
+            if (Array.isArray(local)) savedOrder = local;
+        } catch (e) {}
+    }
+    if (!savedOrder || savedOrder.length === 0) return;
+    savedOrder.forEach(tabKey => {
+        const reg = SYSTEM_TABS_REGISTRY.find(t => t.key === tabKey);
+        if (!reg) return;
+        const btn = document.getElementById(reg.btnId);
+        if (btn && btn.parentElement === menu) menu.appendChild(btn);
+    });
+    // الإبقاء على أي تبويب إضافي غير مسجل بالترتيب في النهاية
+    const settingsBtn = document.getElementById('tabSettings');
+    if (settingsBtn && settingsBtn.parentElement === menu && !savedOrder.includes('settings')) {
+        menu.appendChild(settingsBtn);
+    }
+}
+
 function applyCustomTabLabels() {
     const custom = (typeof systemSettings !== 'undefined' && systemSettings.customTabLabels) || {};
     if (typeof SYSTEM_TABS_REGISTRY === 'undefined') return;
@@ -20669,6 +21035,7 @@ function applyCustomTabLabels() {
             if (btn) btn.innerText = custom[t.key];
         }
     });
+    applyCustomTabOrder();
 }
 
 const _origApplyBrandingTabs = typeof applySystemBranding === 'function' ? applySystemBranding : null;
@@ -20677,9 +21044,41 @@ applySystemBranding = function() {
     applyCustomTabLabels();
 };
 
+function moveTabEditorRow(btn, direction) {
+    const row = btn.closest('.tab-editor-row');
+    if (!row || !row.parentElement) return;
+    if (direction === -1 && row.previousElementSibling) {
+        row.parentElement.insertBefore(row, row.previousElementSibling);
+    } else if (direction === 1 && row.nextElementSibling) {
+        row.parentElement.insertBefore(row.nextElementSibling, row);
+    }
+}
+
+function initTabEditorDragAndDrop(listEl) {
+    if (!listEl) return;
+    let draggingRow = null;
+    listEl.querySelectorAll('.tab-editor-row').forEach(row => {
+        row.addEventListener('dragstart', () => {
+            draggingRow = row;
+            row.style.opacity = '0.5';
+        });
+        row.addEventListener('dragend', () => {
+            draggingRow = null;
+            row.style.opacity = '1';
+        });
+        row.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (!draggingRow || draggingRow === row) return;
+            const rect = row.getBoundingClientRect();
+            const after = (e.clientY - rect.top) > rect.height / 2;
+            listEl.insertBefore(draggingRow, after ? row.nextSibling : row);
+        });
+    });
+}
+
 function openTabLabelsEditorModal() {
     if (typeof isSuperAdmin === 'function' && !isSuperAdmin()) {
-        showToast('❌ تعديل أسماء التبويبات متاح للمدير الرئيسي فقط.', 'error');
+        showToast('❌ ترتيب وتعديل أسماء التبويبات متاح للمدير الرئيسي فقط.', 'error');
         return;
     }
     let modal = document.getElementById('tabLabelsEditorModal');
@@ -20689,41 +21088,75 @@ function openTabLabelsEditorModal() {
         modal.className = 'modal-bg';
         modal.style.zIndex = '10060';
         modal.innerHTML = `
-            <div class="modal-content" style="max-width:480px; border:2px solid #d97706;">
-                <h3 style="margin-top:0; color:#92400e; font-size:15px;">✏️ تعديل أسماء التبويبات في النظام</h3>
-                <div id="tabLabelsEditorList" style="max-height:340px; overflow-y:auto; display:grid; gap:6px; margin-bottom:10px;"></div>
-                <div style="display:flex; gap:8px;">
-                    <button type="button" class="btn btn-success" style="flex:1;" onclick="saveCustomTabLabels()">💾 حفظ الأسماء</button>
+            <div class="modal-content" style="max-width:540px; border:2px solid #d97706;">
+                <h3 style="margin-top:0; color:#92400e; font-size:15px;">🔀 ترتيب وتعديل أسماء التبويبات في النظام</h3>
+                <p style="font-size:11px; color:#64748b; margin-top:-4px; margin-bottom:8px;">اسحب الصف أو استخدم أسهم ⬆️ ⬇️ لنقل التبويب، وعدّل اسمه كما تريد ثم اضغط حفظ.</p>
+                <div id="tabLabelsEditorList" style="max-height:360px; overflow-y:auto; display:grid; gap:6px; margin-bottom:10px;"></div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-success" style="flex:1;" onclick="saveCustomTabLabels()">💾 حفظ الترتيب والأسماء</button>
+                    <button type="button" class="btn btn-warning" style="width:auto;" onclick="resetCustomTabOrder()">↺ الترتيب الافتراضي</button>
                     <button type="button" class="btn btn-danger" style="width:auto; background:#64748b;" onclick="document.getElementById('tabLabelsEditorModal').style.display='none'">إغلاق</button>
                 </div>
             </div>`;
         document.body.appendChild(modal);
     }
     const custom = (systemSettings && systemSettings.customTabLabels) || {};
+    let savedOrder = (systemSettings && Array.isArray(systemSettings.customTabOrder)) ? systemSettings.customTabOrder : [];
+    const orderedTabs = [];
+    savedOrder.forEach(k => {
+        const found = SYSTEM_TABS_REGISTRY.find(t => t.key === k);
+        if (found) orderedTabs.push(found);
+    });
+    SYSTEM_TABS_REGISTRY.forEach(t => {
+        if (!orderedTabs.some(x => x.key === t.key)) orderedTabs.push(t);
+    });
+
     const listEl = document.getElementById('tabLabelsEditorList');
     if (listEl && typeof SYSTEM_TABS_REGISTRY !== 'undefined') {
-        listEl.innerHTML = SYSTEM_TABS_REGISTRY.map(t => `
-            <div style="display:flex; gap:6px; align-items:center;">
-                <span style="font-size:11px; color:#64748b; min-width:95px;">${t.key}</span>
+        listEl.innerHTML = orderedTabs.map(t => `
+            <div class="tab-editor-row" draggable="true" data-tab-key="${t.key}" style="display:flex; gap:6px; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:4px 6px; cursor:grab;">
+                <span style="font-size:13px; color:#94a3b8; user-select:none;">⋮⋮</span>
+                <button type="button" class="btn" style="width:auto; margin:0; padding:2px 6px; font-size:11px; background:#e0f2fe; color:#0369a1;" onclick="moveTabEditorRow(this, -1)" title="نقل لأعلى/يمين">⬆️</button>
+                <button type="button" class="btn" style="width:auto; margin:0; padding:2px 6px; font-size:11px; background:#e0f2fe; color:#0369a1;" onclick="moveTabEditorRow(this, 1)" title="نقل لأسفل/يسار">⬇️</button>
                 <input type="text" class="custom-tab-label-input" data-tab-key="${t.key}" value="${(custom[t.key] || t.label).replace(/"/g, '&quot;')}" style="flex:1; padding:5px; font-size:12px;">
             </div>
         `).join('');
+        initTabEditorDragAndDrop(listEl);
     }
     modal.style.display = 'flex';
 }
 
 function saveCustomTabLabels() {
     const custom = {};
-    document.querySelectorAll('.custom-tab-label-input').forEach(inp => {
-        const k = inp.getAttribute('data-tab-key');
-        const v = inp.value.trim();
-        if (k && v) custom[k] = v;
+    const order = [];
+    document.querySelectorAll('#tabLabelsEditorList .tab-editor-row').forEach(row => {
+        const k = row.getAttribute('data-tab-key');
+        const inp = row.querySelector('.custom-tab-label-input');
+        const v = inp ? inp.value.trim() : '';
+        if (k) {
+            order.push(k);
+            if (v) custom[k] = v;
+        }
     });
     systemSettings.customTabLabels = custom;
-    db.ref('systemSettings/customTabLabels').set(custom).then(() => {
+    systemSettings.customTabOrder = order;
+    try { localStorage.setItem('bh_custom_tab_order', JSON.stringify(order)); } catch (e) {}
+    Promise.all([
+        db.ref('systemSettings/customTabLabels').set(custom),
+        db.ref('systemSettings/customTabOrder').set(order)
+    ]).then(() => {
         applyCustomTabLabels();
         document.getElementById('tabLabelsEditorModal').style.display = 'none';
-        showToast('✅ تم حفظ وتحديث أسماء التبويبات بنجاح!', 'success');
+        showToast('✅ تم حفظ الترتيب وأسماء التبويبات بنجاح!', 'success');
+    });
+}
+
+function resetCustomTabOrder() {
+    systemSettings.customTabOrder = [];
+    try { localStorage.removeItem('bh_custom_tab_order'); } catch (e) {}
+    db.ref('systemSettings/customTabOrder').remove().then(() => {
+        showToast('↺ تم إعادة ضبط الترتيب — أعد فتح الصفحة لتطبيق الترتيب الافتراضي.', 'info');
+        openTabLabelsEditorModal();
     });
 }
 
@@ -20745,9 +21178,13 @@ function openAdminAiAssistantModal() {
                     <h3 style="margin:0; color:#5b21b6; font-size:15px;">🤖 مساعد الأدمن الذكي (تعديل، إضافة، وتحليل)</h3>
                     <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px;" onclick="document.getElementById('adminAiAssistantModal').style.display='none'">✖</button>
                 </div>
-                <textarea id="adminAiPromptInput" rows="3" placeholder="اكتب طلبك للأدمن (مثال: أضف صنف جديد باسم ... بكود ... وسعر ... أو اعرض ملخص مبيعات اليوم / المتأخرين)..." style="width:100%; padding:8px; border:1.5px solid #c4b5fd; border-radius:8px; font-family:inherit; margin-bottom:8px;"></textarea>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                    <button type="button" class="btn btn-success" style="flex:1; margin:0; font-size:12px;" onclick="runLocalSiteDiagnostics()">🩺 فحص وحل مشاكل الموقع الآن</button>
+                    <button type="button" class="btn" style="flex:1; margin:0; font-size:12px; background:#0284c7; color:#fff;" onclick="bhShowAuditLogInModal()">📋 سجل التعديلات (مين عدّل ومتى)</button>
+                </div>
+                <textarea id="adminAiPromptInput" rows="2" placeholder="أو اكتب طلبك للمساعد الخارجي (إن كان رابط Worker مفعّلاً)..." style="width:100%; padding:8px; border:1.5px solid #c4b5fd; border-radius:8px; font-family:inherit; margin-bottom:6px;"></textarea>
                 <button type="button" class="btn" style="background:#7c3aed; color:#fff; font-weight:bold; margin-bottom:8px;" onclick="runAdminAiAssistant()">🚀 تنفيذ / استشارة المساعد الذكي</button>
-                <div id="adminAiResponseBox" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font-size:12.5px; line-height:1.6; max-height:260px; overflow-y:auto;"></div>
+                <div id="adminAiResponseBox" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font-size:12px; line-height:1.6; max-height:300px; overflow-y:auto;"></div>
                 <div id="adminAiActionWrap" style="display:none; margin-top:8px;"></div>
             </div>`;
         document.body.appendChild(modal);
@@ -20761,12 +21198,12 @@ async function runAdminAiAssistant() {
     const actWrap = document.getElementById('adminAiActionWrap');
     if (!prompt) { showToast('⚠️ اكتب طلبك أولاً.', 'warning'); return; }
     const workerUrl = getAiWorkerUrl();
-    if (!workerUrl) { showToast('⚠️ أضف رابط Cloudflare Worker في الإعدادات أولاً.', 'warning'); return; }
+    if (!workerUrl) { runLocalSiteDiagnostics(); return; }
 
     if (resBox) { resBox.style.display = 'block'; resBox.innerText = '⏳ جاري التحليل...'; }
     if (actWrap) { actWrap.style.display = 'none'; actWrap.innerHTML = ''; }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = bhGetLocalDateStr();
     const todaySales = (typeof cloudSales !== 'undefined' ? cloudSales : []).filter(s => s && s.status !== 'cancelled' && s.date === todayStr);
     const context = {
         products: (typeof products !== 'undefined' ? products : []).map(p => ({ code: p.code, name: p.name, price: p.price })),
@@ -20792,6 +21229,83 @@ async function runAdminAiAssistant() {
         }
     } catch (e) {
         if (resBox) resBox.innerText = '❌ ' + (e.message || 'تعذر الاتصال بالمساعد الذكي');
+    }
+}
+
+function runLocalSiteDiagnostics() {
+    const resBox = document.getElementById('adminAiResponseBox');
+    if (!resBox) return;
+    resBox.style.display = 'block';
+    const issues = [];
+
+    // 1) فحص شحنات منوف المنهارة في صنف واحد (مثل سوفت كوين فقط) أو بدون تاريخ
+    (typeof cloudMenofLoads !== 'undefined' ? cloudMenofLoads : []).forEach(m => {
+        if (!m) return;
+        const itemKeys = m.items && typeof m.items === 'object' ? Object.keys(m.items) : [];
+        if (!m.date) {
+            issues.push({
+                level: 'high',
+                text: `شحنة بدون تاريخ (${m.cartons || 0} كرتونة | إيداع ${(parseFloat(m.deposit) || 0).toLocaleString()} ج.م)`,
+                actionHtml: `<button type="button" class="btn btn-warning" style="width:auto; padding:2px 8px; font-size:10px; margin:0;" onclick="document.getElementById('adminAiAssistantModal').style.display='none'; switchTab('menof'); editMenofLoad('${m.id}');">✏️ تعديل الآن</button>`
+            });
+        }
+        if (itemKeys.length === 1 && itemKeys[0] === '1500000000' && (parseFloat(m.cartons) || 0) >= 20) {
+            issues.push({
+                level: 'high',
+                text: `شحنة يوم <b>${m.date}</b> مسجلة كاملة كصنف واحد فقط (سوفت كوين = <b>${m.cartons}</b> كرتونة | إيداع ${(parseFloat(m.deposit) || 0).toLocaleString()} ج.م) — يُحتمل دمج الأصناف بالخطأ!`,
+                actionHtml: `<button type="button" class="btn btn-warning" style="width:auto; padding:2px 8px; font-size:10px; margin:0;" onclick="document.getElementById('adminAiAssistantModal').style.display='none'; switchTab('menof'); editMenofLoad('${m.id}');">✏️ تصحيح الشحنة</button>`
+            });
+        }
+    });
+
+    // 2) فحص الأصناف (سعر صفر أو مخزون سالب)
+    (typeof products !== 'undefined' ? products : []).forEach(p => {
+        if (!p) return;
+        if ((parseFloat(p.stock) || 0) < 0) {
+            issues.push({ level: 'med', text: `الصنف <b>${p.name}</b> رصيده سالب (${p.stock})!`, actionHtml: '' });
+        }
+        if (!(parseFloat(p.price) > 0)) {
+            issues.push({ level: 'med', text: `الصنف <b>${p.name}</b> بدون سعر صالح!`, actionHtml: '' });
+        }
+    });
+
+    // 3) فحص سجلات المحلات بدون تاريخ
+    const shopsNoDate = (typeof cloudShops !== 'undefined' ? cloudShops : []).filter(s => s && !s.date).length;
+    if (shopsNoDate > 0) {
+        issues.push({ level: 'med', text: `يوجد <b>${shopsNoDate}</b> قيد في حسابات المحلات بدون تاريخ.`, actionHtml: '' });
+    }
+
+    if (issues.length === 0) {
+        resBox.innerHTML = `<div style="color:#15803d; font-weight:bold; padding:8px; background:#f0fdf4; border-radius:6px;">✅ الفحص المحلي سليم! لا توجد شحنات مدموجة بالخطأ أو تواريخ مفقودة أو أرصدة سالبة.</div>`;
+    } else {
+        resBox.innerHTML = `<div style="font-weight:bold; color:#991b1b; margin-bottom:6px;">⚠️ تم اكتشاف ${issues.length} ملاحظة/مشكلة تحتاج مراجعة:</div>` +
+            issues.map(it => `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px; margin-bottom:5px; border-radius:6px; background:${it.level === 'high' ? '#fef2f2' : '#fffbeb'}; border:1px solid ${it.level === 'high' ? '#fca5a5' : '#fcd34d'};"><span style="flex:1;">• ${it.text}</span>${it.actionHtml || ''}</div>`).join('');
+    }
+}
+
+function bhShowAuditLogInModal() {
+    const resBox = document.getElementById('adminAiResponseBox');
+    if (!resBox) return;
+    resBox.style.display = 'block';
+    resBox.innerHTML = '⏳ جاري تحميل سجل التعديلات...';
+
+    const renderEntries = (entries) => {
+        if (!entries || entries.length === 0) {
+            resBox.innerHTML = '<div style="color:#64748b; padding:8px; text-align:center;">لا توجد تعديلات مسجلة بعد. أي تعديل جديد سيظهر هنا بالاسم والتاريخ والوقت.</div>';
+            return;
+        }
+        resBox.innerHTML = `<div style="font-weight:bold; color:#5b21b6; margin-bottom:6px;">📋 آخر ${entries.length} تعديل في النظام:</div>` +
+            entries.map(e => `<div style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:6px; padding:6px; margin-bottom:5px; font-size:11px;"><b>${String(e.by || 'غير معروف').replace(/</g, '&lt;')}</b> — <span style="color:#475569;">${e.at || ''}</span><br><span style="color:#5b21b6;">${e.action || 'تعديل'}</span>${e.details ? `: ${String(e.details).replace(/</g, '&lt;')}` : ''}</div>`).join('');
+    };
+
+    if (typeof db !== 'undefined' && db && typeof db.ref === 'function') {
+        db.ref('auditLogs').limitToLast(30).once('value').then(snap => {
+            const val = snap.val() || {};
+            const list = Object.values(val).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            renderEntries(list);
+        }).catch(() => renderEntries([]));
+    } else {
+        renderEntries([]);
     }
 }
 
