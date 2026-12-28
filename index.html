@@ -2061,11 +2061,20 @@ html {
             <!-- 5. التقارير والأدمن -->
             <div id="tabComprehensiveReport" class="tab-btn" onclick="switchTab('comprehensiveReport')" style="display:none; background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; border:1px solid #60a5fa;">📑 التقرير الشامل</div>
             <div id="tabAdminAiQuick" class="tab-btn" onclick="openAdminAiAssistantModal()" style="display:none; background:linear-gradient(135deg,#6d28d9,#4c1d95); color:#fff; border:1px solid #a78bfa;">🤖 الأدمن الذكي</div>
+            <div id="tabCustomerDebts" class="tab-btn" onclick="switchTab('customerDebts')" style="display:none; background:#fff7ed; color:#c2410c;">💳 مديونيات وسداد العملاء</div>
+            <div id="tabProfitCalc" class="tab-btn" onclick="switchTab('profitCalc')" style="display:none; background:#ecfdf5; color:#047857;">💰 حساب الربح</div>
+            <div id="tabCustomerNotifications" class="tab-btn" onclick="switchTab('customerNotifications')" style="display:none; background:#eff6ff; color:#1d4ed8;">🔔 إشعارات العملاء</div>
             <div id="tabSettings" class="tab-btn" onclick="switchTab('settings')">⚙️ الإعدادات والتحكم</div>
         </div>
 
         <!-- أ) فاتورة جديدة -->
         <div id="sectionInvoice" style="overflow: visible;">
+            <div id="invoiceModeBanner" class="bh-mode-banner">
+                <span id="invoiceModeBannerText">🚚 وضع المندوب (السيارات والخطوط)</span>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <button type="button" id="btnToggleShopPosMode" class="btn" style="display:none; width:auto; margin:0; padding:5px 10px; font-size:11px; background:#0284c7; color:#fff;" onclick="bhToggleInvoiceLayoutMode()">🔄 تبديل واجهة المحل / المندوب</button>
+                </div>
+            </div>
             <div id="delegateTodaySummary" style="background:#e0f2fe; border:1px solid #bae6fd; padding:10px; border-radius:8px; margin-bottom:12px; font-size:12px; color:#0369a1;">
                 <b>📌 ملخص مبيعاتك اليوم:</b> <span id="todaySummaryText">0 فواتير | 0.00 ج.م</span>
             </div>
@@ -2140,9 +2149,50 @@ html {
 
 
 
+            <div id="shopProdQuickSearchWrap" style="display:none; margin-bottom:8px;">
+                <input type="text" id="shopProdQuickSearch" placeholder="🔎 بحث سريع باسم الصنف أو الكود داخل الفاتورة..." oninput="bhFilterInvoiceProductRows()" style="width:100%; padding:9px 10px; border:1.5px solid #0f766e; border-radius:8px; font-size:13px; background:#f0fdfa; font-weight:bold;">
+            </div>
             <div id="productsList"></div>
 
             <div class="grand-box">الإجمالي الكلي: <span id="grandTotal">0.00</span> ج.م</div>
+
+            <!-- لوحة البيع بالآجل والمديونية التراكمية للعميل -->
+            <div id="invCreditDebtBox" class="bh-debt-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <div style="font-weight:bold; font-size:13px; color:#9a3412;">💳 الدفع والمديونية التراكمية (البيع بالآجل):</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><label style="font-size:11px; font-weight:bold; color:#1e3a8a; display:inline-flex; align-items:center; gap:4px; cursor:pointer; margin:0;"><input type="checkbox" id="invAutoSendNotif"> 🔔 إشعار العميل</label><button type="button" class="btn" style="width:auto; margin:0; padding:4px 10px; font-size:11px; background:#ea580c; color:#fff;" onclick="bhOpenDebtPaymentModalFromInvoice()">💰 سداد جزء من المديونية</button></div>
+                </div>
+                <div class="bh-debt-grid">
+                    <div class="bh-debt-kpi">
+                        <div class="lbl">المديونية السابقة على العميل</div>
+                        <div class="val" id="invPrevDebtVal">0.00 ج.م</div>
+                    </div>
+                    <div class="bh-debt-kpi">
+                        <div class="lbl">قيمة الفاتورة الحالية</div>
+                        <div class="val" id="invCurrentBillVal">0.00 ج.م</div>
+                    </div>
+                    <div class="bh-debt-kpi is-due">
+                        <div class="lbl">الإجمالي الكلي المستحق</div>
+                        <div class="val" id="invTotalDueVal">0.00 ج.م</div>
+                    </div>
+                    <div class="bh-debt-kpi is-ok" id="invRemainingDebtCard">
+                        <div class="lbl">المديونية المتبقية بعد الفاتورة</div>
+                        <div class="val" id="invRemainingDebtVal">0.00 ج.م</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1; min-width:180px; margin-bottom:0;">
+                        <label style="color:#9a3412; font-weight:bold; font-size:12px;">المبلغ المدفوع الآن (ج.م):</label>
+                        <input type="number" id="invPaidAmountInput" step="0.01" min="0" placeholder="اتركه يساوي الفاتورة للنقدي أو أقل للآجل..." oninput="bhOnPaidAmountInput()" style="font-size:15px; font-weight:800; border:2px solid #ea580c; background:#fff;">
+                    </div>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:7px 10px; font-size:11px; background:#16a34a; color:#fff;" onclick="bhSetPaidPreset('invoice')">✅ دفع كامل الفاتورة</button>
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:7px 10px; font-size:11px; background:#0284c7; color:#fff;" onclick="bhSetPaidPreset('totalDue')">💯 دفع مع المديونية</button>
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:7px 10px; font-size:11px; background:#dc2626; color:#fff;" onclick="bhSetPaidPreset('zero')">⏳ آجل بالكامل (0)</button>
+                    </div>
+                </div>
+                <div id="invDebtStatusHint" style="font-size:11px; color:#7c2d12; margin-top:6px; font-weight:bold;">ℹ️ عند اختيار عميل، تظهر مديونيته السابقة تلقائياً. أي مبلغ أقل من المستحق يُسجل كمديونية تراكمية عليه.</div>
+            </div>
 
             <!-- خيارات الدفع للمندوب + تبويب التحويل والكاميرا -->
             <div id="invPayMethodBox" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; margin:10px 0;">
@@ -2880,6 +2930,285 @@ html {
         </div>
 
         <!-- ح) الفواتير المحفوظة وتعديلها والبحث بالخط -->
+        
+        <!-- ==================== تبويب مديونيات وسداد العملاء ==================== -->
+        
+        <!-- ==================== تبويب إرسال إشعارات العملاء (الموقع والأبلكيشن) ==================== -->
+        <div id="sectionCustomerNotifications" style="display:none;">
+            <div class="filter-box" style="background:#eff6ff; border:1.5px solid #60a5fa;">
+                <h4 style="margin:0 0 8px 0; color:#1e3a8a;">🔔 إرسال إشعار للعميل (عبر الموقع والأبلكيشن):</h4>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">المستلم:</label>
+                        <select id="notifTargetMode" onchange="bhOnNotifTargetModeChange()" style="font-weight:bold;">
+                            <option value="single">👤 عميل محدد</option>
+                            <option value="route">🛣️ عملاء خط سير محدد</option>
+                            <option value="ALL">📢 جميع العملاء المسجلين</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;" id="notifSingleClientWrap">
+                        <label style="font-size:11px; font-weight:bold;">اختر العميل / اكتب اسمه أو هاتفه:</label>
+                        <input type="text" id="notifTargetClient" list="bhNotifClientsDatalist" placeholder="اسم العميل أو رقم الهاتف...">
+                        <datalist id="bhNotifClientsDatalist"></datalist>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0; display:none;" id="notifRouteWrap">
+                        <label style="font-size:11px; font-weight:bold;">اختر خط السير:</label>
+                        <select id="notifTargetRoute"></select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">نوع الإشعار:</label>
+                        <select id="notifTypeSelect">
+                            <option value="general">📢 إشعار عام</option>
+                            <option value="debt">💳 تذكير مديونية</option>
+                            <option value="invoice">🧾 فاتورة / حساب</option>
+                            <option value="offer">🎁 عرض أو خصم خاص</option>
+                            <option value="order">🚚 تحديث طلب أو شحنة</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0;">
+                    <span style="font-size:11px; color:#475569; font-weight:bold; align-self:center;">قوالب سريعة:</span>
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:4px 9px; font-size:11px; background:#ea580c; color:#fff;" onclick="bhApplyNotifTemplate('debt')">💳 تذكير بالمديونية الحالية</button>
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:4px 9px; font-size:11px; background:#16a34a; color:#fff;" onclick="bhApplyNotifTemplate('thanks')">🤝 شكر بعد الفاتورة</button>
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:4px 9px; font-size:11px; background:#7c3aed; color:#fff;" onclick="bhApplyNotifTemplate('offer')">🎁 عرض خاص</button>
+                </div>
+
+                <div class="form-group">
+                    <label style="font-size:11.5px; font-weight:bold;">عنوان الإشعار:</label>
+                    <input type="text" id="notifTitleInput" placeholder="مثال: تذكير بمستحق حساب / عرض جديد من شركة بلاك هورس">
+                </div>
+                <div class="form-group">
+                    <label style="font-size:11.5px; font-weight:bold;">نص الإشعار:</label>
+                    <textarea id="notifBodyInput" rows="3" placeholder="اكتب نص الإشعار الذي سيظهر للعميل داخل الموقع والأبلكيشن..." style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-family:inherit; font-size:13px;"></textarea>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:9px 18px;" onclick="bhSendCustomerNotification()">🚀 إرسال الإشعار الآن</button>
+                    <span id="notifSendStatusHint" style="font-size:11px; color:#0369a1; font-weight:bold;">ℹ️ يظهر الإشعار فورياً داخل الموقع والأبلكيشن مع تنبيه المتصفح/الجهاز عند تفعيل العميل للإذن.</span>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0 6px 0;">
+                <h4 style="margin:0; font-size:13px; color:#0f172a;">📋 سجل الإشعارات المرسلة للعملاء:</h4>
+                <button type="button" class="btn" style="width:auto; margin:0; padding:5px 10px; font-size:11px; background:#334155; color:#fff;" onclick="bhRenderAdminNotificationsLog()">🔄 تحديث السجل</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>التاريخ والوقت</th>
+                            <th>المستلم</th>
+                            <th>النوع</th>
+                            <th>العنوان</th>
+                            <th>الرسالة</th>
+                            <th>المرسل</th>
+                            <th>القراءة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminNotificationsLogBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="sectionCustomerDebts" style="display:none;">
+            <div class="filter-box" style="background:#fff7ed; border:1.5px solid #fb923c;">
+                <h4 style="margin:0 0 8px 0; color:#9a3412;">💳 مديونيات وسداد العملاء (البيع بالآجل التراكمي):</h4>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:8px; align-items:end;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">بحث باسم العميل:</label>
+                        <input type="text" id="debtSearchClient" placeholder="اكتب اسم العميل..." oninput="bhRenderCustomerDebts()">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">القناة:</label>
+                        <select id="debtFilterChannel" onchange="bhRenderCustomerDebts()">
+                            <option value="ALL">🌐 الكل (المحل + المناديب)</option>
+                            <option value="shop">🏪 المحل فقط</option>
+                            <option value="delegate">🚚 المناديب فقط</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">عرض:</label>
+                        <select id="debtFilterStatus" onchange="bhRenderCustomerDebts()">
+                            <option value="owed">عليهم مديونية فقط</option>
+                            <option value="all">جميع العملاء</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:8px 12px;" onclick="bhOpenDebtPaymentModal('')">➕ تسجيل سداد</button>
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:8px 12px;" onclick="bhExportCustomerDebtsExcel()">📥 Excel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bh-profit-kpi-grid">
+                <div class="bh-profit-kpi" style="border-color:#fca5a5; background:#fef2f2;">
+                    <div class="lbl">إجمالي المديونيات المتبقية</div>
+                    <div class="val" id="debtKpiTotalOwed" style="color:#b91c1c;">0.00 ج.م</div>
+                </div>
+                <div class="bh-profit-kpi">
+                    <div class="lbl">عدد العملاء المدينين</div>
+                    <div class="val" id="debtKpiClientsCount">0</div>
+                </div>
+                <div class="bh-profit-kpi" style="border-color:#6ee7b7; background:#ecfdf5;">
+                    <div class="lbl">إجمالي السدادات المستلمة</div>
+                    <div class="val" id="debtKpiTotalRepaid" style="color:#047857;">0.00 ج.م</div>
+                </div>
+            </div>
+
+            <h4 style="margin:10px 0 6px 0; font-size:13px; color:#0f172a;">📋 كشف مديونيات العملاء:</h4>
+            <div style="overflow-x:auto;">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>العميل</th>
+                            <th>القناة</th>
+                            <th>إجمالي الفواتير</th>
+                            <th>المدفوع بالفواتير</th>
+                            <th>سدادات منفصلة</th>
+                            <th>المديونية المتبقية</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerDebtsTableBody"></tbody>
+                </table>
+            </div>
+
+            <h4 style="margin:16px 0 6px 0; font-size:13px; color:#0f172a;">🧾 سجل السدادات والدفعات المستلمة:</h4>
+            <div style="overflow-x:auto;">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>العميل</th>
+                            <th>المبلغ المسدد</th>
+                            <th>الطريقة</th>
+                            <th>القناة</th>
+                            <th>ملاحظات</th>
+                            <th>بواسطة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="debtPaymentsLogBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ==================== تبويب حساب الربح ==================== -->
+        <div id="sectionProfitCalc" style="display:none;">
+            <div class="filter-box" style="background:#ecfdf5; border:1.5px solid #10b981;">
+                <h4 style="margin:0 0 8px 0; color:#065f46;">💰 حساب الربح والمبيعات والتكلفة:</h4>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:end;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">من تاريخ:</label>
+                        <input type="date" id="profitFilterFrom" onchange="bhRenderProfitCalc()">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">إلى تاريخ:</label>
+                        <input type="date" id="profitFilterTo" onchange="bhRenderProfitCalc()">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">القناة:</label>
+                        <select id="profitFilterChannel" onchange="bhRenderProfitCalc()">
+                            <option value="ALL">🌐 الكل (المحل + المناديب)</option>
+                            <option value="shop">🏪 المحل فقط</option>
+                            <option value="delegate">🚚 المناديب فقط</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">المستخدم / المندوب:</label>
+                        <select id="profitFilterUser" onchange="bhRenderProfitCalc()">
+                            <option value="ALL">الكل</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">الصنف:</label>
+                        <select id="profitFilterProduct" onchange="bhRenderProfitCalc()">
+                            <option value="ALL">كل الأصناف</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">مصروفات أخرى للفترة (ج.م):</label>
+                        <input type="number" id="profitExtraExpenses" step="0.01" min="0" value="0" oninput="bhRenderProfitCalc()">
+                    </div>
+                </div>
+                <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 14px;" onclick="bhExportProfitExcel()">📥 تصدير تقرير الربح Excel</button>
+                    <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:7px 14px;" onclick="bhRenderProfitCalc()">🔄 تحديث الحساب</button>
+                    <span id="profitMissingCostWarn" style="font-size:11.5px; color:#b45309; font-weight:bold; display:none;"></span>
+                </div>
+            </div>
+
+            <div class="bh-profit-kpi-grid">
+                <div class="bh-profit-kpi">
+                    <div class="lbl">إجمالي المبيعات (الإيراد)</div>
+                    <div class="val" id="profitKpiRevenue">0.00 ج.م</div>
+                </div>
+                <div class="bh-profit-kpi">
+                    <div class="lbl">إجمالي التكلفة</div>
+                    <div class="val" id="profitKpiCost">0.00 ج.م</div>
+                </div>
+                <div class="bh-profit-kpi" style="border-color:#10b981; background:#ecfdf5;">
+                    <div class="lbl">إجمالي الربح (البيع - التكلفة)</div>
+                    <div class="val" id="profitKpiGross" style="color:#047857;">0.00 ج.م</div>
+                </div>
+                <div class="bh-profit-kpi">
+                    <div class="lbl">هامش الربح %</div>
+                    <div class="val" id="profitKpiMargin">0.0%</div>
+                </div>
+                <div class="bh-profit-kpi" style="border-color:#93c5fd; background:#eff6ff;">
+                    <div class="lbl">المحصل فعلياً (الفواتير)</div>
+                    <div class="val" id="profitKpiCollected" style="color:#1d4ed8;">0.00 ج.م</div>
+                </div>
+                <div class="bh-profit-kpi" style="border-color:#fca5a5; background:#fef2f2;">
+                    <div class="lbl">المتبقي آجل (من الفترة)</div>
+                    <div class="val" id="profitKpiCredit" style="color:#b91c1c;">0.00 ج.م</div>
+                </div>
+                <div class="bh-profit-kpi" style="border-color:#0f766e; background:#f0fdfa;">
+                    <div class="lbl">صافي الربح بعد المصروفات</div>
+                    <div class="val" id="profitKpiNet" style="color:#0f766e;">0.00 ج.م</div>
+                </div>
+            </div>
+
+            <h4 style="margin:10px 0 6px 0; font-size:13px;">📦 تحليل الربح حسب الصنف:</h4>
+            <div style="overflow-x:auto;">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>الصنف</th>
+                            <th>الكمية المباعة (كرتونة)</th>
+                            <th>إجمالي البيع</th>
+                            <th>إجمالي التكلفة</th>
+                            <th>الربح</th>
+                            <th>هامش %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profitByProductBody"></tbody>
+                </table>
+            </div>
+
+            <h4 style="margin:14px 0 6px 0; font-size:13px;">🧾 تحليل الربح حسب الفواتير:</h4>
+            <div style="overflow-x:auto;">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>التاريخ</th>
+                            <th>العميل</th>
+                            <th>القناة</th>
+                            <th>المستخدم</th>
+                            <th>المبيعات</th>
+                            <th>التكلفة</th>
+                            <th>الربح</th>
+                            <th>المدفوع</th>
+                            <th>الآجل</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profitByInvoiceBody"></tbody>
+                </table>
+            </div>
+        </div>
+
         <div id="sectionSaved" style="display: none;">
             <div class="filter-box">
                 <h4 style="margin:0 0 6px 0; font-size:12px; color:#0f172a;">📂 تصفية وبحث الفواتير:</h4>
@@ -2894,6 +3223,14 @@ html {
                         <label style="font-size:11px; color:#1e40af; font-weight:bold;">🛣️ بحث بـ خط السير:</label>
                         <select id="savedFilterRoute" style="font-size:12px; padding:6px; font-weight:bold; color:#1e40af;" onchange="renderSavedInvoices()">
                             <option value="ALL">🛣️ كل الخطوط</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;" id="savedFilterChannelWrap">
+                        <label style="font-size:11px; color:#0f766e; font-weight:bold;">🏪 القناة (المحل / المناديب):</label>
+                        <select id="savedFilterChannel" style="font-size:12px; padding:6px; font-weight:bold; color:#0f766e;" onchange="renderSavedInvoices()">
+                            <option value="ALL">🌐 الكل (المحل + المناديب)</option>
+                            <option value="shop">🏪 مبيعات المحل فقط</option>
+                            <option value="delegate">🚚 مبيعات المناديب فقط</option>
                         </select>
                     </div>
                 </div>
@@ -2941,6 +3278,11 @@ html {
                     </div>
                     <div class="form-group" style="flex:1;">
                         <label>اختر العميل:</label>
+                        <select id="reportChannelSelect" style="font-size:11px; padding:4px; margin-bottom:4px; font-weight:bold; color:#0f766e; display:none;" onchange="renderDailyReport()">
+                            <option value="ALL">🌐 كل القنوات (المحل + المناديب)</option>
+                            <option value="shop">🏪 المحل فقط</option>
+                            <option value="delegate">🚚 المناديب فقط</option>
+                        </select>
                         <select id="reportClientSelect" style="font-size:12px; padding:6px;" onchange="renderDailyReport()">
                             <option value="ALL">🏪 كل العملاء</option>
                         </select>
@@ -3465,7 +3807,6 @@ html {
                         <label style="font-size:11px; font-weight:bold;">المخزن / الفرع:</label>
                         <select id="branchFilter" onchange="loadMonthlyDebts()">
                             <option value="الكل" selected>كل المحافظة والفروع</option>
-                            <option value="الكل">كل المحافظة والفروع</option>
                         </select>
                     </div>
                     <div>
@@ -4167,6 +4508,24 @@ html {
                             <option value="viewer">مشاهد فقط</option>
                         </select>
                     </div>
+                    <div class="form-group" style="background:#eff6ff; border:1px solid #93c5fd; padding:8px; border-radius:6px;">
+                        <label style="color:#1e3a8a; font-weight:bold;">🏪 نظام العمل وتنسيق واجهة الفاتورة:</label>
+                        <select id="newAccChannel" style="font-weight:bold;">
+                            <option value="delegate">🚚 مندوب مبيعات (واجهة السيارات والخطوط)</option>
+                            <option value="shop">🏪 المحل / كاشير (واجهة POS سريعة + آجل + فصل عن المناديب)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="background:#f0fdfa; border:1px solid #5eead4; padding:8px; border-radius:6px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                            <label style="color:#0f766e; font-weight:bold; margin:0;">📦 الأصناف المسموح لهذا المستخدم رؤيتها وبيعها:</label>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="btn" style="width:auto; margin:0; padding:2px 7px; font-size:10px; background:#0f766e; color:#fff;" onclick="bhToggleAllUserProds('newAccAllowedProductsBox', true)">تحديد الكل</button>
+                                <button type="button" class="btn" style="width:auto; margin:0; padding:2px 7px; font-size:10px; background:#64748b; color:#fff;" onclick="bhToggleAllUserProds('newAccAllowedProductsBox', false)">إلغاء الكل</button>
+                            </div>
+                        </div>
+                        <div id="newAccAllowedProductsBox" class="bh-allowed-prods-box"></div>
+                        <small style="color:#475569;">إذا تم تحديد الكل (أو لم يُحدد شيء)، يُسمح للمستخدم برؤية جميع الأصناف.</small>
+                    </div>
                     <div class="form-group" style="background:#fff; border:1px solid #cbd5e1; padding:8px; border-radius:6px;">
                         <label style="color:#0f172a; margin-bottom:6px;">☑️ التبويبات المسموح لهذا الموظف رؤيتها والتعامل عليها (تُعبأ تلقائياً من المسمى الوظيفي ويمكنك تخصيصها):</label>
                         <div id="newAccAllowedTabsBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:4px;"></div>
@@ -4818,7 +5177,16 @@ html {
             </div>
 
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
-                <div class="form-group"><label>إجمالي الفاتورة النهائي (ج.م):</label><input type="number" id="modalEditInvTotal" step="0.01" style="font-weight:bold; color:#16a34a; font-size:14px;"></div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                <div class="form-group"><label>إجمالي الفاتورة النهائي (ج.م):</label><input type="number" id="modalEditInvTotal" step="0.01"></div>
+                <div class="form-group"><label style="color:#047857;">المبلغ المدفوع (ج.م):</label><input type="number" id="modalEditInvPaid" step="0.01" min="0"></div>
+                <div class="form-group"><label style="color:#0369a1;">القناة:</label>
+                    <select id="modalEditInvChannel">
+                        <option value="delegate">🚚 مندوب</option>
+                        <option value="shop">🏪 المحل</option>
+                    </select>
+                </div>
+            </div>
                 <div class="form-group">
                     <label>حالة الفاتورة:</label>
                     <select id="modalEditInvStatus">
@@ -4910,6 +5278,75 @@ html {
     </div>
 
 
+    
+    
+    <!-- ==================== واجهة إشعارات العميل (الموقع والأبلكيشن) ==================== -->
+    <button type="button" id="bhCustNotifBellBtn" onclick="bhOpenCustomerNotifModal()" title="إشعاراتي">
+        🔔
+        <span id="bhCustNotifBadge">0</span>
+    </button>
+
+    <div id="bhCustNotifLiveBanner" onclick="bhOpenCustomerNotifModal()">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+            <b id="bhLiveBannerTitle" style="font-size:13px; color:#38bdf8;">🔔 إشعار جديد</b>
+            <span style="font-size:10px; color:#94a3b8;">اضغط للعرض</span>
+        </div>
+        <div id="bhLiveBannerBody" style="font-size:12px; color:#f8fafc;"></div>
+    </div>
+
+    <div id="bhCustNotifModal" class="modal-bg" style="display:none; z-index:10040;">
+        <div class="modal-content" style="max-width:480px; max-height:82vh; overflow-y:auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                <h3 style="margin:0; color:#1e3a8a; font-size:15px;">🔔 إشعاراتك من شركة بلاك هورس</h3>
+                <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px; font-size:11px; background:#64748b;" onclick="document.getElementById('bhCustNotifModal').style.display='none'">إغلاق</button>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <button type="button" id="bhBtnEnableDevicePush" class="btn btn-primary" style="width:auto; margin:0; padding:6px 10px; font-size:11px;" onclick="bhRequestBrowserNotifPermission()">🔔 تفعيل إشعارات الجهاز</button>
+                <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:6px 10px; font-size:11px;" onclick="bhMarkAllCustNotifsRead()">✓ تحديد الكل كمقروء</button>
+            </div>
+            <div id="bhCustNotifListBox"></div>
+        </div>
+    </div>
+
+    <div id="debtPaymentModal" class="modal-bg" style="display:none;">
+        <div class="modal-content" style="max-width:440px;">
+            <h3 style="margin-top:0; color:#9a3412; font-size:15px;">💳 تسجيل سداد مديونية عميل</h3>
+            <div class="form-group">
+                <label>اسم العميل:</label>
+                <input type="text" id="modalDebtClient" list="bhDebtClientsDatalist" placeholder="اختر أو اكتب اسم العميل..." oninput="bhUpdateDebtModalBalance()">
+                <datalist id="bhDebtClientsDatalist"></datalist>
+            </div>
+            <div id="modalDebtCurrentBalanceBox" style="background:#fef2f2; border:1px solid #fca5a5; border-radius:6px; padding:8px; margin-bottom:8px; font-weight:bold; color:#b91c1c; text-align:center;">
+                المديونية الحالية: 0.00 ج.م
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="form-group"><label>المبلغ المسدد (ج.م):</label><input type="number" id="modalDebtAmount" step="0.01" min="0.01" placeholder="أدخل المبلغ..."></div>
+                <div class="form-group"><label>التاريخ:</label><input type="date" id="modalDebtDate"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="form-group">
+                    <label>طريقة السداد:</label>
+                    <select id="modalDebtMethod">
+                        <option value="cash">💵 نقدي</option>
+                        <option value="bank_transfer">🏦 تحويل بنكي</option>
+                        <option value="instapay">⚡ إنستا باي</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>القناة:</label>
+                    <select id="modalDebtChannel">
+                        <option value="shop">🏪 المحل</option>
+                        <option value="delegate">🚚 مندوب</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group"><label>ملاحظات (اختياري):</label><input type="text" id="modalDebtNotes" placeholder="مثال: دفعة تحت الحساب..."></div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:bold; color:#1e3a8a; background:#eff6ff; padding:6px 8px; border-radius:6px; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="modalDebtSendNotif" checked> 🔔 إرسال إشعار فوري للعميل عبر الموقع والأبلكيشن بهذا السداد</label>
+            <button type="button" class="btn btn-success" onclick="bhSaveDebtPayment()">💾 حفظ السداد وتحديث المديونية</button>
+            <button type="button" class="btn btn-danger" style="background:#64748b; margin-top:6px;" onclick="document.getElementById('debtPaymentModal').style.display='none'">إلغاء</button>
+        </div>
+    </div>
+
     <div id="editProductModal" class="modal-bg">
         <div class="modal-content">
             <h3 style="margin-top:0; color:#1e293b; font-size:15px;">✏️ تعديل بيانات الصنف في المخزن</h3>
@@ -4917,7 +5354,9 @@ html {
             <div class="form-group"><label>اسم الصنف:</label><input type="text" id="modalEditProdName"></div>
             <div class="form-group"><label>كود الصنف / الباركود:</label><input type="text" id="modalEditProdCode"></div>
             <div class="form-group"><label>رصيد المخزن المتاح (كرتونة):</label><input type="number" id="modalEditProdStock" step="0.1"></div>
-            <div class="form-group"><label>سعر الكرتونة الافتراضي (ج.م):</label><input type="number" id="modalEditProdPrice"></div>
+            <div class="form-group"><label>سعر الكرتونة الافتراضي (ج.م):</label><input type="number" id="modalEditProdPrice" step="0.01"></div>
+            <div class="form-group"><label style="color:#047857;">💰 سعر التكلفة / الشراء للكرتونة (ج.م - لحساب الربح):</label><input type="number" id="modalEditProdCostPrice" step="0.01" min="0" placeholder="مثال: 22500"></div>
+            <div class="form-group"><label style="color:#0369a1;">🏷️ باركودات إضافية للصنف (مفصولة بفاصلة , إن وجدت):</label><input type="text" id="modalEditProdExtraBarcodes" placeholder="مثال: 6221000123456, 6221000999999"></div>
             <button class="btn btn-success" onclick="saveEditedProduct()">💾 حفظ وتحديث الصنف</button>
             <button class="btn btn-danger" style="background:#64748b; margin-top:6px;" onclick="closeEditProductModal()">إلغاء</button>
         </div>
@@ -4943,6 +5382,23 @@ html {
                     <option value="accounting">الحسابات</option>
                     <option value="viewer">مشاهد فقط</option>
                 </select>
+            </div>
+            <div class="form-group" style="background:#eff6ff; border:1px solid #93c5fd; padding:8px; border-radius:6px;">
+                <label style="color:#1e3a8a; font-weight:bold;">🏪 نظام العمل وتنسيق واجهة الفاتورة:</label>
+                <select id="modalEditUserChannel" style="font-weight:bold;">
+                    <option value="delegate">🚚 مندوب مبيعات (واجهة السيارات والخطوط)</option>
+                    <option value="shop">🏪 المحل / كاشير (واجهة POS سريعة + آجل + فصل عن المناديب)</option>
+                </select>
+            </div>
+            <div class="form-group" style="background:#f0fdfa; border:1px solid #5eead4; padding:8px; border-radius:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <label style="color:#0f766e; font-weight:bold; margin:0;">📦 الأصناف المسموح لهذا المستخدم رؤيتها وبيعها:</label>
+                    <div style="display:flex; gap:4px;">
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:2px 7px; font-size:10px; background:#0f766e; color:#fff;" onclick="bhToggleAllUserProds('editUserAllowedProductsBox', true)">تحديد الكل</button>
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:2px 7px; font-size:10px; background:#64748b; color:#fff;" onclick="bhToggleAllUserProds('editUserAllowedProductsBox', false)">إلغاء الكل</button>
+                    </div>
+                </div>
+                <div id="editUserAllowedProductsBox" class="bh-allowed-prods-box"></div>
             </div>
             <div class="form-group" style="background:#f8fafc; border:1px solid #cbd5e1; padding:8px; border-radius:6px;">
                 <label style="color:#0f172a; margin-bottom:6px;">☑️ التبويبات المسموح لهذا الموظف التعامل عليها:</label>
@@ -9077,9 +9533,9 @@ async function handleLogin() {
 
         // ==================== تعديل الأصناف والأسعار بالفاتورة للمدير ====================
         function openEditInvoiceModal(id) {
-            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
-            if (!isAdm) {
-                showToast("❌ صلاحية تعديل الفواتير متاحة للمدير فقط.", "error");
+            const canEditInv = (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (typeof hasPerm === 'function' && hasPerm('inv_edit_saved'));
+            if (!canEditInv) {
+                showToast("❌ لا تملك صلاحية تعديل الفواتير المحفوظة.", "error");
                 return;
             }
             let inv = cloudSales.find(s => String(s.id) === String(id));
@@ -9196,9 +9652,9 @@ async function handleLogin() {
 
         let isEditInvoiceSaving = false;
         async function saveEditedInvoice() {
-            const isAdm = (currentDelegate && (currentDelegate.code === 'admin' || currentDelegate.role === 'admin'));
-            if (!isAdm) {
-                showToast("❌ صلاحية تعديل الفواتير متاحة للمدير فقط.", "error");
+            const canEditInv = (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (typeof hasPerm === 'function' && hasPerm('inv_edit_saved'));
+            if (!canEditInv) {
+                showToast("❌ لا تملك صلاحية تعديل الفواتير المحفوظة.", "error");
                 return;
             }
             if (isEditInvoiceSaving) return;
@@ -16711,6 +17167,9 @@ const SYSTEM_TABS_REGISTRY = [
     { key: 'whatsappQuotas', btnId: 'tabWhatsappQuotas', label: '💬 إشعارات الحصص (واتساب)' },
     { key: 'etaPrep', btnId: 'tabEtaPrep', label: '📤 تجهيز ومتابعة المنظومة' },
     { key: 'taxAudit', btnId: 'tabTaxAudit', label: '🔒 حسبة ومراجعة الضرائب (خاص)' },
+    { key: 'customerDebts', btnId: 'tabCustomerDebts', label: '💳 مديونيات وسداد العملاء' },
+    { key: 'profitCalc', btnId: 'tabProfitCalc', label: '💰 حساب الربح' },
+    { key: 'customerNotifications', btnId: 'tabCustomerNotifications', label: '🔔 إشعارات العملاء' },
     { key: 'settings', btnId: 'tabSettings', label: '⚙️ الإعدادات والتحكم' }
 ];
 
@@ -16720,7 +17179,7 @@ const DEFAULT_BUILT_IN_ROLES = {
     store: { key: 'store', label: '📦 مسؤول المخزن (أمين مخزن)', builtIn: true, allowedTabs: ['warehouse', 'carStock', 'saved', 'report', 'ratios', 'settings'] },
     fleet: { key: 'fleet', label: '🚚 مدير الحركة والأسطول', builtIn: true, allowedTabs: ['fleetMaintenance', 'carStock', 'saved', 'report', 'settings'] },
     hr: { key: 'hr', label: 'موارد بشرية (HR)', builtIn: true, allowedTabs: ['saved', 'report', 'settings'] },
-    accounting: { key: 'accounting', label: 'الحسابات', builtIn: true, allowedTabs: ['menof', 'debtsSettlement', 'lmInvoices', 'etaPrep', 'taxAudit', 'saved', 'report', 'settings'] },
+    accounting: { key: 'accounting', label: 'الحسابات', builtIn: true, allowedTabs: ['menof', 'debtsSettlement', 'customerDebts', 'profitCalc', 'lmInvoices', 'etaPrep', 'taxAudit', 'saved', 'report', 'settings'] },
     viewer: { key: 'viewer', label: 'مشاهد فقط', builtIn: true, allowedTabs: ['saved', 'report', 'settings'] }
 };
 
@@ -17387,7 +17846,18 @@ const GRANULAR_PERMS_GROUPS = [
         perms: [
             { key: 'rep_view_totals', label: 'رؤية الإجماليات المالية بالتقارير' },
             { key: 'tax_view_audit', label: 'فتح ومراجعة حسبة الضرائب وميزان المحاسب' },
-            { key: 'comprehensive_view', label: 'عرض التقرير الشامل وسجل جميع الحركات والتعديلات' }
+            { key: 'comprehensive_view', label: 'عرض التقرير الشامل وسجل جميع الحركات والتعديلات' },
+            { key: 'prod_edit_barcode', label: 'تعديل الباركود الأساسي والإضافي وسعر التكلفة للأصناف' },
+            { key: 'inv_shop_mode', label: 'استخدام واجهة المحل السريعة (POS) بدون إجبار السيارة/العداد' },
+            { key: 'inv_credit_sale', label: 'البيع بالآجل وتسجيل مديونية تراكمية على العميل' },
+            { key: 'cust_debt_view', label: 'رؤية تبويب مديونيات العملاء وكشف الحساب' },
+            { key: 'cust_debt_pay', label: 'تسجيل سداد كلي أو جزئي لمديونيات العملاء' },
+            { key: 'channel_view_shop', label: 'رؤية فواتير ومديونيات وتقارير المحل' },
+            { key: 'channel_view_delegate', label: 'رؤية فواتير ومديونيات وتقارير المناديب' },
+            { key: 'profit_view', label: 'رؤية تبويب حساب الربح وتكلفة الأصناف' },
+            { key: 'profit_export', label: 'تصدير تقارير الربح والمديونيات إلى Excel' },
+            { key: 'cust_notif_send', label: 'إرسال إشعارات للعملاء عبر الموقع والأبلكيشن' },
+            { key: 'cust_notif_view', label: 'عرض وحذف سجل إشعارات العملاء المرسلة' }
         ]
     }
 ];
@@ -21164,6 +21634,1491 @@ if (typeof renderWhatsappQuotaTable === 'function') {
 
 
 
+
+// ==============================================================================
+// BLACK HORSE — ENHANCED MODULE:
+// 1. Per-user allowedProducts & channel/invoiceLayout (Shop POS vs Delegate)
+// 2. Admin Barcode (primary + extraBarcodes) & Cost Price editing
+// 3. Credit/Deferred Sales, Cumulative Customer Debt & Partial Repayment
+// 4. Separate Shop vs Delegate work across Invoices, Reports, Debts & Profit
+// 5. Profit Calculation Tab (revenue, cost, gross profit, margin, net profit)
+// ==============================================================================
+
+var cloudDebtPayments = {};
+var bhCurrentInvoiceLayout = 'delegate';
+
+// Initialize real-time listener for debtPayments
+function bhInitDebtPaymentsListener() {
+    if (typeof db === 'undefined' || !db) return;
+    try {
+        db.ref('debtPayments').on('value', snap => {
+            cloudDebtPayments = snap.val() || {};
+            if (typeof bhUpdateInvoiceDebtBox === 'function') bhUpdateInvoiceDebtBox();
+            const debtsSec = document.getElementById('sectionCustomerDebts');
+            if (debtsSec && debtsSec.style.display !== 'none') bhRenderCustomerDebts();
+        });
+    } catch (e) { console.warn('debtPayments listener:', e); }
+}
+setTimeout(bhInitDebtPaymentsListener, 1200);
+
+// --- Helper: User Channel & Allowed Products ---
+function bhGetUserChannel(user) {
+    if (!user) return 'delegate';
+    if (user.channel === 'shop' || user.invoiceLayout === 'shop') return 'shop';
+    return 'delegate';
+}
+
+function bhCanUserViewChannel(ch) {
+    if (!currentDelegate) return false;
+    if (typeof isSuperAdmin === 'function' && isSuperAdmin()) return true;
+    const myCh = bhGetUserChannel(currentDelegate);
+    if (ch === 'shop') {
+        if (myCh === 'shop') return true;
+        return (typeof hasPerm === 'function' && hasPerm('channel_view_shop'));
+    }
+    if (ch === 'delegate') {
+        if (myCh === 'delegate') return true;
+        return (typeof hasPerm === 'function' && hasPerm('channel_view_delegate'));
+    }
+    return true;
+}
+
+function bhGetInvoiceChannel(inv) {
+    if (!inv) return 'delegate';
+    return (inv.channel === 'shop' || inv.invoiceLayout === 'shop') ? 'shop' : 'delegate';
+}
+
+function bhIsProductAllowedForCurrentUser(prodCode) {
+    if (!currentDelegate) return false;
+    if (typeof isSuperAdmin === 'function' && isSuperAdmin()) return true;
+    const ap = currentDelegate.allowedProducts;
+    if (!Array.isArray(ap) || ap.length === 0 || ap.includes('ALL')) return true;
+    return ap.map(String).includes(String(prodCode));
+}
+
+function bhRenderAllowedProductsCheckboxes(containerId, selectedArr) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    const selAll = !Array.isArray(selectedArr) || selectedArr.length === 0 || selectedArr.includes('ALL');
+    const selSet = new Set(Array.isArray(selectedArr) ? selectedArr.map(String) : []);
+    if (!Array.isArray(products) || products.length === 0) {
+        box.innerHTML = '<div style="font-size:11px; color:#64748b;">لا توجد أصناف مسجلة بعد.</div>';
+        return;
+    }
+    box.innerHTML = products.map(p => {
+        const checked = selAll || selSet.has(String(p.code)) ? 'checked' : '';
+        return `<label><input type="checkbox" class="bh-user-prod-cb" value="${String(p.code).replace(/"/g,'&quot;')}" ${checked}> ${p.name} <small style="color:#64748b;">(${p.code})</small></label>`;
+    }).join('');
+}
+
+function bhToggleAllUserProds(containerId, check) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    box.querySelectorAll('.bh-user-prod-cb').forEach(cb => { cb.checked = !!check; });
+}
+
+function bhReadAllowedProductsCheckboxes(containerId) {
+    const box = document.getElementById(containerId);
+    if (!box) return ['ALL'];
+    const cbs = Array.from(box.querySelectorAll('.bh-user-prod-cb'));
+    if (cbs.length === 0) return ['ALL'];
+    const checked = cbs.filter(cb => cb.checked).map(cb => cb.value);
+    if (checked.length === 0 || checked.length === cbs.length) return ['ALL'];
+    return checked;
+}
+
+// --- Populate allowed products checkboxes whenever Settings or Edit User opens ---
+const _bhOrigSwitchTab = typeof switchTab === 'function' ? switchTab : null;
+switchTab = function(tabKey) {
+    // Handle new tabs directly
+    const allCustomSections = ['sectionCustomerDebts', 'sectionProfitCalc'];
+    allCustomSections.forEach(sid => {
+        const el = document.getElementById(sid);
+        if (el) el.style.display = 'none';
+    });
+
+    if (tabKey === 'customerDebts' || tabKey === 'profitCalc') {
+        if (tabKey === 'customerDebts' && !(isSuperAdmin() || hasPerm('cust_debt_view'))) {
+            showToast('❌ لا تملك صلاحية عرض مديونيات العملاء.', 'error');
+            return;
+        }
+        if (tabKey === 'profitCalc' && !(isSuperAdmin() || hasPerm('profit_view'))) {
+            showToast('❌ لا تملك صلاحية عرض تبويب حساب الربح.', 'error');
+            return;
+        }
+        // Hide other standard sections
+        document.querySelectorAll('[id^="section"]').forEach(sec => {
+            if (sec.id !== (tabKey === 'customerDebts' ? 'sectionCustomerDebts' : 'sectionProfitCalc')) {
+                sec.style.display = 'none';
+            }
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.getElementById(tabKey === 'customerDebts' ? 'tabCustomerDebts' : 'tabProfitCalc');
+        if (activeBtn) activeBtn.classList.add('active');
+        const targetSec = document.getElementById(tabKey === 'customerDebts' ? 'sectionCustomerDebts' : 'sectionProfitCalc');
+        if (targetSec) targetSec.style.display = 'block';
+        if (tabKey === 'customerDebts') bhRenderCustomerDebts();
+        if (tabKey === 'profitCalc') bhInitAndRenderProfitCalc();
+        return;
+    }
+
+    if (_bhOrigSwitchTab) _bhOrigSwitchTab(tabKey);
+    if (tabKey === 'settings') {
+        setTimeout(() => bhRenderAllowedProductsCheckboxes('newAccAllowedProductsBox', ['ALL']), 80);
+    }
+    if (tabKey === 'invoice') {
+        bhApplyInvoiceLayoutMode();
+    }
+    if (tabKey === 'saved') {
+        const chWrap = document.getElementById('savedFilterChannelWrap');
+        if (chWrap) {
+            const both = bhCanUserViewChannel('shop') && bhCanUserViewChannel('delegate');
+            chWrap.style.display = both ? 'block' : 'none';
+            if (!both) {
+                const sel = document.getElementById('savedFilterChannel');
+                if (sel) sel.value = bhCanUserViewChannel('shop') ? 'shop' : 'delegate';
+            }
+        }
+    }
+    if (tabKey === 'report') {
+        const rSel = document.getElementById('reportChannelSelect');
+        if (rSel) {
+            const both = bhCanUserViewChannel('shop') && bhCanUserViewChannel('delegate');
+            rSel.style.display = both ? 'block' : 'none';
+            if (!both) rSel.value = bhCanUserViewChannel('shop') ? 'shop' : 'delegate';
+        }
+    }
+};
+
+// --- Wrap createNewUserAccount, openEditUserModal, saveEditedUser ---
+const _bhOrigCreateNewUserAccount = typeof createNewUserAccount === 'function' ? createNewUserAccount : null;
+createNewUserAccount = async function() {
+    const code = (document.getElementById('newAccCode')?.value || '').trim();
+    const channel = (document.getElementById('newAccChannel')?.value || 'delegate');
+    const allowedProducts = bhReadAllowedProductsCheckboxes('newAccAllowedProductsBox');
+    if (_bhOrigCreateNewUserAccount) {
+        await _bhOrigCreateNewUserAccount();
+    }
+    if (code && cloudDelegates && cloudDelegates[code]) {
+        cloudDelegates[code].channel = channel;
+        cloudDelegates[code].invoiceLayout = (channel === 'shop') ? 'shop' : 'rep';
+        cloudDelegates[code].allowedProducts = allowedProducts;
+        if (typeof db !== 'undefined' && db) {
+            db.ref('delegates/' + code).update({
+                channel,
+                invoiceLayout: cloudDelegates[code].invoiceLayout,
+                allowedProducts
+            }).catch(() => {});
+        }
+        if (typeof renderAdminUsersTable === 'function') renderAdminUsersTable();
+    }
+};
+
+const _bhOrigOpenEditUserModal = typeof openEditUserModal === 'function' ? openEditUserModal : null;
+openEditUserModal = function(code) {
+    if (_bhOrigOpenEditUserModal) _bhOrigOpenEditUserModal(code);
+    const u = cloudDelegates && cloudDelegates[code];
+    const chSel = document.getElementById('modalEditUserChannel');
+    if (chSel && u) chSel.value = bhGetUserChannel(u);
+    bhRenderAllowedProductsCheckboxes('editUserAllowedProductsBox', (u && u.allowedProducts) ? u.allowedProducts : ['ALL']);
+};
+
+const _bhOrigSaveEditedUser = typeof saveEditedUser === 'function' ? saveEditedUser : null;
+saveEditedUser = function() {
+    const origCode = (document.getElementById('modalEditUserOrigCode')?.value || '').trim();
+    const channel = (document.getElementById('modalEditUserChannel')?.value || 'delegate');
+    const allowedProducts = bhReadAllowedProductsCheckboxes('editUserAllowedProductsBox');
+    if (_bhOrigSaveEditedUser) _bhOrigSaveEditedUser();
+    if (origCode && cloudDelegates && cloudDelegates[origCode]) {
+        cloudDelegates[origCode].channel = channel;
+        cloudDelegates[origCode].invoiceLayout = (channel === 'shop') ? 'shop' : 'rep';
+        cloudDelegates[origCode].allowedProducts = allowedProducts;
+        if (currentDelegate && currentDelegate.code === origCode) {
+            currentDelegate.channel = channel;
+            currentDelegate.invoiceLayout = cloudDelegates[origCode].invoiceLayout;
+            currentDelegate.allowedProducts = allowedProducts;
+            bhApplyInvoiceLayoutMode();
+        }
+        if (typeof db !== 'undefined' && db) {
+            db.ref('delegates/' + origCode).update({
+                channel,
+                invoiceLayout: cloudDelegates[origCode].invoiceLayout,
+                allowedProducts
+            }).catch(() => {});
+        }
+        if (typeof renderAdminUsersTable === 'function') renderAdminUsersTable();
+    }
+};
+
+// --- Enhance renderAdminUsersTable to show channel & allowed products badges ---
+const _bhOrigRenderAdminUsersTable = typeof renderAdminUsersTable === 'function' ? renderAdminUsersTable : null;
+renderAdminUsersTable = function() {
+    if (_bhOrigRenderAdminUsersTable) _bhOrigRenderAdminUsersTable();
+    const tbody = document.getElementById('adminUsersTableBody');
+    if (!tbody) return;
+    Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+        const codeCell = tr.cells && tr.cells[0];
+        if (!codeCell) return;
+        const code = (codeCell.innerText || '').trim().split(/\s+/)[0];
+        const u = cloudDelegates && cloudDelegates[code];
+        if (!u) return;
+        if (tr.querySelector('.bh-user-meta-badge')) return;
+        const ch = bhGetUserChannel(u);
+        const chBadge = ch === 'shop'
+            ? '<span class="bh-channel-badge bh-channel-shop">🏪 المحل</span>'
+            : '<span class="bh-channel-badge bh-channel-delegate">🚚 مندوب</span>';
+        const ap = u.allowedProducts;
+        const apText = (!Array.isArray(ap) || ap.length === 0 || ap.includes('ALL'))
+            ? 'كل الأصناف'
+            : `${ap.length} أصناف`;
+        const wrap = document.createElement('div');
+        wrap.className = 'bh-user-meta-badge';
+        wrap.style.cssText = 'margin-top:3px; display:flex; gap:4px; flex-wrap:wrap; align-items:center; justify-content:center;';
+        wrap.innerHTML = `${chBadge} <span style="font-size:10px; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; border-radius:99px; padding:1px 6px;">📦 ${apText}</span>`;
+        if (tr.cells[1]) tr.cells[1].appendChild(wrap);
+    });
+};
+
+// --- Enhance openEditProductModal & saveEditedProduct for barcode editing & costPrice ---
+const _bhOrigOpenEditProductModal = typeof openEditProductModal === 'function' ? openEditProductModal : null;
+openEditProductModal = function(code) {
+    if (_bhOrigOpenEditProductModal) _bhOrigOpenEditProductModal(code);
+    const p = (products || []).find(x => String(x.code) === String(code));
+    const costInp = document.getElementById('modalEditProdCostPrice');
+    const extraInp = document.getElementById('modalEditProdExtraBarcodes');
+    if (costInp) costInp.value = (p && typeof p.costPrice === 'number') ? p.costPrice : '';
+    if (extraInp) extraInp.value = (p && Array.isArray(p.extraBarcodes)) ? p.extraBarcodes.join(', ') : '';
+    const codeInp = document.getElementById('modalEditProdCode');
+    if (codeInp) {
+        const canEditBarcode = (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (typeof hasPerm === 'function' && hasPerm('prod_edit_barcode'));
+        codeInp.readOnly = !canEditBarcode;
+        codeInp.style.background = canEditBarcode ? '#fff' : '#f1f5f9';
+    }
+    if (extraInp) {
+        const canEditBarcode = (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (typeof hasPerm === 'function' && hasPerm('prod_edit_barcode'));
+        extraInp.readOnly = !canEditBarcode;
+        extraInp.style.background = canEditBarcode ? '#fff' : '#f1f5f9';
+    }
+};
+
+const _bhOrigSaveEditedProduct = typeof saveEditedProduct === 'function' ? saveEditedProduct : null;
+saveEditedProduct = function() {
+    const origCode = (document.getElementById('modalEditProdOrigCode')?.value || '').trim();
+    const newCode = (document.getElementById('modalEditProdCode')?.value || '').trim();
+    const costValRaw = document.getElementById('modalEditProdCostPrice')?.value;
+    const extraRaw = (document.getElementById('modalEditProdExtraBarcodes')?.value || '').trim();
+
+    if (!newCode) { showToast('أدخل كود/باركود الصنف.', 'error'); return; }
+    // Collision check if primary barcode changed
+    if (newCode !== origCode) {
+        const clash = (products || []).find(x => String(x.code) === newCode || (Array.isArray(x.extraBarcodes) && x.extraBarcodes.map(String).includes(newCode)));
+        if (clash) {
+            showToast(`❌ الباركود (${newCode}) مستخدم بالفعل للصنف: ${clash.name}`, 'error');
+            return;
+        }
+    }
+    const extraArr = extraRaw
+        ? extraRaw.split(/[,،\s]+/).map(s => s.trim()).filter(s => s && s !== newCode)
+        : [];
+    for (const eb of extraArr) {
+        const clash = (products || []).find(x => String(x.code) !== origCode && (String(x.code) === eb || (Array.isArray(x.extraBarcodes) && x.extraBarcodes.map(String).includes(eb))));
+        if (clash) {
+            showToast(`❌ الباركود الإضافي (${eb}) مستخدم بالفعل للصنف: ${clash.name}`, 'error');
+            return;
+        }
+    }
+
+    if (_bhOrigSaveEditedProduct) _bhOrigSaveEditedProduct();
+
+    const p = (products || []).find(x => String(x.code) === newCode || String(x.code) === origCode);
+    if (p) {
+        if (costValRaw !== '' && costValRaw !== undefined && !isNaN(parseFloat(costValRaw))) {
+            p.costPrice = parseFloat(costValRaw);
+        }
+        p.extraBarcodes = [...new Set(extraArr)];
+        if (typeof db !== 'undefined' && db) {
+            db.ref('productsList').set(products).catch(() => {});
+        }
+        if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
+    }
+};
+
+// --- Add quick Barcode Edit button in Warehouse table ---
+const _bhOrigRenderWarehouseTable = typeof renderWarehouseTable === 'function' ? renderWarehouseTable : null;
+renderWarehouseTable = function() {
+    if (_bhOrigRenderWarehouseTable) _bhOrigRenderWarehouseTable();
+    const canEdit = (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (typeof hasPerm === 'function' && (hasPerm('prod_edit_barcode') || hasPerm('wh_add_product')));
+    if (!canEdit) return;
+    const tbody = document.getElementById('warehouseTableBody');
+    if (!tbody) return;
+    Array.from(tbody.querySelectorAll('tr')).forEach((tr, i) => {
+        if (tr.querySelector('.bh-wh-barcode-btn')) return;
+        const actionTd = tr.cells && tr.cells[tr.cells.length - 1];
+        const codeTd = tr.cells && tr.cells[0];
+        if (!actionTd || !codeTd) return;
+        const p = products && products[i];
+        const code = p ? p.code : '';
+        if (!code) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn bh-wh-barcode-btn';
+        btn.style.cssText = 'width:auto; margin:2px; padding:3px 6px; font-size:10px; background:#0369a1; color:#fff;';
+        btn.innerText = '🏷️ باركود';
+        btn.onclick = () => openEditProductModal(code);
+        actionTd.appendChild(btn);
+    });
+};
+
+// --- Shop POS Layout Mode & Allowed Products filtering in Invoice Form ---
+function bhApplyInvoiceLayoutMode() {
+    const sec = document.getElementById('sectionInvoice');
+    const banner = document.getElementById('invoiceModeBanner');
+    const bannerText = document.getElementById('invoiceModeBannerText');
+    const toggleBtn = document.getElementById('btnToggleShopPosMode');
+    const quickSearchWrap = document.getElementById('shopProdQuickSearchWrap');
+    if (!sec) return;
+
+    const userCh = bhGetUserChannel(currentDelegate);
+    const canToggle = (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (typeof hasPerm === 'function' && hasPerm('inv_shop_mode'));
+    if (toggleBtn) toggleBtn.style.display = canToggle ? 'inline-flex' : 'none';
+
+    const isShop = (bhCurrentInvoiceLayout === 'shop') || (userCh === 'shop' && bhCurrentInvoiceLayout !== 'delegate_override');
+    sec.classList.toggle('shop-pos-mode', isShop);
+    if (banner) banner.classList.toggle('is-shop', isShop);
+    if (bannerText) {
+        bannerText.innerText = isShop
+            ? '🏪 وضع كاشير المحل (POS) — فواتير سريعة + عملاء جدد ومكررين + بيع بالآجل'
+            : '🚚 وضع المندوب (السيارات والخطوط)';
+    }
+    if (quickSearchWrap) quickSearchWrap.style.display = isShop ? 'block' : 'none';
+}
+
+function bhToggleInvoiceLayoutMode() {
+    bhCurrentInvoiceLayout = (bhCurrentInvoiceLayout === 'shop') ? 'delegate_override' : 'shop';
+    bhApplyInvoiceLayoutMode();
+}
+
+function bhFilterInvoiceProductRows() {
+    const q = (document.getElementById('shopProdQuickSearch')?.value || '').trim().toLowerCase();
+    const list = document.getElementById('productsList');
+    if (!list) return;
+    list.querySelectorAll('tbody tr').forEach(tr => {
+        const txt = (tr.innerText || '').toLowerCase();
+        const prodAllowed = tr.getAttribute('data-bh-allowed') !== '0';
+        tr.style.display = (prodAllowed && (!q || txt.includes(q))) ? '' : 'none';
+    });
+}
+
+// Wrap initSalesForm to enforce allowedProducts & reset debt/paid fields
+const _bhOrigInitSalesForm = typeof initSalesForm === 'function' ? initSalesForm : null;
+initSalesForm = function() {
+    if (currentDelegate) {
+        bhCurrentInvoiceLayout = (bhGetUserChannel(currentDelegate) === 'shop') ? 'shop' : 'delegate';
+    }
+    if (_bhOrigInitSalesForm) _bhOrigInitSalesForm();
+
+    // Filter product rows by allowedProducts
+    const list = document.getElementById('productsList');
+    if (list && Array.isArray(products)) {
+        const rows = list.querySelectorAll('tbody tr');
+        rows.forEach((tr, idx) => {
+            const p = products[idx];
+            if (!p) return;
+            const allowed = bhIsProductAllowedForCurrentUser(p.code);
+            tr.setAttribute('data-bh-allowed', allowed ? '1' : '0');
+            if (!allowed) tr.style.display = 'none';
+        });
+    }
+
+    // Reset paid amount input
+    const paidInp = document.getElementById('invPaidAmountInput');
+    if (paidInp) {
+        paidInp.value = '';
+        paidInp.dataset.userEdited = '0';
+    }
+    bhApplyInvoiceLayoutMode();
+    bhUpdateInvoiceDebtBox();
+};
+
+// Block scanning products not allowed for current user
+const _bhOrigProcessBarcodeString = typeof processBarcodeString === 'function' ? processBarcodeString : null;
+processBarcodeString = function(scannedCode) {
+    const code = String(scannedCode || '').trim();
+    if (code && typeof bhFindProductIndexByBarcode === 'function') {
+        const idx = bhFindProductIndexByBarcode(code);
+        if (idx >= 0 && products[idx] && !bhIsProductAllowedForCurrentUser(products[idx].code)) {
+            showToast(`⛔ الصنف (${products[idx].name}) غير مسموح لهذا المستخدم ببيعه.`, 'error');
+            const inp = document.getElementById('manualBarcodeInput');
+            if (inp) inp.value = '';
+            return;
+        }
+    }
+    if (_bhOrigProcessBarcodeString) _bhOrigProcessBarcodeString(scannedCode);
+    setTimeout(bhUpdateInvoiceDebtBox, 60);
+};
+
+// --- Credit/Deferred Sales & Dynamic Cumulative Debt Engine ---
+function bhComputeCustomerDebt(clientName, excludeInvId = null, channelFilter = 'ALL') {
+    const target = String(clientName || '').trim();
+    if (!target) return { billed: 0, paidOnInvoices: 0, separatePayments: 0, balance: 0, channels: new Set() };
+
+    let billed = 0, paidOnInvoices = 0;
+    const channels = new Set();
+    (cloudSales || []).forEach(inv => {
+        if (!inv || inv.status === 'cancelled') return;
+        if (excludeInvId && String(inv.id) === String(excludeInvId)) return;
+        if (String(inv.client || '').trim() !== target) return;
+        const ch = bhGetInvoiceChannel(inv);
+        if (channelFilter !== 'ALL' && ch !== channelFilter) return;
+        channels.add(ch);
+        const tot = parseFloat(inv.total) || 0;
+        // Legacy invoices without 'paid' field are assumed fully paid
+        const paid = (inv.paid !== undefined && inv.paid !== null && inv.paid !== '') ? (parseFloat(inv.paid) || 0) : tot;
+        billed += tot;
+        paidOnInvoices += Math.min(paid, tot);
+        if (paid > tot) paidOnInvoices += (paid - tot);
+    });
+
+    let separatePayments = 0;
+    Object.values(cloudDebtPayments || {}).forEach(pmt => {
+        if (!pmt || pmt.status === 'cancelled') return;
+        if (String(pmt.client || '').trim() !== target) return;
+        const ch = (pmt.channel === 'shop') ? 'shop' : 'delegate';
+        if (channelFilter !== 'ALL' && ch !== channelFilter) return;
+        channels.add(ch);
+        separatePayments += (parseFloat(pmt.amount) || 0);
+    });
+
+    const balance = Math.max(0, billed - paidOnInvoices - separatePayments);
+    return { billed, paidOnInvoices, separatePayments, balance, channels };
+}
+
+function bhUpdateInvoiceDebtBox() {
+    const client = (document.getElementById('clientName')?.value || '').trim();
+    const editId = (document.getElementById('editInvoiceId')?.value || '').trim() || null;
+    const billTotal = parseFloat(document.getElementById('grandTotal')?.innerText) || 0;
+    const chFilter = (bhCurrentInvoiceLayout === 'shop' || bhGetUserChannel(currentDelegate) === 'shop') ? 'shop' : 'delegate';
+
+    const debtInfo = client ? bhComputeCustomerDebt(client, editId, bhCanUserViewChannel('shop') && bhCanUserViewChannel('delegate') ? 'ALL' : chFilter) : { balance: 0 };
+    const prevDebt = debtInfo.balance || 0;
+    const totalDue = billTotal + prevDebt;
+
+    const paidInp = document.getElementById('invPaidAmountInput');
+    let paidVal = billTotal;
+    if (paidInp) {
+        if (paidInp.dataset.userEdited === '1' && paidInp.value !== '') {
+            paidVal = Math.max(0, parseFloat(paidInp.value) || 0);
+        } else {
+            paidVal = billTotal;
+            if (document.activeElement !== paidInp) {
+                paidInp.value = billTotal > 0 ? billTotal.toFixed(2) : '';
+            }
+        }
+    }
+    const remaining = Math.max(0, totalDue - paidVal);
+
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    setTxt('invPrevDebtVal', prevDebt.toFixed(2) + ' ج.م');
+    setTxt('invCurrentBillVal', billTotal.toFixed(2) + ' ج.م');
+    setTxt('invTotalDueVal', totalDue.toFixed(2) + ' ج.م');
+    setTxt('invRemainingDebtVal', remaining.toFixed(2) + ' ج.م');
+
+    const remCard = document.getElementById('invRemainingDebtCard');
+    if (remCard) {
+        remCard.classList.toggle('is-due', remaining > 0.009);
+        remCard.classList.toggle('is-ok', remaining <= 0.009);
+    }
+    const hint = document.getElementById('invDebtStatusHint');
+    if (hint) {
+        if (remaining > 0.009) {
+            hint.innerText = `⚠️ سيتم تسجيل مديونية متبقية قدرها ${remaining.toFixed(2)} ج.م على العميل (${client || 'غير محدد'}).`;
+        } else if (prevDebt > 0 && paidVal > billTotal) {
+            hint.innerText = `✅ سيتم سداد الفاتورة بالكامل + ${(paidVal - billTotal).toFixed(2)} ج.م من المديونية السابقة.`;
+        } else {
+            hint.innerText = '✅ الفاتورة مدفوعة بالكامل — لا توجد مديونية متبقية.';
+        }
+    }
+}
+
+function bhOnPaidAmountInput() {
+    const paidInp = document.getElementById('invPaidAmountInput');
+    if (paidInp) paidInp.dataset.userEdited = '1';
+    bhUpdateInvoiceDebtBox();
+}
+
+function bhSetPaidPreset(mode) {
+    const paidInp = document.getElementById('invPaidAmountInput');
+    if (!paidInp) return;
+    const billTotal = parseFloat(document.getElementById('grandTotal')?.innerText) || 0;
+    const client = (document.getElementById('clientName')?.value || '').trim();
+    const editId = (document.getElementById('editInvoiceId')?.value || '').trim() || null;
+    const prevDebt = client ? bhComputeCustomerDebt(client, editId, 'ALL').balance : 0;
+
+    paidInp.dataset.userEdited = '1';
+    if (mode === 'invoice') paidInp.value = billTotal.toFixed(2);
+    else if (mode === 'totalDue') paidInp.value = (billTotal + prevDebt).toFixed(2);
+    else if (mode === 'zero') paidInp.value = '0';
+    bhUpdateInvoiceDebtBox();
+}
+
+// Hook calcTotals & client selectors to auto-refresh debt box
+const _bhOrigCalcTotals = typeof calcTotals === 'function' ? calcTotals : null;
+calcTotals = function() {
+    if (_bhOrigCalcTotals) _bhOrigCalcTotals();
+    bhUpdateInvoiceDebtBox();
+};
+
+const _bhOrigOnClientNameInput = typeof onClientNameInput === 'function' ? onClientNameInput : null;
+onClientNameInput = function(skipDropdown) {
+    if (_bhOrigOnClientNameInput) _bhOrigOnClientNameInput(skipDropdown);
+    bhUpdateInvoiceDebtBox();
+};
+
+const _bhOrigSelectSuggestedClient = typeof selectSuggestedClient === 'function' ? selectSuggestedClient : null;
+selectSuggestedClient = function(clientName) {
+    if (_bhOrigSelectSuggestedClient) _bhOrigSelectSuggestedClient(clientName);
+    bhUpdateInvoiceDebtBox();
+};
+
+// Wrap createInvoiceObject to allow shop mode without vehicle/odometer & attach debt/channel/cost
+const _bhOrigCreateInvoiceObject = typeof createInvoiceObject === 'function' ? createInvoiceObject : null;
+createInvoiceObject = async function() {
+    const isShop = (bhCurrentInvoiceLayout === 'shop') || (bhGetUserChannel(currentDelegate) === 'shop' && bhCurrentInvoiceLayout !== 'delegate_override');
+
+    // Temporarily populate dummy vehicle/odometer if in Shop POS mode so original validation passes cleanly
+    const vehSel = document.getElementById('invoiceVehicleSelect');
+    const odoInp = document.getElementById('invoiceOdometerInput');
+    let injectedDummy = false;
+    if (isShop && vehSel && odoInp) {
+        if (!vehSel.value) {
+            let opt = vehSel.querySelector('option[value="__SHOP_POS__"]');
+            if (!opt) {
+                opt = document.createElement('option');
+                opt.value = '__SHOP_POS__';
+                opt.innerText = '🏪 بيع مباشر من المحل';
+                vehSel.appendChild(opt);
+            }
+            vehSel.value = '__SHOP_POS__';
+            injectedDummy = true;
+        }
+        if (!odoInp.value || parseFloat(odoInp.value) <= 0) {
+            odoInp.value = '1';
+            injectedDummy = true;
+        }
+    }
+
+    const billTotal = parseFloat(document.getElementById('grandTotal')?.innerText) || 0;
+    const paidInp = document.getElementById('invPaidAmountInput');
+    const paidVal = (paidInp && paidInp.value !== '') ? Math.max(0, parseFloat(paidInp.value) || 0) : billTotal;
+    const client = (document.getElementById('clientName')?.value || '').trim();
+    const editId = (document.getElementById('editInvoiceId')?.value || '').trim() || null;
+    const prevDebt = client ? bhComputeCustomerDebt(client, editId, 'ALL').balance : 0;
+
+    if (paidVal < billTotal - 0.01 && !(isSuperAdmin() || hasPerm('inv_credit_sale'))) {
+        showToast('❌ لا تملك صلاحية البيع بالآجل — يجب دفع كامل قيمة الفاتورة.', 'error');
+        return null;
+    }
+
+    const inv = _bhOrigCreateInvoiceObject ? await _bhOrigCreateInvoiceObject() : null;
+
+    if (injectedDummy && vehSel && odoInp) {
+        if (vehSel.value === '__SHOP_POS__') vehSel.value = '';
+        if (odoInp.value === '1') odoInp.value = '';
+    }
+
+    if (inv) {
+        inv.channel = isShop ? 'shop' : 'delegate';
+        inv.invoiceLayout = isShop ? 'shop' : 'rep';
+        if (isShop) {
+            inv.vehicleName = 'المحل (POS)';
+            inv.odometer = 0;
+        }
+        inv.previousDebt = Number(prevDebt.toFixed(2));
+        inv.paid = Number(paidVal.toFixed(2));
+        inv.remainingDebt = Number(Math.max(0, (inv.total || billTotal) + prevDebt - paidVal).toFixed(2));
+        inv.paymentStatus = (inv.paid >= (inv.total || billTotal) - 0.01) ? 'paid' : (inv.paid > 0 ? 'partial' : 'credit');
+        // Snapshot costPrice per item for accurate historical profit calculation
+        if (Array.isArray(inv.items)) {
+            inv.items.forEach(it => {
+                const prod = (products || []).find(p => String(p.code) === String(it.code) || p.name === it.name);
+                if (prod && typeof prod.costPrice === 'number' && prod.costPrice > 0) {
+                    it.costPrice = prod.costPrice;
+                }
+            });
+        }
+    }
+    return inv;
+};
+
+// Wrap openEditInvoiceModal & saveEditedInvoice for paid & channel
+const _bhOrigOpenEditInvoiceModal2 = typeof openEditInvoiceModal === 'function' ? openEditInvoiceModal : null;
+openEditInvoiceModal = function(id) {
+    if (_bhOrigOpenEditInvoiceModal2) _bhOrigOpenEditInvoiceModal2(id);
+    const inv = (cloudSales || []).find(s => String(s.id) === String(id));
+    if (!inv) return;
+    const paidEl = document.getElementById('modalEditInvPaid');
+    const chEl = document.getElementById('modalEditInvChannel');
+    if (paidEl) paidEl.value = (inv.paid !== undefined && inv.paid !== null) ? inv.paid : (inv.total || 0);
+    if (chEl) chEl.value = bhGetInvoiceChannel(inv);
+};
+
+const _bhOrigSaveEditedInvoice2 = typeof saveEditedInvoice === 'function' ? saveEditedInvoice : null;
+saveEditedInvoice = async function() {
+    const id = (document.getElementById('modalEditInvId')?.value || '').trim();
+    const newPaid = parseFloat(document.getElementById('modalEditInvPaid')?.value);
+    const newCh = (document.getElementById('modalEditInvChannel')?.value || 'delegate');
+    if (_bhOrigSaveEditedInvoice2) await _bhOrigSaveEditedInvoice2();
+    const inv = (cloudSales || []).find(s => String(s.id) === String(id));
+    if (inv) {
+        inv.channel = newCh;
+        inv.invoiceLayout = (newCh === 'shop') ? 'shop' : 'rep';
+        if (!isNaN(newPaid) && newPaid >= 0) {
+            inv.paid = Number(newPaid.toFixed(2));
+            inv.paymentStatus = (inv.paid >= (inv.total || 0) - 0.01) ? 'paid' : (inv.paid > 0 ? 'partial' : 'credit');
+        }
+        if (typeof db !== 'undefined' && db) {
+            db.ref('sales/' + inv.id).update({
+                channel: inv.channel,
+                invoiceLayout: inv.invoiceLayout,
+                paid: inv.paid,
+                paymentStatus: inv.paymentStatus
+            }).catch(() => {});
+        }
+    }
+};
+
+// Wrap renderSavedInvoices to apply channel filter & show channel/debt badges
+const _bhOrigRenderSavedInvoices = typeof renderSavedInvoices === 'function' ? renderSavedInvoices : null;
+renderSavedInvoices = function() {
+    if (_bhOrigRenderSavedInvoices) _bhOrigRenderSavedInvoices();
+    const tbody = document.getElementById('savedInvoicesBody');
+    if (!tbody) return;
+    const chFilter = (document.getElementById('savedFilterChannel')?.value || 'ALL');
+    Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+        const invNoCell = tr.cells && tr.cells[0];
+        if (!invNoCell) return;
+        const invNoTxt = (invNoCell.innerText || '').trim();
+        const inv = (cloudSales || []).find(s => String(s.invNo) === invNoTxt || String(s.id) === invNoTxt);
+        if (!inv) return;
+        const ch = bhGetInvoiceChannel(inv);
+        if (!bhCanUserViewChannel(ch) || (chFilter !== 'ALL' && ch !== chFilter)) {
+            tr.style.display = 'none';
+            return;
+        }
+        if (!tr.querySelector('.bh-saved-meta')) {
+            const badge = ch === 'shop'
+                ? '<span class="bh-channel-badge bh-channel-shop">🏪 المحل</span>'
+                : '<span class="bh-channel-badge bh-channel-delegate">🚚 مندوب</span>';
+            const tot = parseFloat(inv.total) || 0;
+            const paid = (inv.paid !== undefined && inv.paid !== null) ? parseFloat(inv.paid) : tot;
+            const debtBadge = (tot - paid > 0.01 && inv.status !== 'cancelled')
+                ? `<span style="font-size:10px; color:#b91c1c; font-weight:bold;">آجل: ${(tot - paid).toFixed(0)}</span>`
+                : '';
+            const span = document.createElement('div');
+            span.className = 'bh-saved-meta';
+            span.style.cssText = 'margin-top:2px; display:flex; gap:3px; justify-content:center; flex-wrap:wrap;';
+            span.innerHTML = badge + (debtBadge ? ' ' + debtBadge : '');
+            if (tr.cells[8]) tr.cells[8].appendChild(span);
+        }
+    });
+};
+
+// --- Customer Debts & Repayment Tab ---
+function bhOpenDebtPaymentModalFromInvoice() {
+    const client = (document.getElementById('clientName')?.value || '').trim();
+    bhOpenDebtPaymentModal(client);
+}
+
+function bhOpenDebtPaymentModal(clientName = '') {
+    if (!(isSuperAdmin() || hasPerm('cust_debt_pay'))) {
+        showToast('❌ لا تملك صلاحية تسجيل سداد مديونيات العملاء.', 'error');
+        return;
+    }
+    const modal = document.getElementById('debtPaymentModal');
+    if (!modal) return;
+    const dl = document.getElementById('bhDebtClientsDatalist');
+    if (dl) {
+        const names = new Set();
+        (cloudSales || []).forEach(s => { if (s && s.client) names.add(String(s.client).trim()); });
+        Object.keys(cloudClients || {}).forEach(c => names.add(String(c).trim()));
+        dl.innerHTML = Array.from(names).sort().map(n => `<option value="${n.replace(/"/g,'&quot;')}">`).join('');
+    }
+    document.getElementById('modalDebtClient').value = clientName || '';
+    document.getElementById('modalDebtAmount').value = '';
+    document.getElementById('modalDebtDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('modalDebtNotes').value = '';
+    document.getElementById('modalDebtChannel').value = (bhGetUserChannel(currentDelegate) === 'shop') ? 'shop' : 'delegate';
+    bhUpdateDebtModalBalance();
+    modal.style.display = 'flex';
+}
+
+function bhUpdateDebtModalBalance() {
+    const client = (document.getElementById('modalDebtClient')?.value || '').trim();
+    const box = document.getElementById('modalDebtCurrentBalanceBox');
+    if (!box) return;
+    const info = client ? bhComputeCustomerDebt(client, null, 'ALL') : { balance: 0 };
+    box.innerText = `المديونية الحالية: ${info.balance.toFixed(2)} ج.م`;
+}
+
+function bhSaveDebtPayment() {
+    const client = (document.getElementById('modalDebtClient')?.value || '').trim();
+    const amount = parseFloat(document.getElementById('modalDebtAmount')?.value) || 0;
+    const date = document.getElementById('modalDebtDate')?.value || new Date().toISOString().split('T')[0];
+    const method = document.getElementById('modalDebtMethod')?.value || 'cash';
+    const channel = document.getElementById('modalDebtChannel')?.value || 'shop';
+    const notes = (document.getElementById('modalDebtNotes')?.value || '').trim();
+
+    if (!client) { showToast('❌ يرجى إدخال اسم العميل.', 'error'); return; }
+    if (amount <= 0) { showToast('❌ يرجى إدخال مبلغ سداد صحيح أكبر من صفر.', 'error'); return; }
+
+    const pmtId = 'pmt_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const rec = {
+        id: pmtId,
+        client,
+        amount: Number(amount.toFixed(2)),
+        date,
+        method,
+        channel,
+        notes,
+        byUser: currentDelegate ? currentDelegate.name : 'admin',
+        byCode: currentDelegate ? currentDelegate.code : 'admin',
+        status: 'active',
+        createdAt: Date.now()
+    };
+    cloudDebtPayments[pmtId] = rec;
+    if (typeof db !== 'undefined' && db) {
+        db.ref('debtPayments/' + pmtId).set(rec).catch(() => {});
+    }
+    document.getElementById('debtPaymentModal').style.display = 'none';
+    showToast(`✅ تم تسجيل سداد ${amount.toFixed(2)} ج.م من العميل (${client}).`, 'success');
+    bhUpdateInvoiceDebtBox();
+    bhRenderCustomerDebts();
+}
+
+function bhCancelDebtPayment(pmtId) {
+    if (!(isSuperAdmin() || hasPerm('cust_debt_pay'))) {
+        showToast('❌ لا تملك صلاحية إلغاء السدادات.', 'error');
+        return;
+    }
+    if (!confirm('هل تريد بالتأكيد إلغاء هذا السداد؟ ستُعاد قيمته إلى مديونية العميل تلقائياً.')) return;
+    if (cloudDebtPayments[pmtId]) {
+        cloudDebtPayments[pmtId].status = 'cancelled';
+        if (typeof db !== 'undefined' && db) {
+            db.ref('debtPayments/' + pmtId + '/status').set('cancelled').catch(() => {});
+        }
+        showToast('✅ تم إلغاء السداد وتحديث المديونية.', 'success');
+        bhUpdateInvoiceDebtBox();
+        bhRenderCustomerDebts();
+    }
+}
+
+function bhRenderCustomerDebts() {
+    const tbody = document.getElementById('customerDebtsTableBody');
+    const logBody = document.getElementById('debtPaymentsLogBody');
+    if (!tbody) return;
+
+    const search = (document.getElementById('debtSearchClient')?.value || '').trim().toLowerCase();
+    const chFilter = (document.getElementById('debtFilterChannel')?.value || 'ALL');
+    const stFilter = (document.getElementById('debtFilterStatus')?.value || 'owed');
+
+    const clientsSet = new Set();
+    (cloudSales || []).forEach(s => { if (s && s.status !== 'cancelled' && s.client) clientsSet.add(String(s.client).trim()); });
+    Object.values(cloudDebtPayments || {}).forEach(p => { if (p && p.status !== 'cancelled' && p.client) clientsSet.add(String(p.client).trim()); });
+
+    let totalOwed = 0, owedCount = 0;
+    const rows = [];
+    clientsSet.forEach(cName => {
+        if (search && !cName.toLowerCase().includes(search)) return;
+        const info = bhComputeCustomerDebt(cName, null, chFilter);
+        if (info.channels.size > 0) {
+            const hasAllowedCh = Array.from(info.channels).some(ch => bhCanUserViewChannel(ch));
+            if (!hasAllowedCh) return;
+        }
+        if (stFilter === 'owed' && info.balance <= 0.01) return;
+        if (info.balance > 0.01) { totalOwed += info.balance; owedCount++; }
+        rows.push({ name: cName, ...info });
+    });
+    rows.sort((a, b) => b.balance - a.balance);
+
+    tbody.innerHTML = rows.length ? rows.map(r => {
+        const chHtml = Array.from(r.channels).map(ch => ch === 'shop'
+            ? '<span class="bh-channel-badge bh-channel-shop">🏪 المحل</span>'
+            : '<span class="bh-channel-badge bh-channel-delegate">🚚 مندوب</span>').join(' ');
+        return `<tr>
+            <td style="font-weight:bold;">${r.name}</td>
+            <td>${chHtml || '--'}</td>
+            <td>${r.billed.toFixed(2)}</td>
+            <td>${r.paidOnInvoices.toFixed(2)}</td>
+            <td>${r.separatePayments.toFixed(2)}</td>
+            <td style="font-weight:800; color:${r.balance > 0.01 ? '#b91c1c' : '#047857'};">${r.balance.toFixed(2)} ج.م</td>
+            <td><button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:4px 8px; font-size:11px;" onclick="bhOpenDebtPaymentModal('${r.name.replace(/'/g,"\\'")}')">💳 سداد</button></td>
+        </tr>`;
+    }).join('') : '<tr><td colspan="7" style="color:#64748b; padding:12px;">لا توجد مديونيات مطابقة للتصفية الحالية.</td></tr>';
+
+    let totalRepaid = 0;
+    const pmts = Object.values(cloudDebtPayments || {})
+        .filter(p => p && p.status !== 'cancelled')
+        .filter(p => chFilter === 'ALL' || p.channel === chFilter)
+        .filter(p => bhCanUserViewChannel(p.channel || 'delegate'))
+        .filter(p => !search || String(p.client || '').toLowerCase().includes(search))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    pmts.forEach(p => { totalRepaid += parseFloat(p.amount) || 0; });
+
+    if (logBody) {
+        logBody.innerHTML = pmts.length ? pmts.map(p => `<tr>
+            <td>${p.date || ''}</td>
+            <td style="font-weight:bold;">${p.client}</td>
+            <td style="font-weight:800; color:#047857;">${(parseFloat(p.amount) || 0).toFixed(2)}</td>
+            <td>${p.method === 'bank_transfer' ? 'تحويل بنكي' : (p.method === 'instapay' ? 'إنستا باي' : 'نقدي')}</td>
+            <td>${p.channel === 'shop' ? '<span class="bh-channel-badge bh-channel-shop">🏪 المحل</span>' : '<span class="bh-channel-badge bh-channel-delegate">🚚 مندوب</span>'}</td>
+            <td>${p.notes || ''}</td>
+            <td>${p.byUser || ''}</td>
+            <td><button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:3px 7px; font-size:10px;" onclick="bhCancelDebtPayment('${p.id}')">إلغاء</button></td>
+        </tr>`).join('') : '<tr><td colspan="8" style="color:#64748b; padding:10px;">لا توجد سدادات مسجلة.</td></tr>';
+    }
+
+    document.getElementById('debtKpiTotalOwed').innerText = totalOwed.toFixed(2) + ' ج.م';
+    document.getElementById('debtKpiClientsCount').innerText = String(owedCount);
+    document.getElementById('debtKpiTotalRepaid').innerText = totalRepaid.toFixed(2) + ' ج.م';
+}
+
+function bhExportCustomerDebtsExcel() {
+    if (typeof XLSX === 'undefined') { showToast('مكتبة Excel غير محملة.', 'error'); return; }
+    const data = [];
+    const chFilter = (document.getElementById('debtFilterChannel')?.value || 'ALL');
+    const clientsSet = new Set();
+    (cloudSales || []).forEach(s => { if (s && s.status !== 'cancelled' && s.client) clientsSet.add(String(s.client).trim()); });
+    clientsSet.forEach(c => {
+        const info = bhComputeCustomerDebt(c, null, chFilter);
+        data.push({
+            'العميل': c,
+            'إجمالي الفواتير': Number(info.billed.toFixed(2)),
+            'المدفوع بالفواتير': Number(info.paidOnInvoices.toFixed(2)),
+            'سدادات منفصلة': Number(info.separatePayments.toFixed(2)),
+            'المديونية المتبقية': Number(info.balance.toFixed(2))
+        });
+    });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'مديونيات العملاء');
+    XLSX.writeFile(wb, 'customer_debts_' + new Date().toISOString().split('T')[0] + '.xlsx');
+}
+
+// --- Profit Calculation Tab ---
+function bhInitAndRenderProfitCalc() {
+    const fFrom = document.getElementById('profitFilterFrom');
+    const fTo = document.getElementById('profitFilterTo');
+    if (fFrom && !fFrom.value) {
+        const d = new Date();
+        fFrom.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
+    }
+    if (fTo && !fTo.value) fTo.value = new Date().toISOString().split('T')[0];
+
+    const uSel = document.getElementById('profitFilterUser');
+    if (uSel && uSel.options.length <= 1) {
+        Object.keys(cloudDelegates || {}).forEach(code => {
+            const opt = document.createElement('option');
+            opt.value = code;
+            opt.innerText = (cloudDelegates[code]?.name || code);
+            uSel.appendChild(opt);
+        });
+    }
+    const pSel = document.getElementById('profitFilterProduct');
+    if (pSel && pSel.options.length <= 1) {
+        (products || []).forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.code;
+            opt.innerText = p.name;
+            pSel.appendChild(opt);
+        });
+    }
+    bhRenderProfitCalc();
+}
+
+function bhRenderProfitCalc() {
+    const fromD = document.getElementById('profitFilterFrom')?.value || '';
+    const toD = document.getElementById('profitFilterTo')?.value || '';
+    const chFilter = document.getElementById('profitFilterChannel')?.value || 'ALL';
+    const uFilter = document.getElementById('profitFilterUser')?.value || 'ALL';
+    const pFilter = document.getElementById('profitFilterProduct')?.value || 'ALL';
+    const extraExp = parseFloat(document.getElementById('profitExtraExpenses')?.value) || 0;
+
+    let revenue = 0, cost = 0, collected = 0, credit = 0, missingCostItems = 0;
+    const byProd = {};
+    const invRows = [];
+
+    (cloudSales || []).forEach(inv => {
+        if (!inv || inv.status === 'cancelled') return;
+        const ch = bhGetInvoiceChannel(inv);
+        if (!bhCanUserViewChannel(ch) || (chFilter !== 'ALL' && ch !== chFilter)) return;
+        if (fromD && (inv.date || '') < fromD) return;
+        if (toD && (inv.date || '') > toD) return;
+        if (uFilter !== 'ALL' && String(inv.delegateCode || '') !== String(uFilter)) return;
+
+        let invRev = 0, invCost = 0, matchedAnyItem = false;
+        const items = Array.isArray(inv.items) ? inv.items : [];
+        items.forEach(it => {
+            const prod = (products || []).find(p => String(p.code) === String(it.code) || p.name === it.name);
+            const pCode = prod ? String(prod.code) : String(it.code || it.name);
+            if (pFilter !== 'ALL' && pCode !== String(pFilter)) return;
+            matchedAnyItem = true;
+
+            const qtyCartons = (parseFloat(it.cartons) || 0) + ((parseFloat(it.ribbons) || 0) / 50);
+            const lineRev = parseFloat(it.totalPrice) || (qtyCartons * (parseFloat(it.price) || 0));
+            const unitCost = (typeof it.costPrice === 'number' && it.costPrice > 0)
+                ? it.costPrice
+                : ((prod && typeof prod.costPrice === 'number' && prod.costPrice > 0) ? prod.costPrice : null);
+            let lineCost = 0;
+            if (unitCost !== null) {
+                lineCost = qtyCartons * unitCost;
+            } else {
+                lineCost = lineRev; // fallback to 0 profit if costPrice not yet configured
+                missingCostItems++;
+            }
+            invRev += lineRev;
+            invCost += lineCost;
+
+            if (!byProd[pCode]) byProd[pCode] = { name: prod ? prod.name : (it.name || pCode), qty: 0, rev: 0, cost: 0 };
+            byProd[pCode].qty += qtyCartons;
+            byProd[pCode].rev += lineRev;
+            byProd[pCode].cost += lineCost;
+        });
+
+        if (pFilter !== 'ALL' && !matchedAnyItem) return;
+        if (items.length === 0 && pFilter === 'ALL') {
+            invRev = parseFloat(inv.total) || 0;
+            invCost = invRev;
+            missingCostItems++;
+        }
+
+        const invTotal = parseFloat(inv.total) || invRev;
+        const invPaid = (inv.paid !== undefined && inv.paid !== null) ? Math.min(invTotal, parseFloat(inv.paid) || 0) : invTotal;
+        const invCredit = Math.max(0, invTotal - invPaid);
+
+        revenue += invRev;
+        cost += invCost;
+        collected += (pFilter === 'ALL') ? invPaid : Math.min(invRev, invPaid);
+        credit += (pFilter === 'ALL') ? invCredit : 0;
+
+        invRows.push({
+            invNo: inv.invNo || inv.id,
+            date: inv.date || '',
+            client: inv.client || '',
+            ch,
+            user: inv.delegateName || inv.delegateCode || '',
+            rev: invRev,
+            cost: invCost,
+            profit: invRev - invCost,
+            paid: invPaid,
+            credit: invCredit
+        });
+    });
+
+    const gross = revenue - cost;
+    const margin = revenue > 0 ? (gross / revenue) * 100 : 0;
+    const net = gross - extraExp;
+
+    document.getElementById('profitKpiRevenue').innerText = revenue.toFixed(2) + ' ج.م';
+    document.getElementById('profitKpiCost').innerText = cost.toFixed(2) + ' ج.م';
+    document.getElementById('profitKpiGross').innerText = gross.toFixed(2) + ' ج.م';
+    document.getElementById('profitKpiMargin').innerText = margin.toFixed(1) + '%';
+    document.getElementById('profitKpiCollected').innerText = collected.toFixed(2) + ' ج.م';
+    document.getElementById('profitKpiCredit').innerText = credit.toFixed(2) + ' ج.م';
+    document.getElementById('profitKpiNet').innerText = net.toFixed(2) + ' ج.م';
+
+    const warn = document.getElementById('profitMissingCostWarn');
+    if (warn) {
+        if (missingCostItems > 0) {
+            warn.style.display = 'inline';
+            warn.innerText = `⚠️ يوجد ${missingCostItems} بند بدون سعر تكلفة — عدّل سعر التكلفة من تبويب المخزن لحساب الربح بدقة.`;
+        } else {
+            warn.style.display = 'none';
+        }
+    }
+
+    const pBody = document.getElementById('profitByProductBody');
+    if (pBody) {
+        const list = Object.values(byProd).sort((a, b) => (b.rev - b.cost) - (a.rev - a.cost));
+        pBody.innerHTML = list.length ? list.map(r => {
+            const pr = r.rev - r.cost;
+            const mg = r.rev > 0 ? (pr / r.rev) * 100 : 0;
+            return `<tr>
+                <td style="font-weight:bold;">${r.name}</td>
+                <td>${r.qty.toFixed(2)}</td>
+                <td>${r.rev.toFixed(2)}</td>
+                <td>${r.cost.toFixed(2)}</td>
+                <td style="font-weight:800; color:${pr >= 0 ? '#047857' : '#b91c1c'};">${pr.toFixed(2)}</td>
+                <td>${mg.toFixed(1)}%</td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="6" style="color:#64748b; padding:10px;">لا توجد مبيعات في الفترة المحددة.</td></tr>';
+    }
+
+    const iBody = document.getElementById('profitByInvoiceBody');
+    if (iBody) {
+        iBody.innerHTML = invRows.length ? invRows.map(r => `<tr>
+            <td>${r.invNo}</td>
+            <td>${r.date}</td>
+            <td>${r.client}</td>
+            <td>${r.ch === 'shop' ? '<span class="bh-channel-badge bh-channel-shop">🏪 المحل</span>' : '<span class="bh-channel-badge bh-channel-delegate">🚚 مندوب</span>'}</td>
+            <td>${r.user}</td>
+            <td>${r.rev.toFixed(2)}</td>
+            <td>${r.cost.toFixed(2)}</td>
+            <td style="font-weight:800; color:${r.profit >= 0 ? '#047857' : '#b91c1c'};">${r.profit.toFixed(2)}</td>
+            <td>${r.paid.toFixed(2)}</td>
+            <td style="color:${r.credit > 0.01 ? '#b91c1c' : '#64748b'};">${r.credit.toFixed(2)}</td>
+        </tr>`).join('') : '<tr><td colspan="10" style="color:#64748b; padding:10px;">لا توجد فواتير مطابقة للتصفية.</td></tr>';
+    }
+}
+
+function bhExportProfitExcel() {
+    if (typeof XLSX === 'undefined') { showToast('مكتبة Excel غير محملة.', 'error'); return; }
+    if (!(isSuperAdmin() || hasPerm('profit_export') || hasPerm('cust_export_excel'))) {
+        showToast('❌ لا تملك صلاحية تصدير تقارير الربح.', 'error');
+        return;
+    }
+    const fromD = document.getElementById('profitFilterFrom')?.value || '';
+    const toD = document.getElementById('profitFilterTo')?.value || '';
+    const wb = XLSX.utils.book_new();
+    const tbl = document.getElementById('profitByInvoiceBody');
+    const rows = [];
+    if (tbl) {
+        Array.from(tbl.querySelectorAll('tr')).forEach(tr => {
+            if (tr.cells.length < 10) return;
+            rows.push({
+                'رقم الفاتورة': tr.cells[0].innerText,
+                'التاريخ': tr.cells[1].innerText,
+                'العميل': tr.cells[2].innerText,
+                'القناة': tr.cells[3].innerText,
+                'المستخدم': tr.cells[4].innerText,
+                'المبيعات': parseFloat(tr.cells[5].innerText) || 0,
+                'التكلفة': parseFloat(tr.cells[6].innerText) || 0,
+                'الربح': parseFloat(tr.cells[7].innerText) || 0,
+                'المدفوع': parseFloat(tr.cells[8].innerText) || 0,
+                'الآجل': parseFloat(tr.cells[9].innerText) || 0
+            });
+        });
+    }
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'حساب الربح');
+    XLSX.writeFile(wb, `profit_report_${fromD || 'all'}_${toD || 'today'}.xlsx`);
+}
+
+
+// ==============================================================================
+// BLACK HORSE — IN-APP & WEBSITE CUSTOMER NOTIFICATIONS ENGINE
+// Supports: targeted single client / route / all, live toast + Web Notification API,
+// Firebase RTDB sync (customerNotifications), read receipts, auto-notify on debt/invoice.
+// ==============================================================================
+
+var cloudCustomerNotifications = {};
+var bhNotifInitialLoaded = false;
+var bhKnownNotifIds = new Set();
+
+const BH_NOTIF_TYPE_LABELS = {
+    general: '📢 عام',
+    debt: '💳 مديونية',
+    invoice: '🧾 فاتورة',
+    offer: '🎁 عرض خاص',
+    order: '🚚 طلب/شحنة'
+};
+
+function bhInitCustomerNotificationsListener() {
+    if (typeof db === 'undefined' || !db) return;
+    try {
+        db.ref('customerNotifications').on('value', snap => {
+            const val = snap.val() || {};
+            const ids = Object.keys(val);
+            if (bhNotifInitialLoaded && typeof currentPortalCustomer !== 'undefined' && currentPortalCustomer) {
+                ids.forEach(id => {
+                    if (!bhKnownNotifIds.has(id)) {
+                        const n = val[id];
+                        if (n && bhDoesNotifMatchCustomer(n, currentPortalCustomer)) {
+                            bhTriggerCustomerLiveNotification(n);
+                        }
+                    }
+                });
+            }
+            cloudCustomerNotifications = val;
+            bhKnownNotifIds = new Set(ids);
+            bhNotifInitialLoaded = true;
+            bhUpdateCustomerNotifBell();
+            const adminSec = document.getElementById('sectionCustomerNotifications');
+            if (adminSec && adminSec.style.display !== 'none') bhRenderAdminNotificationsLog();
+            const custModal = document.getElementById('bhCustNotifModal');
+            if (custModal && custModal.style.display !== 'none') bhRenderCustomerNotifList();
+        });
+    } catch (e) { console.warn('customerNotifications listener:', e); }
+}
+setTimeout(bhInitCustomerNotificationsListener, 1400);
+
+function bhGetPortalCustKey(cust) {
+    if (!cust) return '';
+    return String(cust.uid || cust.id || cust.phone || cust.name || '').replace(/[.#$\[\]/]/g, '_').trim();
+}
+
+function bhDoesNotifMatchCustomer(n, cust) {
+    if (!n || !cust || n.deleted) return false;
+    if (n.targetMode === 'ALL') return true;
+    if (n.targetMode === 'route') {
+        return String(n.targetRoute || '').trim() !== '' && String(n.targetRoute).trim() === String(cust.route || '').trim();
+    }
+    const target = String(n.targetClient || '').trim().toLowerCase();
+    const targetPhone = String(n.targetPhone || '').replace(/\D/g, '');
+    const cName = String(cust.name || '').trim().toLowerCase();
+    const cPhone = String(cust.phone || '').replace(/\D/g, '');
+    const cUid = String(cust.uid || '').trim();
+    if (target && cUid && target === cUid.toLowerCase()) return true;
+    if (target && cName && target === cName) return true;
+    if (targetPhone && cPhone && (cPhone === targetPhone || cPhone.endsWith(targetPhone) || targetPhone.endsWith(cPhone))) return true;
+    if (target && cPhone && target.replace(/\D/g, '') === cPhone) return true;
+    return false;
+}
+
+function bhTriggerCustomerLiveNotification(n) {
+    // 1. In-app / Website live banner
+    const banner = document.getElementById('bhCustNotifLiveBanner');
+    if (banner) {
+        document.getElementById('bhLiveBannerTitle').innerText = (BH_NOTIF_TYPE_LABELS[n.type] || '🔔 إشعار') + ' — ' + (n.title || 'إشعار جديد');
+        document.getElementById('bhLiveBannerBody').innerText = n.body || '';
+        banner.style.display = 'block';
+        clearTimeout(window._bhBannerTimer);
+        window._bhBannerTimer = setTimeout(() => { banner.style.display = 'none'; }, 8000);
+    }
+    // 2. Subtle vibration on mobile PWA
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
+    // 3. Native Browser / Device Notification (if permission granted)
+    try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(n.title || 'شركة بلاك هورس', {
+                body: n.body || '',
+                dir: 'rtl',
+                lang: 'ar'
+            });
+        }
+    } catch (_) {}
+}
+
+function bhUpdateCustomerNotifBell() {
+    const btn = document.getElementById('bhCustNotifBellBtn');
+    const badge = document.getElementById('bhCustNotifBadge');
+    if (!btn || !badge) return;
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    if (!cust) {
+        btn.style.display = 'none';
+        return;
+    }
+    btn.style.display = 'flex';
+    const cKey = bhGetPortalCustKey(cust);
+    let unread = 0;
+    Object.values(cloudCustomerNotifications || {}).forEach(n => {
+        if (bhDoesNotifMatchCustomer(n, cust)) {
+            if (!n.readBy || !n.readBy[cKey]) unread++;
+        }
+    });
+    if (unread > 0) {
+        badge.innerText = unread > 99 ? '99+' : String(unread);
+        badge.style.display = 'flex';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+// Keep bell visibility in sync when customer logs in/out
+setInterval(bhUpdateCustomerNotifBell, 2500);
+
+function bhOpenCustomerNotifModal() {
+    const modal = document.getElementById('bhCustNotifModal');
+    if (!modal) return;
+    const banner = document.getElementById('bhCustNotifLiveBanner');
+    if (banner) banner.style.display = 'none';
+    const pushBtn = document.getElementById('bhBtnEnableDevicePush');
+    if (pushBtn) {
+        if (!('Notification' in window)) {
+            pushBtn.innerText = 'ℹ️ المتصفح لا يدعم إشعارات الجهاز';
+            pushBtn.disabled = true;
+        } else if (Notification.permission === 'granted') {
+            pushBtn.innerText = '✅ إشعارات الجهاز مفعلة';
+            pushBtn.disabled = true;
+        } else {
+            pushBtn.innerText = '🔔 تفعيل إشعارات الجهاز';
+            pushBtn.disabled = false;
+        }
+    }
+    bhRenderCustomerNotifList();
+    modal.style.display = 'flex';
+}
+
+function bhRequestBrowserNotifPermission() {
+    if (!('Notification' in window)) return;
+    Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+            if (typeof showToast === 'function') showToast('✅ تم تفعيل إشعارات الجهاز بنجاح.', 'success');
+            const btn = document.getElementById('bhBtnEnableDevicePush');
+            if (btn) { btn.innerText = '✅ إشعارات الجهاز مفعلة'; btn.disabled = true; }
+        } else {
+            if (typeof showToast === 'function') showToast('⚠️ لم يتم منح إذن إشعارات المتصفح — ستستمر الإشعارات بالظهور داخل الموقع.', 'warning');
+        }
+    });
+}
+
+function bhRenderCustomerNotifList() {
+    const box = document.getElementById('bhCustNotifListBox');
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    if (!box || !cust) return;
+    const cKey = bhGetPortalCustKey(cust);
+    const items = Object.values(cloudCustomerNotifications || {})
+        .filter(n => bhDoesNotifMatchCustomer(n, cust))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (!items.length) {
+        box.innerHTML = '<div style="text-align:center; color:#64748b; padding:24px; font-size:13px;">لا توجد إشعارات حالياً.</div>';
+        return;
+    }
+    box.innerHTML = items.map(n => {
+        const isUnread = !n.readBy || !n.readBy[cKey];
+        const dt = n.createdAt ? new Date(n.createdAt).toLocaleString('ar-EG') : '';
+        return `<div class="bh-notif-item ${isUnread ? 'unread' : ''}" onclick="bhMarkSingleCustNotifRead('${n.id}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                <span class="bh-notif-type-badge">${BH_NOTIF_TYPE_LABELS[n.type] || '📢 عام'}</span>
+                <span style="font-size:10px; color:#64748b;">${dt}</span>
+            </div>
+            <div style="font-weight:800; font-size:13px; color:#0f172a; margin-bottom:2px;">${n.title || ''}</div>
+            <div style="font-size:12px; color:#334155; white-space:pre-wrap;">${n.body || ''}</div>
+            ${isUnread ? '<div style="font-size:10px; color:#2563eb; font-weight:bold; margin-top:4px;">• جديد — اضغط للتحديد كمقروء</div>' : ''}
+        </div>`;
+    }).join('');
+}
+
+function bhMarkSingleCustNotifRead(notifId) {
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    if (!cust || !cloudCustomerNotifications[notifId]) return;
+    const cKey = bhGetPortalCustKey(cust);
+    if (!cloudCustomerNotifications[notifId].readBy) cloudCustomerNotifications[notifId].readBy = {};
+    cloudCustomerNotifications[notifId].readBy[cKey] = Date.now();
+    if (typeof db !== 'undefined' && db) {
+        db.ref('customerNotifications/' + notifId + '/readBy/' + cKey).set(Date.now()).catch(() => {});
+    }
+    bhUpdateCustomerNotifBell();
+    bhRenderCustomerNotifList();
+}
+
+function bhMarkAllCustNotifsRead() {
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    if (!cust) return;
+    const cKey = bhGetPortalCustKey(cust);
+    const now = Date.now();
+    Object.values(cloudCustomerNotifications || {}).forEach(n => {
+        if (bhDoesNotifMatchCustomer(n, cust) && (!n.readBy || !n.readBy[cKey])) {
+            if (!n.readBy) n.readBy = {};
+            n.readBy[cKey] = now;
+            if (typeof db !== 'undefined' && db) {
+                db.ref('customerNotifications/' + n.id + '/readBy/' + cKey).set(now).catch(() => {});
+            }
+        }
+    });
+    bhUpdateCustomerNotifBell();
+    bhRenderCustomerNotifList();
+}
+
+// --- Admin / ERP Side: Send & Manage Notifications ---
+function bhInitCustomerNotifTabUI() {
+    const dl = document.getElementById('bhNotifClientsDatalist');
+    if (dl) {
+        const names = new Set();
+        Object.values(portalCustomersDB || {}).forEach(c => { if (c && c.name) names.add(c.name); });
+        Object.keys(cloudClients || {}).forEach(c => names.add(c));
+        (cloudSales || []).forEach(s => { if (s && s.client) names.add(String(s.client).trim()); });
+        dl.innerHTML = Array.from(names).sort().map(n => `<option value="${String(n).replace(/"/g,'&quot;')}">`).join('');
+    }
+    const rSel = document.getElementById('notifTargetRoute');
+    if (rSel) {
+        const routes = new Set();
+        Object.values(portalCustomersDB || {}).forEach(c => { if (c && c.route) routes.add(c.route); });
+        if (typeof masterRoutes !== 'undefined' && Array.isArray(masterRoutes)) masterRoutes.forEach(r => routes.add(r));
+        rSel.innerHTML = Array.from(routes).filter(Boolean).sort().map(r => `<option value="${r}">${r}</option>`).join('');
+    }
+    bhRenderAdminNotificationsLog();
+}
+
+function bhOnNotifTargetModeChange() {
+    const mode = document.getElementById('notifTargetMode')?.value || 'single';
+    const singleWrap = document.getElementById('notifSingleClientWrap');
+    const routeWrap = document.getElementById('notifRouteWrap');
+    if (singleWrap) singleWrap.style.display = (mode === 'single') ? 'block' : 'none';
+    if (routeWrap) routeWrap.style.display = (mode === 'route') ? 'block' : 'none';
+}
+
+function bhApplyNotifTemplate(tpl) {
+    const client = (document.getElementById('notifTargetClient')?.value || '').trim();
+    const titleEl = document.getElementById('notifTitleInput');
+    const bodyEl = document.getElementById('notifBodyInput');
+    const typeEl = document.getElementById('notifTypeSelect');
+    if (!titleEl || !bodyEl) return;
+
+    if (tpl === 'debt') {
+        const debt = (client && typeof bhComputeCustomerDebt === 'function') ? bhComputeCustomerDebt(client, null, 'ALL').balance : 0;
+        if (typeEl) typeEl.value = 'debt';
+        titleEl.value = 'تذكير بالمديونية المستحقة';
+        bodyEl.value = debt > 0
+            ? `عميلنا العزيز ${client}، نود تذكيركم بأن إجمالي المديونية المستحقة حالياً هو ${debt.toFixed(2)} ج.م. نرجو التواصل لترتيب السداد. شكراً لتعاملكم مع شركة بلاك هورس.`
+            : `عميلنا العزيز${client ? ' ' + client : ''}، نود تذكيركم بمراجعة الحساب وسداد الرصيد المستحق. شكراً لتعاملكم مع شركة بلاك هورس.`;
+    } else if (tpl === 'thanks') {
+        if (typeEl) typeEl.value = 'invoice';
+        titleEl.value = 'شكراً لتعاملكم معنا';
+        bodyEl.value = `عميلنا العزيز${client ? ' ' + client : ''}، نشكركم على طلبكم وثقتكم بشركة بلاك هورس.`;
+    } else if (tpl === 'offer') {
+        if (typeEl) typeEl.value = 'offer';
+        titleEl.value = 'عرض خاص لك من بلاك هورس';
+        bodyEl.value = `عميلنا العزيز${client ? ' ' + client : ''}، يسعدنا إبلاغكم بتوفر عرض خاص لفترة محدودة. تواصل معنا الآن للاستفادة!`;
+    }
+}
+
+function bhSendNotificationDirect({ targetMode, targetClient, targetPhone, targetRoute, type, title, body }) {
+    const id = 'notif_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const rec = {
+        id,
+        targetMode: targetMode || 'single',
+        targetClient: targetClient || '',
+        targetPhone: targetPhone || '',
+        targetRoute: targetRoute || '',
+        type: type || 'general',
+        title: title || 'إشعار جديد',
+        body: body || '',
+        byUser: (typeof currentDelegate !== 'undefined' && currentDelegate) ? currentDelegate.name : 'admin',
+        createdAt: Date.now(),
+        readBy: {}
+    };
+    cloudCustomerNotifications[id] = rec;
+    if (typeof db !== 'undefined' && db) {
+        db.ref('customerNotifications/' + id).set(rec).catch(() => {});
+    }
+    return rec;
+}
+
+function bhSendCustomerNotification() {
+    if (!(isSuperAdmin() || hasPerm('cust_notif_send'))) {
+        showToast('❌ لا تملك صلاحية إرسال إشعارات للعملاء.', 'error');
+        return;
+    }
+    const mode = document.getElementById('notifTargetMode')?.value || 'single';
+    const client = (document.getElementById('notifTargetClient')?.value || '').trim();
+    const route = (document.getElementById('notifTargetRoute')?.value || '').trim();
+    const type = document.getElementById('notifTypeSelect')?.value || 'general';
+    const title = (document.getElementById('notifTitleInput')?.value || '').trim();
+    const body = (document.getElementById('notifBodyInput')?.value || '').trim();
+
+    if (mode === 'single' && !client) { showToast('❌ يرجى تحديد اسم العميل أو هاتفه.', 'error'); return; }
+    if (mode === 'route' && !route) { showToast('❌ يرجى اختيار خط السير.', 'error'); return; }
+    if (!title || !body) { showToast('❌ يرجى كتابة عنوان ونص الإشعار.', 'error'); return; }
+
+    let phone = (typeof cloudClientsPhones !== 'undefined' && cloudClientsPhones[client]) ? cloudClientsPhones[client] : '';
+    if (!phone && typeof portalCustomersDB === 'object') {
+        const match = Object.values(portalCustomersDB).find(c => c && c.name === client);
+        if (match && match.phone) phone = match.phone;
+    }
+
+    bhSendNotificationDirect({ targetMode: mode, targetClient: client, targetPhone: phone, targetRoute: route, type, title, body });
+    document.getElementById('notifTitleInput').value = '';
+    document.getElementById('notifBodyInput').value = '';
+    showToast('✅ تم إرسال الإشعار للعميل عبر الموقع والأبلكيشن.', 'success');
+    bhRenderAdminNotificationsLog();
+}
+
+function bhDeleteCustomerNotification(id) {
+    if (!(isSuperAdmin() || hasPerm('cust_notif_view') || hasPerm('cust_notif_send'))) return;
+    if (!confirm('حذف هذا الإشعار من سجل العملاء؟')) return;
+    delete cloudCustomerNotifications[id];
+    if (typeof db !== 'undefined' && db) {
+        db.ref('customerNotifications/' + id).remove().catch(() => {});
+    }
+    bhRenderAdminNotificationsLog();
+}
+
+function bhRenderAdminNotificationsLog() {
+    const tbody = document.getElementById('adminNotificationsLogBody');
+    if (!tbody) return;
+    const list = Object.values(cloudCustomerNotifications || {})
+        .filter(n => n && !n.deleted)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b; padding:12px;">لا توجد إشعارات مرسلة بعد.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = list.map(n => {
+        const dt = n.createdAt ? new Date(n.createdAt).toLocaleString('ar-EG') : '';
+        const targetLabel = n.targetMode === 'ALL'
+            ? '📢 كل العملاء'
+            : (n.targetMode === 'route' ? `🛣️ خط: ${n.targetRoute}` : `👤 ${n.targetClient}`);
+        const readCount = n.readBy ? Object.keys(n.readBy).length : 0;
+        return `<tr>
+            <td style="font-size:10.5px;">${dt}</td>
+            <td style="font-weight:bold;">${targetLabel}</td>
+            <td><span class="bh-notif-type-badge">${BH_NOTIF_TYPE_LABELS[n.type] || n.type}</span></td>
+            <td style="font-weight:bold;">${n.title || ''}</td>
+            <td style="font-size:11px; max-width:220px;">${n.body || ''}</td>
+            <td>${n.byUser || ''}</td>
+            <td style="font-weight:bold; color:${readCount > 0 ? '#047857' : '#64748b'};">${readCount} قراءة</td>
+            <td><button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:3px 7px; font-size:10px;" onclick="bhDeleteCustomerNotification('${n.id}')">حذف</button></td>
+        </tr>`;
+    }).join('');
+}
+
+// Hook switchTab to handle 'customerNotifications'
+const _bhOrigSwitchTabNotif = typeof switchTab === 'function' ? switchTab : null;
+switchTab = function(tabKey) {
+    const notifSec = document.getElementById('sectionCustomerNotifications');
+    if (notifSec) notifSec.style.display = 'none';
+    if (tabKey === 'customerNotifications') {
+        if (!(isSuperAdmin() || hasPerm('cust_notif_send') || hasPerm('cust_notif_view'))) {
+            showToast('❌ لا تملك صلاحية إدارة إشعارات العملاء.', 'error');
+            return;
+        }
+        document.querySelectorAll('[id^="section"]').forEach(sec => {
+            if (sec.id !== 'sectionCustomerNotifications') sec.style.display = 'none';
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.getElementById('tabCustomerNotifications');
+        if (activeBtn) activeBtn.classList.add('active');
+        if (notifSec) notifSec.style.display = 'block';
+        bhInitCustomerNotifTabUI();
+        return;
+    }
+    if (_bhOrigSwitchTabNotif) _bhOrigSwitchTabNotif(tabKey);
+};
+
+// Auto-notify customer when debt payment is saved (if checkbox checked)
+const _bhOrigSaveDebtPaymentNotif = typeof bhSaveDebtPayment === 'function' ? bhSaveDebtPayment : null;
+bhSaveDebtPayment = function() {
+    const shouldNotify = !!document.getElementById('modalDebtSendNotif')?.checked;
+    const client = (document.getElementById('modalDebtClient')?.value || '').trim();
+    const amount = parseFloat(document.getElementById('modalDebtAmount')?.value) || 0;
+    if (_bhOrigSaveDebtPaymentNotif) _bhOrigSaveDebtPaymentNotif();
+    if (shouldNotify && client && amount > 0) {
+        const remaining = typeof bhComputeCustomerDebt === 'function' ? bhComputeCustomerDebt(client, null, 'ALL').balance : 0;
+        bhSendNotificationDirect({
+            targetMode: 'single',
+            targetClient: client,
+            type: 'debt',
+            title: 'تأكيد استلام سداد',
+            body: `تم استلام مبلغ ${amount.toFixed(2)} ج.م من حسابكم بنجاح. المديونية المتبقية الحالية: ${remaining.toFixed(2)} ج.م. شكراً لتعاملكم مع شركة بلاك هورس.`
+        });
+    }
+};
+
+// Auto-notify customer on invoice save (if checkbox checked)
+const _bhOrigCreateInvoiceObjNotif = typeof createInvoiceObject === 'function' ? createInvoiceObject : null;
+createInvoiceObject = async function() {
+    const inv = _bhOrigCreateInvoiceObjNotif ? await _bhOrigCreateInvoiceObjNotif() : null;
+    if (inv && document.getElementById('invAutoSendNotif')?.checked) {
+        bhSendNotificationDirect({
+            targetMode: 'single',
+            targetClient: inv.client || '',
+            targetPhone: inv.phone || '',
+            type: 'invoice',
+            title: `فاتورة جديدة رقم #${inv.invNo || ''}`,
+            body: `تم إصدار فاتورة بقيمة ${(inv.total || 0).toFixed(2)} ج.م | المدفوع: ${(inv.paid || 0).toFixed(2)} ج.م | المديونية المتبقية: ${(inv.remainingDebt || 0).toFixed(2)} ج.م.`
+        });
+    }
+    return inv;
+};
+
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -21176,6 +23131,214 @@ if ('serviceWorker' in navigator) {
 .btn:active { transform: scale(0.98); }
 .tab-btn { border-radius: 10px !important; box-shadow: 0 2px 5px rgba(15,23,42,0.06); transition: all 0.15s ease; }
 .tab-btn.active { box-shadow: 0 4px 12px rgba(37,99,235,0.28) !important; transform: translateY(-1px); }
+
+/* ==================== BLACK HORSE: Shop POS Mode, Debts & Profit ==================== */
+#sectionInvoice.shop-pos-mode {
+    background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 120px);
+    border: 2px solid #0284c7;
+    border-radius: 12px;
+    padding: 12px;
+}
+#sectionInvoice.shop-pos-mode #vehicleMandatoryBox {
+    display: none !important;
+}
+#sectionInvoice.shop-pos-mode #delegateTodaySummary {
+    background: #0f172a;
+    color: #fff;
+    border-color: #1e293b;
+}
+#sectionInvoice.shop-pos-mode #manualBarcodeInput {
+    font-size: 15px !important;
+    padding: 11px !important;
+    border: 2.5px solid #0284c7 !important;
+    background: #e0f2fe !important;
+}
+.bh-mode-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: bold;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    color: #0f172a;
+}
+.bh-mode-banner.is-shop {
+    background: linear-gradient(135deg, #0284c7, #0f766e);
+    color: #fff;
+    border-color: #0369a1;
+}
+.bh-debt-box {
+    background: #fff7ed;
+    border: 2px solid #fb923c;
+    border-radius: 10px;
+    padding: 12px;
+    margin: 10px 0;
+}
+.bh-debt-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.bh-debt-kpi {
+    background: #fff;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    padding: 7px 9px;
+    text-align: center;
+}
+.bh-debt-kpi .lbl {
+    font-size: 10.5px;
+    color: #64748b;
+    font-weight: bold;
+}
+.bh-debt-kpi .val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+}
+.bh-debt-kpi.is-due { background: #fef2f2; border-color: #fca5a5; }
+.bh-debt-kpi.is-due .val { color: #b91c1c; }
+.bh-debt-kpi.is-ok { background: #ecfdf5; border-color: #6ee7b7; }
+.bh-debt-kpi.is-ok .val { color: #047857; }
+.bh-channel-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.bh-channel-shop { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+.bh-channel-delegate { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+.bh-profit-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+.bh-profit-kpi {
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+}
+.bh-profit-kpi .lbl { font-size: 11px; color: #475569; font-weight: bold; }
+.bh-profit-kpi .val { font-size: 16px; font-weight: 800; margin-top: 4px; color: #0f172a; }
+.bh-allowed-prods-box {
+    max-height: 180px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 4px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    padding: 6px;
+    border-radius: 6px;
+}
+.bh-allowed-prods-box label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: bold;
+    background: #f8fafc;
+    padding: 4px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 0;
+}
+
+/* ==================== Customer In-App & Website Notifications ==================== */
+#bhCustNotifBellBtn {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    z-index: 9990;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: linear-gradient(135deg, #2563eb, #0f766e);
+    color: #fff;
+    font-size: 24px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+    transition: transform 0.15s ease;
+}
+#bhCustNotifBellBtn:hover { transform: scale(1.06); }
+#bhCustNotifBadge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+}
+#bhCustNotifLiveBanner {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10050;
+    max-width: 92vw;
+    width: 420px;
+    background: #0f172a;
+    color: #fff;
+    border: 2px solid #38bdf8;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.55);
+    display: none;
+    direction: rtl;
+    text-align: right;
+    cursor: pointer;
+}
+.bh-notif-item {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.bh-notif-item.unread {
+    background: #eff6ff;
+    border-color: #60a5fa;
+    border-right: 4px solid #2563eb;
+}
+.bh-notif-type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
 </style>
 <script>
 // ==================== Live In-App Camera Modal ====================
