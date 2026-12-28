@@ -2982,8 +2982,23 @@ html {
                     <label style="font-size:11.5px; font-weight:bold;">نص الإشعار:</label>
                     <textarea id="notifBodyInput" rows="3" placeholder="اكتب نص الإشعار الذي سيظهر للعميل داخل الموقع والأبلكيشن..." style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-family:inherit; font-size:13px;"></textarea>
                 </div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-bottom:8px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">🖼️ رابط صورة العرض (اختياري):</label>
+                        <input type="url" id="notifImageUrlInput" placeholder="https://.../offer.jpg">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">🔘 نص زر الإجراء (اختياري):</label>
+                        <input type="text" id="notifActionLabelInput" placeholder="مثال: اطلب الآن / تفاصيل العرض">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px; font-weight:bold;">🔗 رابط الزر (اختياري):</label>
+                        <input type="url" id="notifActionUrlInput" placeholder="https://... (اتركه فارغاً لفتح الإشعارات)">
+                    </div>
+                </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:9px 18px;" onclick="bhSendCustomerNotification()">🚀 إرسال الإشعار الآن</button>
+                    <button type="button" class="btn" style="width:auto; margin:0; padding:9px 14px; background:#1877f2; color:#fff;" onclick="bhPreviewFbStyleNotification()">👁️ معاينة شكل الإشعار</button>
                     <span id="notifSendStatusHint" style="font-size:11px; color:#0369a1; font-weight:bold;">ℹ️ يظهر الإشعار فورياً داخل الموقع والأبلكيشن مع تنبيه المتصفح/الجهاز عند تفعيل العميل للإذن.</span>
                 </div>
             </div>
@@ -5286,12 +5301,22 @@ html {
         <span id="bhCustNotifBadge">0</span>
     </button>
 
-    <div id="bhCustNotifLiveBanner" onclick="bhOpenCustomerNotifModal()">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
-            <b id="bhLiveBannerTitle" style="font-size:13px; color:#38bdf8;">🔔 إشعار جديد</b>
-            <span style="font-size:10px; color:#94a3b8;">اضغط للعرض</span>
+    <div id="bhCustNotifLiveBanner" onclick="bhOnLiveBannerClick(event)">
+        <div class="bh-fb-notif-head">
+            <div class="bh-fb-notif-avatar">🐎</div>
+            <div style="min-width:0; flex:1;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <b style="font-size:12.5px; color:#1877f2;">بلاك هورس</b>
+                    <span id="bhLiveBannerType" style="font-size:10px; background:#eff6ff; color:#1d4ed8; padding:1px 6px; border-radius:999px; font-weight:bold;">🎁 عرض</span>
+                    <span style="font-size:10px; color:#64748b;">• الآن</span>
+                </div>
+                <div id="bhLiveBannerTitle" style="font-size:13px; font-weight:800; color:#0f172a; margin-top:2px;"></div>
+            </div>
+            <button type="button" class="bh-fb-notif-close" onclick="event.stopPropagation(); document.getElementById('bhCustNotifLiveBanner').style.display='none';" title="إغلاق">×</button>
         </div>
-        <div id="bhLiveBannerBody" style="font-size:12px; color:#f8fafc;"></div>
+        <div id="bhLiveBannerBody" style="font-size:12.5px; color:#334155; margin-top:6px; line-height:1.45; white-space:pre-wrap;"></div>
+        <img id="bhLiveBannerImg" src="" alt="صورة العرض">
+        <button type="button" id="bhLiveBannerActionBtn" onclick="bhOnLiveBannerActionClick(event)">عرض التفاصيل</button>
     </div>
 
     <div id="bhCustNotifModal" class="modal-bg" style="display:none; z-index:10040;">
@@ -22772,26 +22797,106 @@ function bhDoesNotifMatchCustomer(n, cust) {
     return false;
 }
 
+var _bhActiveLiveNotif = null;
+
+function bhPlayNotifChime() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+    } catch (_) {}
+}
+
+function bhOnLiveBannerClick(e) {
+    if (_bhActiveLiveNotif && _bhActiveLiveNotif.actionUrl) {
+        window.open(_bhActiveLiveNotif.actionUrl, '_blank');
+        document.getElementById('bhCustNotifLiveBanner').style.display = 'none';
+        return;
+    }
+    bhOpenCustomerNotifModal();
+}
+
+function bhOnLiveBannerActionClick(e) {
+    e.stopPropagation();
+    bhOnLiveBannerClick(e);
+}
+
+function bhPreviewFbStyleNotification() {
+    const type = document.getElementById('notifTypeSelect')?.value || 'offer';
+    const title = (document.getElementById('notifTitleInput')?.value || '').trim() || 'عرض خاص اليوم من بلاك هورس 🔥';
+    const body = (document.getElementById('notifBodyInput')?.value || '').trim() || 'خصم مميز لفترة محدودة على الطلبات الجديدة — اطلب الآن قبل نفاد الكمية!';
+    const imageUrl = (document.getElementById('notifImageUrlInput')?.value || '').trim();
+    const actionLabel = (document.getElementById('notifActionLabelInput')?.value || '').trim();
+    const actionUrl = (document.getElementById('notifActionUrlInput')?.value || '').trim();
+    bhTriggerCustomerLiveNotification({ type, title, body, imageUrl, actionLabel, actionUrl });
+}
+
 function bhTriggerCustomerLiveNotification(n) {
-    // 1. In-app / Website live banner
+    _bhActiveLiveNotif = n || null;
+    // 1. Facebook-style heads-up banner sliding from top
     const banner = document.getElementById('bhCustNotifLiveBanner');
     if (banner) {
-        document.getElementById('bhLiveBannerTitle').innerText = (BH_NOTIF_TYPE_LABELS[n.type] || '🔔 إشعار') + ' — ' + (n.title || 'إشعار جديد');
+        const typeEl = document.getElementById('bhLiveBannerType');
+        if (typeEl) typeEl.innerText = BH_NOTIF_TYPE_LABELS[n.type] || '🔔 إشعار';
+        document.getElementById('bhLiveBannerTitle').innerText = n.title || 'إشعار جديد';
         document.getElementById('bhLiveBannerBody').innerText = n.body || '';
+        const imgEl = document.getElementById('bhLiveBannerImg');
+        if (imgEl) {
+            if (n.imageUrl) {
+                imgEl.src = n.imageUrl;
+                imgEl.style.display = 'block';
+            } else {
+                imgEl.style.display = 'none';
+            }
+        }
+        const actBtn = document.getElementById('bhLiveBannerActionBtn');
+        if (actBtn) {
+            if (n.actionLabel) {
+                actBtn.innerText = n.actionLabel;
+                actBtn.style.display = 'block';
+            } else {
+                actBtn.style.display = 'none';
+            }
+        }
+        banner.style.display = 'none';
+        void banner.offsetWidth; // restart slide-down animation
         banner.style.display = 'block';
         clearTimeout(window._bhBannerTimer);
-        window._bhBannerTimer = setTimeout(() => { banner.style.display = 'none'; }, 8000);
+        window._bhBannerTimer = setTimeout(() => { banner.style.display = 'none'; }, 10000);
     }
-    // 2. Subtle vibration on mobile PWA
+    // 2. Chime + subtle mobile vibration
+    bhPlayNotifChime();
     try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
-    // 3. Native Browser / Device Notification (if permission granted)
+    // 3. Native OS / Top-Shade Push Notification (prefers ServiceWorker on Android/Chrome)
     try {
         if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(n.title || 'شركة بلاك هورس', {
+            const opts = {
                 body: n.body || '',
                 dir: 'rtl',
-                lang: 'ar'
-            });
+                lang: 'ar',
+                vibrate: [150, 75, 150],
+                tag: n.id || 'bh-offer',
+                renotify: true
+            };
+            if (n.imageUrl) opts.image = n.imageUrl;
+            if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+                navigator.serviceWorker.ready.then(reg => {
+                    reg.showNotification(n.title || 'شركة بلاك هورس', opts);
+                }).catch(() => new Notification(n.title || 'شركة بلاك هورس', opts));
+            } else {
+                new Notification(n.title || 'شركة بلاك هورس', opts);
+            }
         }
     } catch (_) {}
 }
@@ -22881,6 +22986,8 @@ function bhRenderCustomerNotifList() {
             </div>
             <div style="font-weight:800; font-size:13px; color:#0f172a; margin-bottom:2px;">${n.title || ''}</div>
             <div style="font-size:12px; color:#334155; white-space:pre-wrap;">${n.body || ''}</div>
+            ${n.imageUrl ? `<img src="${n.imageUrl}" alt="صورة العرض" style="width:100%; max-height:150px; object-fit:cover; border-radius:8px; margin-top:6px; border:1px solid #e2e8f0;">` : ''}
+            ${n.actionLabel ? `<a href="${n.actionUrl || '#'}" ${n.actionUrl ? 'target="_blank"' : ''} onclick="event.stopPropagation();" style="display:inline-block; margin-top:6px; background:#1877f2; color:#fff; padding:5px 12px; border-radius:6px; font-size:11.5px; font-weight:bold; text-decoration:none;">${n.actionLabel}</a>` : ''}
             ${isUnread ? '<div style="font-size:10px; color:#2563eb; font-weight:bold; margin-top:4px;">• جديد — اضغط للتحديد كمقروء</div>' : ''}
         </div>`;
     }).join('');
@@ -22970,7 +23077,7 @@ function bhApplyNotifTemplate(tpl) {
     }
 }
 
-function bhSendNotificationDirect({ targetMode, targetClient, targetPhone, targetRoute, type, title, body }) {
+function bhSendNotificationDirect({ targetMode, targetClient, targetPhone, targetRoute, type, title, body, imageUrl, actionLabel, actionUrl }) {
     const id = 'notif_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     const rec = {
         id,
@@ -22981,6 +23088,9 @@ function bhSendNotificationDirect({ targetMode, targetClient, targetPhone, targe
         type: type || 'general',
         title: title || 'إشعار جديد',
         body: body || '',
+        imageUrl: imageUrl || '',
+        actionLabel: actionLabel || '',
+        actionUrl: actionUrl || '',
         byUser: (typeof currentDelegate !== 'undefined' && currentDelegate) ? currentDelegate.name : 'admin',
         createdAt: Date.now(),
         readBy: {}
@@ -23014,9 +23124,15 @@ function bhSendCustomerNotification() {
         if (match && match.phone) phone = match.phone;
     }
 
-    bhSendNotificationDirect({ targetMode: mode, targetClient: client, targetPhone: phone, targetRoute: route, type, title, body });
+    const imageUrl = (document.getElementById('notifImageUrlInput')?.value || '').trim();
+    const actionLabel = (document.getElementById('notifActionLabelInput')?.value || '').trim();
+    const actionUrl = (document.getElementById('notifActionUrlInput')?.value || '').trim();
+    bhSendNotificationDirect({ targetMode: mode, targetClient: client, targetPhone: phone, targetRoute: route, type, title, body, imageUrl, actionLabel, actionUrl });
     document.getElementById('notifTitleInput').value = '';
     document.getElementById('notifBodyInput').value = '';
+    if (document.getElementById('notifImageUrlInput')) document.getElementById('notifImageUrlInput').value = '';
+    if (document.getElementById('notifActionLabelInput')) document.getElementById('notifActionLabelInput').value = '';
+    if (document.getElementById('notifActionUrlInput')) document.getElementById('notifActionUrlInput').value = '';
     showToast('✅ تم إرسال الإشعار للعميل عبر الموقع والأبلكيشن.', 'success');
     bhRenderAdminNotificationsLog();
 }
@@ -23296,24 +23412,83 @@ if ('serviceWorker' in navigator) {
     justify-content: center;
     border: 2px solid #fff;
 }
+@keyframes bhSlideDownPop {
+    0% { transform: translate(-50%, -120%); opacity: 0; }
+    100% { transform: translate(-50%, 0); opacity: 1; }
+}
 #bhCustNotifLiveBanner {
     position: fixed;
-    top: 16px;
+    top: 12px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 10050;
-    max-width: 92vw;
-    width: 420px;
-    background: #0f172a;
-    color: #fff;
-    border: 2px solid #38bdf8;
-    border-radius: 12px;
+    z-index: 10060;
+    max-width: 94vw;
+    width: 400px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
     padding: 12px 14px;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.55);
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.28), 0 2px 8px rgba(15, 23, 42, 0.12);
     display: none;
     direction: rtl;
     text-align: right;
+    animation: bhSlideDownPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     cursor: pointer;
+}
+.bh-fb-notif-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.bh-fb-notif-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1877f2, #0f766e);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(24, 119, 242, 0.35);
+}
+.bh-fb-notif-close {
+    margin-right: auto;
+    background: #f1f5f9;
+    border: none;
+    color: #475569;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+}
+#bhLiveBannerImg {
+    width: 100%;
+    max-height: 160px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-top: 8px;
+    display: none;
+    border: 1px solid #e2e8f0;
+}
+#bhLiveBannerActionBtn {
+    display: none;
+    margin-top: 8px;
+    background: #1877f2;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
 }
 .bh-notif-item {
     border: 1.5px solid #e2e8f0;
