@@ -2949,14 +2949,14 @@ html {
                     <div class="form-group" style="margin-bottom:0;">
                         <label style="font-size:11px; font-weight:bold;">المستلم:</label>
                         <select id="notifTargetMode" onchange="bhOnNotifTargetModeChange()" style="font-weight:bold;">
-                            <option value="single">👤 عميل محدد</option>
-                            <option value="route">🛣️ عملاء خط سير محدد</option>
+                            <option value="ALL" selected>🌍 أي شخص يفتح الموقع أو الأبلكيشن (عام للجميع بدون تسجيل)</option>
                             <option value="shop_all">🏪 جميع عملاء المحل فقط</option>
                             <option value="delegate_all">🚚 جميع عملاء التوزيع فقط</option>
-                            <option value="ALL">📢 جميع العملاء (المحل + التوزيع)</option>
+                            <option value="route">🛣️ عملاء خط سير محدد</option>
+                            <option value="single">👤 عميل محدد</option>
                         </select>
                     </div>
-                    <div class="form-group" style="margin-bottom:0;" id="notifSingleClientWrap">
+                    <div class="form-group" style="margin-bottom:0; display:none;" id="notifSingleClientWrap">
                         <label style="font-size:11px; font-weight:bold;">اختر العميل / اكتب اسمه أو هاتفه:</label>
                         <input type="text" id="notifTargetClient" list="bhNotifClientsDatalist" placeholder="اسم العميل أو رقم الهاتف...">
                         <datalist id="bhNotifClientsDatalist"></datalist>
@@ -23578,6 +23578,177 @@ const _bhOrigInitNotifTab = typeof bhInitCustomerNotifTabUI === 'function' ? bhI
 bhInitCustomerNotifTabUI = function() {
     if (_bhOrigInitNotifTab) _bhOrigInitNotifTab();
     bhUpdateNotifDiagBar();
+};
+
+
+// ==============================================================================
+// BLACK HORSE — PUBLIC BROADCAST NOTIFICATIONS (FOR ANY VISITOR / APP USER)
+// Works WITHOUT requiring login! Tracks seen IDs in localStorage.
+// ==============================================================================
+function bhGetSeenPublicNotifIds() {
+    try {
+        return new Set(JSON.parse(localStorage.getItem('bhSeenPublicNotifIds') || '[]'));
+    } catch (_) { return new Set(); }
+}
+
+function bhSaveSeenPublicNotifId(id) {
+    try {
+        const s = bhGetSeenPublicNotifIds();
+        s.add(String(id));
+        const arr = Array.from(s).slice(-200);
+        localStorage.setItem('bhSeenPublicNotifIds', JSON.stringify(arr));
+    } catch (_) {}
+}
+
+function bhGetVisitorNotifKey() {
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    if (cust && typeof bhGetPortalCustKey === 'function') return bhGetPortalCustKey(cust);
+    let gKey = localStorage.getItem('bhGuestVisitorKey');
+    if (!gKey) {
+        gKey = 'guest_' + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem('bhGuestVisitorKey', gKey);
+    }
+    return gKey;
+}
+
+// Override matching: ANY visitor (logged in OR guest) receives 'ALL' broadcasts!
+const _bhOrigMatchPub = typeof bhDoesNotifMatchCustomer === 'function' ? bhDoesNotifMatchCustomer : null;
+bhDoesNotifMatchCustomer = function(n, cust) {
+    if (!n || n.deleted) return false;
+    if (n.targetMode === 'ALL') return true;
+    if (!cust) return false;
+    return _bhOrigMatchPub ? _bhOrigMatchPub(n, cust) : false;
+};
+
+// Rebind Firebase listener to deliver broadcasts to EVERYONE (guests + logged-in + ERP)
+function bhStartPublicBroadcastWatcher() {
+    if (typeof db === 'undefined' || !db) {
+        setTimeout(bhStartPublicBroadcastWatcher, 1000);
+        return;
+    }
+    let firstLoad = true;
+    db.ref('customerNotifications').on('value', snap => {
+        const val = snap.val() || {};
+        cloudCustomerNotifications = val;
+        const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+        const seen = bhGetSeenPublicNotifIds();
+
+        const matched = Object.values(val)
+            .filter(n => n && !n.deleted && bhDoesNotifMatchCustomer(n, cust))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        if (firstLoad) {
+            firstLoad = false;
+            // On opening the app/site: pop up the latest unseen public broadcast (last 7 days)
+            const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+            const latestUnseen = matched.find(n => n.targetMode === 'ALL' && !seen.has(String(n.id)) && (n.createdAt || 0) >= weekAgo);
+            if (latestUnseen && typeof bhTriggerCustomerLiveNotification === 'function') {
+                bhSaveSeenPublicNotifId(latestUnseen.id);
+                setTimeout(() => bhTriggerCustomerLiveNotification(latestUnseen), 900);
+            }
+        } else {
+            // Real-time: pop up ANY brand new notification immediately for EVERYONE
+            const newest = matched.find(n => !seen.has(String(n.id)));
+            if (newest && typeof bhTriggerCustomerLiveNotification === 'function') {
+                bhSaveSeenPublicNotifId(newest.id);
+                bhTriggerCustomerLiveNotification(newest);
+            }
+        }
+
+        bhUpdateCustomerNotifBell();
+        const adminSec = document.getElementById('sectionCustomerNotifications');
+        if (adminSec && adminSec.style.display !== 'none' && typeof bhRenderAdminNotificationsLog === 'function') bhRenderAdminNotificationsLog();
+        const custModal = document.getElementById('bhCustNotifModal');
+        if (custModal && custModal.style.display !== 'none' && typeof bhRenderCustomerNotifList === 'function') bhRenderCustomerNotifList();
+    });
+}
+setTimeout(bhStartPublicBroadcastWatcher, 1600);
+
+// Show floating bell to ANY visitor if there are public broadcasts (even without login)
+bhUpdateCustomerNotifBell = function() {
+    const btn = document.getElementById('bhCustNotifBellBtn');
+    const badge = document.getElementById('bhCustNotifBadge');
+    if (!btn || !badge) return;
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    const vKey = bhGetVisitorNotifKey();
+    const matched = Object.values(cloudCustomerNotifications || {}).filter(n => bhDoesNotifMatchCustomer(n, cust));
+    if (!cust && matched.length === 0) {
+        btn.style.display = 'none';
+        return;
+    }
+    btn.style.display = 'flex';
+    const seen = bhGetSeenPublicNotifIds();
+    const unread = matched.filter(n => (!n.readBy || !n.readBy[vKey]) && !seen.has('read_' + n.id)).length;
+    if (unread > 0) {
+        badge.innerText = unread > 99 ? '99+' : String(unread);
+        badge.style.display = 'flex';
+    } else {
+        badge.style.display = 'none';
+    }
+};
+
+bhRenderCustomerNotifList = function() {
+    const box = document.getElementById('bhCustNotifListBox');
+    if (!box) return;
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    const vKey = bhGetVisitorNotifKey();
+    const seen = bhGetSeenPublicNotifIds();
+    const items = Object.values(cloudCustomerNotifications || {})
+        .filter(n => bhDoesNotifMatchCustomer(n, cust))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (!items.length) {
+        box.innerHTML = '<div style="text-align:center; color:#64748b; padding:24px; font-size:13px;">لا توجد إشعارات حالياً.</div>';
+        return;
+    }
+    box.innerHTML = items.map(n => {
+        const isUnread = (!n.readBy || !n.readBy[vKey]) && !seen.has('read_' + n.id);
+        const dt = n.createdAt ? new Date(n.createdAt).toLocaleString('ar-EG') : '';
+        return `<div class="bh-notif-item ${isUnread ? 'unread' : ''}" onclick="bhMarkSingleCustNotifRead('${n.id}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                <span class="bh-notif-type-badge">${BH_NOTIF_TYPE_LABELS[n.type] || '📢 عام'}</span>
+                <span style="font-size:10px; color:#64748b;">${dt}</span>
+            </div>
+            <div style="font-weight:800; font-size:13px; color:#0f172a; margin-bottom:2px;">${n.title || ''}</div>
+            <div style="font-size:12px; color:#334155; white-space:pre-wrap;">${n.body || ''}</div>
+            ${n.imageUrl ? `<img src="${n.imageUrl}" alt="صورة العرض" style="width:100%; max-height:150px; object-fit:cover; border-radius:8px; margin-top:6px; border:1px solid #e2e8f0;">` : ''}
+            ${n.actionLabel ? `<a href="${n.actionUrl || '#'}" ${n.actionUrl ? 'target="_blank"' : ''} onclick="event.stopPropagation();" style="display:inline-block; margin-top:6px; background:#1877f2; color:#fff; padding:5px 12px; border-radius:6px; font-size:11.5px; font-weight:bold; text-decoration:none;">${n.actionLabel}</a>` : ''}
+            ${isUnread ? '<div style="font-size:10px; color:#2563eb; font-weight:bold; margin-top:4px;">• جديد — اضغط للتحديد كمقروء</div>' : ''}
+        </div>`;
+    }).join('');
+};
+
+bhMarkSingleCustNotifRead = function(notifId) {
+    const vKey = bhGetVisitorNotifKey();
+    bhSaveSeenPublicNotifId('read_' + notifId);
+    if (cloudCustomerNotifications[notifId]) {
+        if (!cloudCustomerNotifications[notifId].readBy) cloudCustomerNotifications[notifId].readBy = {};
+        cloudCustomerNotifications[notifId].readBy[vKey] = Date.now();
+        if (typeof db !== 'undefined' && db) {
+            db.ref('customerNotifications/' + notifId + '/readBy/' + vKey).set(Date.now()).catch(() => {});
+        }
+    }
+    bhUpdateCustomerNotifBell();
+    bhRenderCustomerNotifList();
+};
+
+bhMarkAllCustNotifsRead = function() {
+    const cust = (typeof currentPortalCustomer !== 'undefined') ? currentPortalCustomer : null;
+    const vKey = bhGetVisitorNotifKey();
+    const now = Date.now();
+    Object.values(cloudCustomerNotifications || {}).forEach(n => {
+        if (bhDoesNotifMatchCustomer(n, cust)) {
+            bhSaveSeenPublicNotifId('read_' + n.id);
+            if (!n.readBy) n.readBy = {};
+            if (!n.readBy[vKey]) {
+                n.readBy[vKey] = now;
+                if (typeof db !== 'undefined' && db) {
+                    db.ref('customerNotifications/' + n.id + '/readBy/' + vKey).set(now).catch(() => {});
+                }
+            }
+        }
+    });
+    bhUpdateCustomerNotifBell();
+    bhRenderCustomerNotifList();
 };
 
 if ('serviceWorker' in navigator) {
