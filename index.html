@@ -2119,6 +2119,7 @@ html {
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:3px;">
                     <div style="font-size: 11px; color: #64748b;">كود العميل: <b id="lblClientCode" style="color:#2563eb;">--</b> | الخط: <b id="lblClientRoute" style="color:#16a34a;">--</b></div>
                 </div>
+                <div id="bhActiveClientChannelHint" style="font-size:10.5px; font-weight:bold; margin-top:4px; color:#0f766e;"></div>
                 <div id="clientQuotaAlertBox" style="display:none; padding:8px; border-radius:6px; font-size:11.5px; margin-top:6px; font-weight:bold;"></div>
                 <div id="clientMonthlyHistory" class="client-history-box"></div>
             </div>
@@ -2937,13 +2938,22 @@ html {
         <div id="sectionCustomerNotifications" style="display:none;">
             <div class="filter-box" style="background:#eff6ff; border:1.5px solid #60a5fa;">
                 <h4 style="margin:0 0 8px 0; color:#1e3a8a;">🔔 إرسال إشعار للعميل (عبر الموقع والأبلكيشن):</h4>
+                <div id="bhNotifDiagBar" style="background:#fff; border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px;">
+                    <span id="bhNotifDiagText" style="font-weight:bold; color:#334155;">⏳ جاري فحص حالة الإشعارات...</span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:4px 10px; font-size:11px; background:#0f766e; color:#fff;" onclick="bhRequestBrowserNotifPermission(); setTimeout(bhUpdateNotifDiagBar, 600);">🔐 طلب إذن الإشعارات</button>
+                        <button type="button" class="btn" style="width:auto; margin:0; padding:4px 10px; font-size:11px; background:#ea580c; color:#fff;" onclick="bhSendSelfTestNotification()">🧪 إرسال إشعار تجريبي لنفسي</button>
+                    </div>
+                </div>
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
                     <div class="form-group" style="margin-bottom:0;">
                         <label style="font-size:11px; font-weight:bold;">المستلم:</label>
                         <select id="notifTargetMode" onchange="bhOnNotifTargetModeChange()" style="font-weight:bold;">
                             <option value="single">👤 عميل محدد</option>
                             <option value="route">🛣️ عملاء خط سير محدد</option>
-                            <option value="ALL">📢 جميع العملاء المسجلين</option>
+                            <option value="shop_all">🏪 جميع عملاء المحل فقط</option>
+                            <option value="delegate_all">🚚 جميع عملاء التوزيع فقط</option>
+                            <option value="ALL">📢 جميع العملاء (المحل + التوزيع)</option>
                         </select>
                     </div>
                     <div class="form-group" style="margin-bottom:0;" id="notifSingleClientWrap">
@@ -23295,6 +23305,280 @@ function bhDismissNotifPermissionPrompt() {
 }
 
 setTimeout(bhMaybePromptNotifPermission, 1800);
+
+
+// ==============================================================================
+// BLACK HORSE — STRICT CLIENT CHANNEL SEPARATION (عملاء المحل vs عملاء التوزيع)
+// & RELIABLE NOTIFICATION DIAGNOSTICS / DELIVERY FIX
+// ==============================================================================
+
+var cloudClientsChannel = {};
+
+function bhInitClientsChannelListener() {
+    if (typeof db === 'undefined' || !db) return;
+    try {
+        db.ref('clientsChannel').on('value', snap => {
+            cloudClientsChannel = snap.val() || {};
+            if (typeof updateClientsDatalist === 'function') updateClientsDatalist();
+            const dSec = document.getElementById('sectionCustomerDebts');
+            if (dSec && dSec.style.display !== 'none' && typeof bhRenderCustomerDebts === 'function') bhRenderCustomerDebts();
+        });
+    } catch (e) { console.warn('clientsChannel listener:', e); }
+}
+setTimeout(bhInitClientsChannelListener, 1100);
+
+function bhGetActiveInvoiceChannel() {
+    if (typeof currentDelegate !== 'undefined' && currentDelegate) {
+        const isShop = (typeof bhCurrentInvoiceLayout !== 'undefined' && bhCurrentInvoiceLayout === 'shop')
+            || (typeof bhGetUserChannel === 'function' && bhGetUserChannel(currentDelegate) === 'shop' && bhCurrentInvoiceLayout !== 'delegate_override');
+        return isShop ? 'shop' : 'delegate';
+    }
+    return 'delegate';
+}
+
+function bhGetClientChannel(clientName) {
+    const name = String(clientName || '').trim();
+    if (!name) return 'delegate';
+    if (cloudClientsChannel && (cloudClientsChannel[name] === 'shop' || cloudClientsChannel[name] === 'delegate')) {
+        return cloudClientsChannel[name];
+    }
+    // Infer from invoices if client has no explicit tag yet
+    if (typeof cloudSales !== 'undefined' && Array.isArray(cloudSales)) {
+        let hasShop = false, hasDel = false;
+        for (const inv of cloudSales) {
+            if (!inv || inv.status === 'cancelled') continue;
+            if (String(inv.client || '').trim() !== name) continue;
+            if (typeof bhGetInvoiceChannel === 'function' && bhGetInvoiceChannel(inv) === 'shop') hasShop = true;
+            else hasDel = true;
+        }
+        if (hasShop && !hasDel) return 'shop';
+    }
+    return 'delegate';
+}
+
+function bhSetClientChannel(clientName, channel) {
+    const name = String(clientName || '').trim();
+    const ch = (channel === 'shop') ? 'shop' : 'delegate';
+    if (!name) return;
+    cloudClientsChannel[name] = ch;
+    if (typeof db !== 'undefined' && db) {
+        db.ref('clientsChannel/' + name.replace(/[.#$\[\]/]/g, '_')).set(ch).catch(() => {});
+        // Also store clean map via child-safe key check
+        if (!/[.#$\[\]/]/.test(name)) {
+            db.ref('clientsChannel/' + name).set(ch).catch(() => {});
+        }
+    }
+}
+
+function bhToggleClientChannelByAdmin(clientName) {
+    const cur = bhGetClientChannel(clientName);
+    const next = cur === 'shop' ? 'delegate' : 'shop';
+    const nextLbl = next === 'shop' ? '🏪 عملاء المحل' : '🚚 عملاء التوزيع';
+    if (!confirm(`نقل العميل (${clientName}) إلى قائمة ${nextLbl}؟`)) return;
+    bhSetClientChannel(clientName, next);
+    if (typeof showToast === 'function') showToast(`✅ تم نقل العميل (${clientName}) إلى ${nextLbl}.`, 'success');
+    if (typeof updateClientsDatalist === 'function') updateClientsDatalist();
+    if (typeof bhRenderCustomerDebts === 'function') bhRenderCustomerDebts();
+}
+
+// Strict filter inside Invoice client dropdown (#selectExistingClient)
+const _bhOrigUpdateClientsDatalist = typeof updateClientsDatalist === 'function' ? updateClientsDatalist : null;
+updateClientsDatalist = function() {
+    if (_bhOrigUpdateClientsDatalist) _bhOrigUpdateClientsDatalist();
+    const select = document.getElementById('selectExistingClient');
+    const activeCh = bhGetActiveInvoiceChannel();
+    const hint = document.getElementById('bhActiveClientChannelHint');
+    if (hint) {
+        hint.innerText = activeCh === 'shop'
+            ? '🏪 القائمة معزولة: تظهر عملاء المحل فقط (منفصل تماماً عن التوزيع)'
+            : '🚚 القائمة معزولة: تظهر عملاء التوزيع والمناديب فقط (منفصل تماماً عن المحل)';
+        hint.style.color = activeCh === 'shop' ? '#1d4ed8' : '#b45309';
+    }
+    if (!select) return;
+    Array.from(select.options).forEach((opt, i) => {
+        if (i === 0 || !opt.value) return;
+        const cCh = bhGetClientChannel(opt.value);
+        if (cCh !== activeCh) {
+            opt.remove();
+        }
+    });
+};
+
+// Also filter client autocomplete suggestions strictly by active channel
+const _bhOrigRenderClientSuggestions = typeof renderClientSuggestions === 'function' ? renderClientSuggestions : null;
+if (_bhOrigRenderClientSuggestions) {
+    renderClientSuggestions = function(val) {
+        _bhOrigRenderClientSuggestions(val);
+        const box = document.getElementById('clientSuggestionsBox');
+        if (!box) return;
+        const activeCh = bhGetActiveInvoiceChannel();
+        box.querySelectorAll('.client-suggestion-item').forEach(el => {
+            const nameText = (el.querySelector('b')?.innerText || el.innerText || '').split('\n')[0].trim();
+            if (!nameText) return;
+            if (bhGetClientChannel(nameText) !== activeCh) {
+                el.style.display = 'none';
+            }
+        });
+    };
+}
+
+// Re-filter client dropdown whenever layout mode toggles
+const _bhOrigApplyLayoutSep = typeof bhApplyInvoiceLayoutMode === 'function' ? bhApplyInvoiceLayoutMode : null;
+bhApplyInvoiceLayoutMode = function() {
+    if (_bhOrigApplyLayoutSep) _bhOrigApplyLayoutSep();
+    if (typeof updateClientsDatalist === 'function') updateClientsDatalist();
+    if (typeof bhUpdateInvoiceDebtBox === 'function') bhUpdateInvoiceDebtBox();
+};
+
+// Strictly isolate debt calculation inside Invoice view to the current channel
+const _bhOrigUpdateDebtBoxSep = typeof bhUpdateInvoiceDebtBox === 'function' ? bhUpdateInvoiceDebtBox : null;
+bhUpdateInvoiceDebtBox = function() {
+    const client = (document.getElementById('clientName')?.value || '').trim();
+    const editId = (document.getElementById('editInvoiceId')?.value || '').trim() || null;
+    const billTotal = parseFloat(document.getElementById('grandTotal')?.innerText) || 0;
+    const activeCh = bhGetActiveInvoiceChannel();
+    const debtInfo = client ? bhComputeCustomerDebt(client, editId, activeCh) : { balance: 0 };
+    const prevDebt = debtInfo.balance || 0;
+    const totalDue = billTotal + prevDebt;
+
+    const paidInp = document.getElementById('invPaidAmountInput');
+    let paidVal = billTotal;
+    if (paidInp) {
+        if (paidInp.dataset.userEdited === '1' && paidInp.value !== '') {
+            paidVal = Math.max(0, parseFloat(paidInp.value) || 0);
+        } else {
+            paidVal = billTotal;
+            if (document.activeElement !== paidInp) {
+                paidInp.value = billTotal > 0 ? billTotal.toFixed(2) : '';
+            }
+        }
+    }
+    const remaining = Math.max(0, totalDue - paidVal);
+
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    setTxt('invPrevDebtVal', prevDebt.toFixed(2) + ' ج.م');
+    setTxt('invCurrentBillVal', billTotal.toFixed(2) + ' ج.م');
+    setTxt('invTotalDueVal', totalDue.toFixed(2) + ' ج.م');
+    setTxt('invRemainingDebtVal', remaining.toFixed(2) + ' ج.م');
+
+    const remCard = document.getElementById('invRemainingDebtCard');
+    if (remCard) {
+        remCard.classList.toggle('is-due', remaining > 0.009);
+        remCard.classList.toggle('is-ok', remaining <= 0.009);
+    }
+};
+
+// Auto-tag newly created/used customer with active channel on invoice save
+const _bhOrigCreateInvSep = typeof createInvoiceObject === 'function' ? createInvoiceObject : null;
+createInvoiceObject = async function() {
+    const inv = _bhOrigCreateInvSep ? await _bhOrigCreateInvSep() : null;
+    if (inv && inv.client) {
+        bhSetClientChannel(inv.client, inv.channel || bhGetActiveInvoiceChannel());
+    }
+    return inv;
+};
+
+// Enhance Customer Debts table with a one-click button to move a client between Shop & Distribution
+const _bhOrigRenderDebtsSep = typeof bhRenderCustomerDebts === 'function' ? bhRenderCustomerDebts : null;
+bhRenderCustomerDebts = function() {
+    if (_bhOrigRenderDebtsSep) _bhOrigRenderDebtsSep();
+    const tbody = document.getElementById('customerDebtsTableBody');
+    if (!tbody) return;
+    const isAdminOrMgr = (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (typeof hasPerm === 'function' && hasPerm('cust_add_edit'));
+    if (!isAdminOrMgr) return;
+    Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+        if (tr.cells.length < 7 || tr.querySelector('.bh-move-ch-btn')) return;
+        const cName = (tr.cells[0].innerText || '').trim();
+        if (!cName) return;
+        const curCh = bhGetClientChannel(cName);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn bh-move-ch-btn';
+        btn.style.cssText = 'width:auto; margin:2px 4px 0 0; padding:3px 6px; font-size:10px; background:#475569; color:#fff;';
+        btn.innerText = curCh === 'shop' ? '⇄ نقل للتوزيع' : '⇄ نقل للمحل';
+        btn.onclick = () => bhToggleClientChannelByAdmin(cName);
+        tr.cells[6].appendChild(btn);
+    });
+};
+
+// --- Notifications Diagnostics & Reliable Delivery Fixes ---
+function bhUpdateNotifDiagBar() {
+    const txt = document.getElementById('bhNotifDiagText');
+    if (!txt) return;
+    const isIframe = (function() { try { return window.self !== window.top; } catch (e) { return true; } })();
+    const proto = window.location.protocol;
+    if (!('Notification' in window)) {
+        txt.innerHTML = '⚠️ هذا المتصفح لا يدعم إشعارات النظام — الإشعارات ستظهر كشريط علوي داخل الموقع فقط.';
+        txt.style.color = '#b45309';
+        return;
+    }
+    if (proto === 'file:' || isIframe) {
+        txt.innerHTML = 'ℹ️ تعمل حالياً من معاينة/ملف محلي — إشعارات الهاتف الرسمية تحتاج فتح الموقع عبر رابط <b>HTTPS</b>. الشريط العلوي داخل الموقع يعمل فوراً!';
+        txt.style.color = '#0369a1';
+        return;
+    }
+    const perm = Notification.permission;
+    if (perm === 'granted') {
+        txt.innerHTML = '✅ إشعارات المتصفح/الهاتف مفعّلة وتعمل.';
+        txt.style.color = '#047857';
+    } else if (perm === 'denied') {
+        txt.innerHTML = '❌ المتصفح حظر الإشعارات — فعّلها من إعدادات الموقع (أيقونة القفل بجانب الرابط).';
+        txt.style.color = '#b91c1c';
+    } else {
+        txt.innerHTML = '⏳ لم يُمنح إذن الإشعارات بعد — اضغط زر <b>طلب إذن الإشعارات</b>.';
+        txt.style.color = '#b45309';
+    }
+}
+
+function bhSendSelfTestNotification() {
+    const sample = {
+        id: 'test_' + Date.now(),
+        type: 'offer',
+        title: 'تجربة إشعار بلاك هورس 🔥',
+        body: 'لو شايف الشريط ده فوق مع الصوت — يبقى إشعارات العروض شغالة عندك تمام! 🎉',
+        imageUrl: (document.getElementById('notifImageUrlInput')?.value || '').trim(),
+        actionLabel: (document.getElementById('notifActionLabelInput')?.value || '').trim() || 'حسناً',
+        actionUrl: ''
+    };
+    if (typeof bhTriggerCustomerLiveNotification === 'function') {
+        bhTriggerCustomerLiveNotification(sample);
+    }
+    bhUpdateNotifDiagBar();
+}
+
+// Match shop_all & delegate_all targets cleanly
+const _bhOrigDoesNotifMatch = typeof bhDoesNotifMatchCustomer === 'function' ? bhDoesNotifMatchCustomer : null;
+bhDoesNotifMatchCustomer = function(n, cust) {
+    if (!n || !cust || n.deleted) return false;
+    if (n.targetMode === 'shop_all') return bhGetClientChannel(cust.name) === 'shop';
+    if (n.targetMode === 'delegate_all') return bhGetClientChannel(cust.name) === 'delegate';
+    return _bhOrigDoesNotifMatch ? _bhOrigDoesNotifMatch(n, cust) : false;
+};
+
+// Also render shop_all / delegate_all labels in Admin Notifications Log
+const _bhOrigRenderAdminLog = typeof bhRenderAdminNotificationsLog === 'function' ? bhRenderAdminNotificationsLog : null;
+bhRenderAdminNotificationsLog = function() {
+    if (_bhOrigRenderAdminLog) _bhOrigRenderAdminLog();
+    bhUpdateNotifDiagBar();
+    const tbody = document.getElementById('adminNotificationsLogBody');
+    if (!tbody) return;
+    const list = Object.values(cloudCustomerNotifications || {})
+        .filter(n => n && !n.deleted)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    Array.from(tbody.querySelectorAll('tr')).forEach((tr, i) => {
+        const n = list[i];
+        if (!n || !tr.cells[1]) return;
+        if (n.targetMode === 'shop_all') tr.cells[1].innerText = '🏪 كل عملاء المحل';
+        else if (n.targetMode === 'delegate_all') tr.cells[1].innerText = '🚚 كل عملاء التوزيع';
+    });
+};
+
+// Update diagnostics bar whenever notifications tab opens
+const _bhOrigInitNotifTab = typeof bhInitCustomerNotifTabUI === 'function' ? bhInitCustomerNotifTabUI : null;
+bhInitCustomerNotifTabUI = function() {
+    if (_bhOrigInitNotifTab) _bhOrigInitNotifTab();
+    bhUpdateNotifDiagBar();
+};
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
