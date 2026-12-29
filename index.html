@@ -2159,6 +2159,7 @@ html {
             <div id="tabAdminAiQuick" class="tab-btn" onclick="openAdminAiAssistantModal()" style="display:none; background:linear-gradient(135deg,#6d28d9,#4c1d95); color:#fff; border:1px solid #a78bfa;">🤖 الأدمن الذكي</div>
             <div id="tabCustomerDebts" class="tab-btn" onclick="switchTab('customerDebts')" style="display:none; background:#fff7ed; color:#c2410c;">💳 مديونيات وسداد العملاء</div>
             <div id="tabProfitCalc" class="tab-btn" onclick="switchTab('profitCalc')" style="display:none; background:#ecfdf5; color:#047857;">💰 حساب الربح</div>
+            <div id="tabReturns" class="tab-btn" onclick="switchTab('returns')" style="background:#fef2f2; color:#b91c1c;">🔄 المرتجعات</div>
             <div id="tabCustomerNotifications" class="tab-btn" onclick="switchTab('customerNotifications')" style="display:none; background:#eff6ff; color:#1d4ed8;">🔔 إشعارات العملاء</div>
             <div id="tabSettings" class="tab-btn" onclick="switchTab('settings')">⚙️ الإعدادات والتحكم</div>
         </div>
@@ -3241,8 +3242,147 @@ html {
             </div>
         </div>
 
-        <!-- ==================== تبويب حساب الربح ==================== -->
+        
+        <!-- ==================== تبويب المرتجعات ==================== -->
+        <div id="sectionReturns" style="display:none;">
+            <div class="filter-box" style="background:#fef2f2; border:1.5px solid #ef4444;">
+                <h4 style="margin:0 0 8px 0; color:#991b1b;">🔄 البحث عن الصنف في الفواتير لتسجيل مرتجع:</h4>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:8px; align-items:end;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">🔎 اسم / كود / باركود الصنف:</label>
+                        <input type="text" id="bhRetSearchProd" placeholder="ابحث بالصنف أو امسح الباركود..." oninput="bhSearchReturnItems()">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">👤 اسم العميل (اختياري):</label>
+                        <input type="text" id="bhRetSearchClient" placeholder="كل العملاء..." oninput="bhSearchReturnItems()">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="font-size:11px;">القناة:</label>
+                        <select id="bhRetFilterChannel" onchange="bhSearchReturnItems(); bhRenderReturnsLog();">
+                            <option value="ALL">🌐 الكل (المحل + المناديب)</option>
+                            <option value="shop">🏪 المحل فقط</option>
+                            <option value="delegate">🚚 المناديب فقط</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <button type="button" class="btn btn-primary" onclick="bhSearchReturnItems()" style="width:100%;">🔎 بحث في الفواتير</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="overflow-x:auto; margin-top:10px;">
+                <table class="data-table" style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <thead>
+                        <tr style="background:#f8fafc;">
+                            <th>تاريخ الشراء</th>
+                            <th>رقم الفاتورة</th>
+                            <th>العميل</th>
+                            <th>القناة</th>
+                            <th>الصنف</th>
+                            <th>الكمية</th>
+                            <th>السعر يومها</th>
+                            <th>سعر اليوم</th>
+                            <th>الفرق/قطعة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bhRetMatchesBody">
+                        <tr><td colspan="10" style="text-align:center; padding:18px; color:#64748b;">اكتب اسم الصنف أو الباركود أو اسم العميل للبحث في الفواتير</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top:18px; border-top:2px solid #e2e8f0; padding-top:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                    <h4 style="margin:0; color:#0f172a;">📋 سجل وطلبات المرتجعات (متزامن مع Firebase):</h4>
+                    <select id="bhRetStatusFilter" onchange="bhRenderReturnsLog()" style="padding:5px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+                        <option value="ALL">كل الحالات</option>
+                        <option value="pending">⏳ بانتظار موافقة الأدمن</option>
+                        <option value="approved">✅ مؤكد (مضاف للمخزن)</option>
+                        <option value="rejected">❌ مرفوض</option>
+                    </select>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table" style="width:100%; border-collapse:collapse; font-size:12px;">
+                        <thead>
+                            <tr style="background:#f8fafc;">
+                                <th>التاريخ</th>
+                                <th>العميل</th>
+                                <th>الصنف</th>
+                                <th>الكمية</th>
+                                <th>سعر يومها</th>
+                                <th>سعر اليوم</th>
+                                <th>سعر المرتجع</th>
+                                <th>البند بالأرباح</th>
+                                <th>الحالة</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bhReturnsLogBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== نافذة تأكيد / طلب المرتجع ==================== -->
+        <div id="bhReturnModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; align-items:center; justify-content:center; padding:14px;">
+            <div style="background:#fff; border-radius:14px; width:100%; max-width:480px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+                <h3 style="margin:0 0 10px; color:#991b1b;">🔄 تسجيل مرتجع صنف</h3>
+                <div id="bhRetModalMeta" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; font-size:12.5px; margin-bottom:10px; line-height:1.7;"></div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div class="form-group">
+                        <label style="font-size:11.5px;">الكمية المرتجعة:</label>
+                        <input type="number" id="bhRetQtyInp" min="0.01" step="0.01" oninput="bhUpdateReturnPreview()">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-size:11.5px;">سعر المرتجع المُعتمد:</label>
+                        <select id="bhRetPriceMode" onchange="bhOnRetPriceModeChange()">
+                            <option value="orig">سعر يوم الشراء</option>
+                            <option value="today">سعر اليوم</option>
+                            <option value="custom">سعر مخصص (يدوي)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" id="bhRetCustomPriceWrap" style="display:none;">
+                    <label style="font-size:11.5px;">أدخل سعر المرتجع للقطعة:</label>
+                    <input type="number" id="bhRetCustomPriceInp" min="0" step="0.01" oninput="bhUpdateReturnPreview()">
+                </div>
+                <div class="form-group">
+                    <label style="font-size:11.5px;">المخزن الذي يُضاف إليه الصنف:</label>
+                    <select id="bhRetWarehouseSel"><option value="main">المخزن الرئيسي</option></select>
+                </div>
+                <div class="form-group">
+                    <label style="font-size:11.5px;">سبب المرتجع (اختياري):</label>
+                    <input type="text" id="bhRetReasonInp" placeholder="تلف / تبديل / طلب العميل">
+                </div>
+                <div id="bhRetPreviewBox" style="padding:10px; border-radius:10px; font-size:12.5px; font-weight:800; margin-bottom:12px; text-align:center;"></div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="bhRetSubmitBtn" class="btn btn-primary" style="flex:1;" onclick="bhSubmitReturn()">✅ تسجيل المرتجع</button>
+                    <button type="button" class="btn" style="background:#e2e8f0; color:#1e293b;" onclick="document.getElementById('bhReturnModal').style.display='none'">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+<!-- ==================== تبويب حساب الربح ==================== -->
         <div id="sectionProfitCalc" style="display:none;">
+            <div id="bhProfitReturnsBar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:10px;">
+                <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:10px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:#166534;">🔄 فرق مرتجعات (وفر لصالحنا)</div>
+                    <div id="bhRetGainVal" style="font-size:18px; font-weight:900; color:#15803d;">0.00 ج</div>
+                </div>
+                <div style="background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px; padding:10px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:#991b1b;">📉 خسائر مرتجعات</div>
+                    <div id="bhRetLossVal" style="font-size:18px; font-weight:900; color:#dc2626;">0.00 ج</div>
+                </div>
+                <div style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:10px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:#1e40af;">📊 صافي أثر المرتجعات</div>
+                    <div id="bhRetNetVal" style="font-size:18px; font-weight:900; color:#1d4ed8;">0.00 ج</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:#334155;">✅ مرتجعات مؤكدة بالمخزن</div>
+                    <div id="bhRetCountVal" style="font-size:18px; font-weight:900; color:#0f172a;">0</div>
+                </div>
+            </div>
             <div class="filter-box" style="background:#ecfdf5; border:1.5px solid #10b981;">
                 <h4 style="margin:0 0 8px 0; color:#065f46;">💰 حساب الربح والمبيعات والتكلفة:</h4>
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:end;">
@@ -18027,7 +18167,9 @@ const GRANULAR_PERMS_GROUPS = [
             { key: 'profit_view', label: 'رؤية تبويب حساب الربح وتكلفة الأصناف' },
             { key: 'profit_export', label: 'تصدير تقارير الربح والمديونيات إلى Excel' },
             { key: 'cust_notif_send', label: 'إرسال إشعارات للعملاء عبر الموقع والأبلكيشن' },
-            { key: 'cust_notif_view', label: 'عرض وحذف سجل إشعارات العملاء المرسلة' }
+            { key: 'cust_notif_view', label: 'عرض وحذف سجل إشعارات العملاء المرسلة' },
+            { key: 'returns_view', label: 'البحث عن الفواتير وتسجيل طلبات المرتجعات' },
+            { key: 'returns_approve', label: 'تأكيد واعتماد المرتجعات وإضافتها للمخزن واحتساب فرق الأسعار' }
         ]
     }
 ];
@@ -25414,6 +25556,423 @@ setTimeout(() => {
         bhEnforceAllowedProductsEverywhere();
     }
 }, 1800);
+</script>
+
+<script>
+// === BH RETURNS SYSTEM (Search invoices, original vs today price, approval, warehouse add, profit diff/loss) ===
+window.bhReturnsList = [];
+window._bhRetSelectedItem = null;
+window._bhRetMatchesCache = [];
+
+function bhCanApproveReturns() {
+    if (typeof isSuperAdmin === 'function' && isSuperAdmin()) return true;
+    return (typeof hasPerm === 'function' && hasPerm('returns_approve'));
+}
+
+function bhInitReturnsListener() {
+    if (typeof db === 'undefined' || !db) return;
+    db.ref('returns').on('value', snap => {
+        const val = snap.val();
+        window.bhReturnsList = (val && typeof val === 'object')
+            ? Object.values(val).filter(Boolean).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+            : [];
+        bhRenderReturnsLog();
+        bhUpdateProfitReturnsCards();
+    });
+}
+
+function bhFindProductTodayPrice(code, name) {
+    if (!Array.isArray(products)) return { price: 0, idx: -1 };
+    const cStr = String(code || '').trim();
+    const nStr = String(name || '').trim();
+    let idx = products.findIndex(p => p && (
+        (cStr && String(p.code || '').trim() === cStr) ||
+        (cStr && Array.isArray(p.extraBarcodes) && p.extraBarcodes.map(x => String(x).trim()).includes(cStr))
+    ));
+    if (idx === -1 && nStr) {
+        idx = products.findIndex(p => p && String(p.name || '').trim() === nStr);
+    }
+    if (idx >= 0) {
+        return { price: Number(products[idx].price || products[idx].sellPrice || 0), idx };
+    }
+    return { price: 0, idx: -1 };
+}
+
+function bhSearchReturnItems() {
+    const qProd = String(document.getElementById('bhRetSearchProd')?.value || '').trim().toLowerCase();
+    const qClient = String(document.getElementById('bhRetSearchClient')?.value || '').trim().toLowerCase();
+    const chSel = document.getElementById('bhRetFilterChannel');
+    const isAdmin = (typeof isSuperAdmin === 'function' && isSuperAdmin());
+    if (chSel && !isAdmin && typeof bhGetUserChannel === 'function') {
+        chSel.value = bhGetUserChannel(currentDelegate);
+        chSel.disabled = true;
+    }
+    const chFilter = chSel ? chSel.value : 'ALL';
+    const body = document.getElementById('bhRetMatchesBody');
+    if (!body) return;
+
+    const allSales = Array.isArray(cloudSales) ? cloudSales : [];
+    const matches = [];
+    for (const inv of allSales) {
+        if (!inv || inv.cancelled) continue;
+        const ch = (typeof bhGetInvoiceChannel === 'function') ? bhGetInvoiceChannel(inv) : ((inv.channel === 'shop' || inv.invoiceLayout === 'shop') ? 'shop' : 'delegate');
+        if (!isAdmin && typeof bhCanUserViewChannel === 'function' && !bhCanUserViewChannel(ch)) continue;
+        if (chFilter !== 'ALL' && ch !== chFilter) continue;
+        const clientName = String(inv.client || inv.customerName || '').trim();
+        if (qClient && !clientName.toLowerCase().includes(qClient)) continue;
+
+        const items = Array.isArray(inv.items) ? inv.items : (inv.items && typeof inv.items === 'object' ? Object.values(inv.items) : []);
+        for (const it of items) {
+            if (!it) continue;
+            const iName = String(it.name || '').trim();
+            const iCode = String(it.code || '').trim();
+            if (qProd) {
+                const pInfo = bhFindProductTodayPrice(iCode, iName);
+                const prodObj = pInfo.idx >= 0 ? products[pInfo.idx] : null;
+                const extraMatch = prodObj && Array.isArray(prodObj.extraBarcodes) && prodObj.extraBarcodes.some(b => String(b).toLowerCase().includes(qProd));
+                if (!iName.toLowerCase().includes(qProd) && !iCode.toLowerCase().includes(qProd) && !extraMatch) continue;
+            }
+            const qty = Number(it.qty || it.quantity || 0);
+            if (!(qty > 0)) continue;
+            const origPrice = Number(it.price || it.unitPrice || 0);
+            const todayInfo = bhFindProductTodayPrice(iCode, iName);
+            const todayPrice = todayInfo.price;
+            matches.push({
+                invoiceId: String(inv.id || ''),
+                invoiceDate: String(inv.date || ''),
+                timestamp: Number(inv.timestamp || 0),
+                client: clientName || 'عميل نقدي',
+                channel: ch,
+                code: iCode || (todayInfo.idx >= 0 ? String(products[todayInfo.idx].code) : ''),
+                name: iName || (todayInfo.idx >= 0 ? String(products[todayInfo.idx].name) : iCode),
+                qty,
+                originalPrice: origPrice,
+                todayPrice
+            });
+        }
+    }
+
+    matches.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    window._bhRetMatchesCache = matches.slice(0, 120);
+
+    if (window._bhRetMatchesCache.length === 0) {
+        body.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:18px; color:#64748b;">لا توجد فواتير مطابقة للبحث.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = window._bhRetMatchesCache.map((m, idx) => {
+        const diff = m.todayPrice - m.originalPrice;
+        const diffHtml = Math.abs(diff) < 0.01
+            ? '<span style="color:#64748b;">0.00</span>'
+            : (diff > 0 ? `<span style="color:#dc2626; font-weight:700;">+${diff.toFixed(2)}</span>` : `<span style="color:#15803d; font-weight:700;">${diff.toFixed(2)}</span>`);
+        const chBadge = m.channel === 'shop' ? '🏪 محل' : '🚚 مندوب';
+        return `<tr>
+            <td><small>${m.invoiceDate}</small></td>
+            <td><small>${m.invoiceId.slice(-8)}</small></td>
+            <td><b>${m.client}</b></td>
+            <td>${chBadge}</td>
+            <td><b>${m.name}</b> <small style="color:#64748b;">(${m.code})</small></td>
+            <td><b>${m.qty}</b></td>
+            <td>${m.originalPrice.toFixed(2)} ج</td>
+            <td style="color:#2563eb; font-weight:700;">${m.todayPrice.toFixed(2)} ج</td>
+            <td>${diffHtml}</td>
+            <td><button type="button" class="btn btn-primary" style="padding:4px 9px; font-size:11px; background:#dc2626;" onclick="bhOpenReturnModal(${idx})">🔄 مرتجع</button></td>
+        </tr>`;
+    }).join('');
+}
+
+function bhOpenReturnModal(idx) {
+    const m = window._bhRetMatchesCache[idx];
+    if (!m) return;
+    window._bhRetSelectedItem = m;
+    document.getElementById('bhRetModalMeta').innerHTML =
+        `<b>الصنف:</b> ${m.name} (${m.code})<br>` +
+        `<b>العميل:</b> ${m.client} | <b>تاريخ الشراء:</b> ${m.invoiceDate}<br>` +
+        `<b>الكمية المشتراة:</b> ${m.qty} | <b>سعر يومها:</b> ${m.originalPrice.toFixed(2)} ج | <b>سعر اليوم:</b> ${m.todayPrice.toFixed(2)} ج`;
+
+    const qtyInp = document.getElementById('bhRetQtyInp');
+    qtyInp.value = 1;
+    qtyInp.max = m.qty;
+    document.getElementById('bhRetPriceMode').value = 'orig';
+    document.getElementById('bhRetCustomPriceWrap').style.display = 'none';
+    document.getElementById('bhRetCustomPriceInp').value = m.originalPrice.toFixed(2);
+    document.getElementById('bhRetReasonInp').value = '';
+
+    // Populate warehouses select
+    const whSel = document.getElementById('bhRetWarehouseSel');
+    if (whSel) {
+        if (typeof cloudWarehouses !== 'undefined' && cloudWarehouses && typeof cloudWarehouses === 'object') {
+            whSel.innerHTML = Object.entries(cloudWarehouses).map(([id, w]) =>
+                `<option value="${id}">${(w && w.name) ? w.name : id}</option>`
+            ).join('');
+        } else {
+            whSel.innerHTML = '<option value="main">المخزن الرئيسي</option>';
+        }
+    }
+
+    const canApprove = bhCanApproveReturns();
+    const btn = document.getElementById('bhRetSubmitBtn');
+    if (btn) {
+        btn.textContent = canApprove ? '✅ تأكيد المرتجع وإضافته للمخزن فوراً' : '📤 إرسال طلب مرتجع لموافقة الأدمن';
+        btn.style.background = canApprove ? '#15803d' : '#d97706';
+    }
+
+    bhUpdateReturnPreview();
+    document.getElementById('bhReturnModal').style.display = 'flex';
+}
+
+function bhOnRetPriceModeChange() {
+    const mode = document.getElementById('bhRetPriceMode').value;
+    const m = window._bhRetSelectedItem;
+    document.getElementById('bhRetCustomPriceWrap').style.display = mode === 'custom' ? 'block' : 'none';
+    if (mode === 'custom' && m) {
+        document.getElementById('bhRetCustomPriceInp').value = m.todayPrice.toFixed(2);
+    }
+    bhUpdateReturnPreview();
+}
+
+function bhGetChosenReturnPrice() {
+    const m = window._bhRetSelectedItem;
+    if (!m) return 0;
+    const mode = document.getElementById('bhRetPriceMode').value;
+    if (mode === 'today') return m.todayPrice;
+    if (mode === 'custom') return Math.max(0, Number(document.getElementById('bhRetCustomPriceInp').value || 0));
+    return m.originalPrice;
+}
+
+function bhUpdateReturnPreview() {
+    const m = window._bhRetSelectedItem;
+    const box = document.getElementById('bhRetPreviewBox');
+    if (!m || !box) return;
+    const qty = Math.max(0, Number(document.getElementById('bhRetQtyInp').value || 0));
+    const retPrice = bhGetChosenReturnPrice();
+    const refundTotal = retPrice * qty;
+    // Positive (retPrice > originalPrice) => loss (paid customer more than originally sold)
+    // Negative (retPrice < originalPrice) => gain/saving (paid customer less than originally sold)
+    const priceDiff = (retPrice - m.originalPrice) * qty;
+    if (priceDiff > 0.009) {
+        box.style.background = '#fef2f2'; box.style.color = '#991b1b'; box.style.border = '1px solid #fca5a5';
+        box.innerHTML = `إجمالي المرتجع: ${refundTotal.toFixed(2)} ج — يُسجَّل في <b>خسائر مرتجعات</b>: ${priceDiff.toFixed(2)} ج`;
+    } else if (priceDiff < -0.009) {
+        box.style.background = '#f0fdf4'; box.style.color = '#166534'; box.style.border = '1px solid #86efac';
+        box.innerHTML = `إجمالي المرتجع: ${refundTotal.toFixed(2)} ج — يُسجَّل في <b>فرق مرتجعات (وفر لصالحنا)</b>: ${Math.abs(priceDiff).toFixed(2)} ج`;
+    } else {
+        box.style.background = '#f8fafc'; box.style.color = '#334155'; box.style.border = '1px solid #cbd5e1';
+        box.innerHTML = `إجمالي المرتجع: ${refundTotal.toFixed(2)} ج — بدون فرق سعر (0.00 ج)`;
+    }
+}
+
+async function bhAddReturnedStockToWarehouse(code, name, qty, whId) {
+    const info = bhFindProductTodayPrice(code, name);
+    if (info.idx < 0) return false;
+    const p = products[info.idx];
+    const targetWh = whId || 'main';
+    if (typeof ensureProductWarehousesMap === 'function') ensureProductWarehousesMap(p);
+    if (!p.warehousesStock || typeof p.warehousesStock !== 'object') p.warehousesStock = {};
+    p.warehousesStock[targetWh] = Number(((Number(p.warehousesStock[targetWh] || 0)) + qty).toFixed(4));
+    p.stock = Object.values(p.warehousesStock).reduce((s, v) => s + Number(v || 0), 0);
+    await db.ref('productsList').set(products);
+    if (typeof renderWarehouseTable === 'function') { try { renderWarehouseTable(); } catch (e) {} }
+    return true;
+}
+
+async function bhSubmitReturn() {
+    const m = window._bhRetSelectedItem;
+    if (!m) return;
+    const qty = Number(document.getElementById('bhRetQtyInp').value || 0);
+    if (!(qty > 0) || qty > m.qty) {
+        if (typeof showToast === 'function') showToast(`⚠️ أدخل كمية صحيحة (من 0.01 حتى ${m.qty})`, 'error');
+        return;
+    }
+    const retPrice = bhGetChosenReturnPrice();
+    const priceDiff = Number(((retPrice - m.originalPrice) * qty).toFixed(2));
+    const whId = document.getElementById('bhRetWarehouseSel').value || 'main';
+    const reason = String(document.getElementById('bhRetReasonInp').value || '').trim();
+    const canApprove = bhCanApproveReturns();
+    const id = 'RET_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const nowStr = new Date().toLocaleString('ar-EG');
+
+    const rec = {
+        id,
+        invoiceId: m.invoiceId,
+        invoiceDate: m.invoiceDate,
+        client: m.client,
+        channel: m.channel,
+        code: m.code,
+        name: m.name,
+        qty,
+        originalPrice: m.originalPrice,
+        todayPrice: m.todayPrice,
+        returnPrice: retPrice,
+        refundTotal: Number((retPrice * qty).toFixed(2)),
+        priceDiff, // >0 loss, <0 gain
+        profitBucket: priceDiff > 0.009 ? 'loss' : (priceDiff < -0.009 ? 'gain' : 'even'),
+        warehouseId: whId,
+        reason,
+        status: canApprove ? 'approved' : 'pending',
+        requestedBy: (currentDelegate && (currentDelegate.name || currentDelegate.username)) || 'مستخدم',
+        approvedBy: canApprove ? ((currentDelegate && (currentDelegate.name || currentDelegate.username)) || 'الأدمن') : '',
+        date: nowStr,
+        timestamp: Date.now()
+    };
+
+    await db.ref('returns/' + id).set(rec);
+    if (canApprove) {
+        await bhAddReturnedStockToWarehouse(rec.code, rec.name, rec.qty, rec.warehouseId);
+        if (typeof showToast === 'function') showToast('✅ تم تأكيد المرتجع وإضافته للمخزن واحتساب فرق السعر في الأرباح!', 'success');
+    } else {
+        if (typeof showToast === 'function') showToast('📤 تم إرسال طلب المرتجع وهو الآن بانتظار موافقة الأدمن.', 'info');
+    }
+    document.getElementById('bhReturnModal').style.display = 'none';
+}
+
+async function bhApproveReturnByAdmin(retId) {
+    if (!bhCanApproveReturns()) {
+        if (typeof showToast === 'function') showToast('⛔ لا تملك صلاحية اعتماد المرتجعات', 'error');
+        return;
+    }
+    const rec = (window.bhReturnsList || []).find(r => r.id === retId);
+    if (!rec || rec.status !== 'pending') return;
+    await bhAddReturnedStockToWarehouse(rec.code, rec.name, Number(rec.qty || 0), rec.warehouseId || 'main');
+    await db.ref('returns/' + retId).update({
+        status: 'approved',
+        approvedBy: (currentDelegate && (currentDelegate.name || currentDelegate.username)) || 'الأدمن',
+        approvedAt: new Date().toLocaleString('ar-EG')
+    });
+    if (typeof showToast === 'function') showToast('✅ تم اعتماد المرتجع وإضافة الكمية للمخزن!', 'success');
+}
+
+async function bhRejectReturnByAdmin(retId) {
+    if (!bhCanApproveReturns()) return;
+    await db.ref('returns/' + retId).update({
+        status: 'rejected',
+        approvedBy: (currentDelegate && (currentDelegate.name || currentDelegate.username)) || 'الأدمن'
+    });
+    if (typeof showToast === 'function') showToast('❌ تم رفض طلب المرتجع.', 'info');
+}
+
+function bhRenderReturnsLog() {
+    const body = document.getElementById('bhReturnsLogBody');
+    if (!body) return;
+    const stFilter = document.getElementById('bhRetStatusFilter')?.value || 'ALL';
+    const chFilter = document.getElementById('bhRetFilterChannel')?.value || 'ALL';
+    const isAdmin = (typeof isSuperAdmin === 'function' && isSuperAdmin());
+    const canApprove = bhCanApproveReturns();
+
+    const rows = (window.bhReturnsList || []).filter(r => {
+        if (!isAdmin && typeof bhCanUserViewChannel === 'function' && !bhCanUserViewChannel(r.channel || 'delegate')) return false;
+        if (chFilter !== 'ALL' && (r.channel || 'delegate') !== chFilter) return false;
+        if (stFilter !== 'ALL' && r.status !== stFilter) return false;
+        return true;
+    });
+
+    if (rows.length === 0) {
+        body.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:18px; color:#64748b;">لا توجد مرتجعات مسجلة.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = rows.map(r => {
+        const diff = Number(r.priceDiff || 0);
+        const bucketHtml = diff > 0.009
+            ? `<span style="color:#dc2626; font-weight:800;">📉 خسارة ${diff.toFixed(2)} ج</span>`
+            : (diff < -0.009 ? `<span style="color:#15803d; font-weight:800;">🔄 فرق/وفر ${Math.abs(diff).toFixed(2)} ج</span>` : '<span style="color:#64748b;">متساوي (0)</span>');
+        const stHtml = r.status === 'approved'
+            ? '<span style="color:#15803d; font-weight:800;">✅ مؤكد</span>'
+            : (r.status === 'rejected' ? '<span style="color:#dc2626; font-weight:700;">❌ مرفوض</span>' : '<span style="color:#d97706; font-weight:800;">⏳ بانتظار الموافقة</span>');
+        const actHtml = (r.status === 'pending' && canApprove)
+            ? `<button class="btn" style="padding:3px 7px; font-size:11px; background:#15803d; color:#fff;" onclick="bhApproveReturnByAdmin('${r.id}')">تأكيد</button> <button class="btn" style="padding:3px 7px; font-size:11px; background:#dc2626; color:#fff;" onclick="bhRejectReturnByAdmin('${r.id}')">رفض</button>`
+            : `<small style="color:#64748b;">${r.approvedBy || r.requestedBy || ''}</small>`;
+        return `<tr>
+            <td><small>${r.date || ''}</small></td>
+            <td><b>${r.client || ''}</b></td>
+            <td>${r.name || ''}</td>
+            <td><b>${r.qty}</b></td>
+            <td>${Number(r.originalPrice || 0).toFixed(2)}</td>
+            <td>${Number(r.todayPrice || 0).toFixed(2)}</td>
+            <td style="font-weight:700;">${Number(r.returnPrice || 0).toFixed(2)}</td>
+            <td>${bucketHtml}</td>
+            <td>${stHtml}</td>
+            <td>${actHtml}</td>
+        </tr>`;
+    }).join('');
+}
+
+function bhUpdateProfitReturnsCards() {
+    const gainEl = document.getElementById('bhRetGainVal');
+    const lossEl = document.getElementById('bhRetLossVal');
+    const netEl = document.getElementById('bhRetNetVal');
+    const cntEl = document.getElementById('bhRetCountVal');
+    if (!gainEl || !lossEl || !netEl || !cntEl) return;
+
+    const fromD = document.getElementById('profitFilterFrom')?.value || '';
+    const toD = document.getElementById('profitFilterTo')?.value || '';
+    const chFilter = document.getElementById('profitFilterChannel')?.value || 'ALL';
+
+    let gain = 0, loss = 0, cnt = 0;
+    for (const r of (window.bhReturnsList || [])) {
+        if (!r || r.status !== 'approved') continue;
+        if (chFilter !== 'ALL' && (r.channel || 'delegate') !== chFilter) continue;
+        if (fromD || toD) {
+            const iso = r.timestamp ? new Date(r.timestamp).toISOString().slice(0, 10) : '';
+            if (fromD && iso && iso < fromD) continue;
+            if (toD && iso && iso > toD) continue;
+        }
+        cnt++;
+        const d = Number(r.priceDiff || 0);
+        if (d > 0.009) loss += d;
+        else if (d < -0.009) gain += Math.abs(d);
+    }
+    const net = gain - loss;
+    gainEl.textContent = gain.toFixed(2) + ' ج';
+    lossEl.textContent = loss.toFixed(2) + ' ج';
+    netEl.textContent = (net >= 0 ? '+' : '') + net.toFixed(2) + ' ج';
+    netEl.style.color = net >= 0 ? '#15803d' : '#dc2626';
+    cntEl.textContent = String(cnt);
+}
+
+// Hook bhRenderProfitCalc to always refresh Returns KPI cards
+if (typeof bhRenderProfitCalc === 'function') {
+    const _bhOrigRenderProfit = bhRenderProfitCalc;
+    bhRenderProfitCalc = function() {
+        const res = _bhOrigRenderProfit.apply(this, arguments);
+        bhUpdateProfitReturnsCards();
+        return res;
+    };
+}
+
+// Hook switchTab to handle 'returns' tab
+const _bhOrigSwitchTabRet = (typeof switchTab === 'function') ? switchTab : null;
+if (_bhOrigSwitchTabRet) {
+    switchTab = function(tabKey) {
+        const retSec = document.getElementById('sectionReturns');
+        if (retSec) retSec.style.display = 'none';
+        if (tabKey === 'returns') {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            const t = document.getElementById('tabReturns');
+            if (t) t.classList.add('active');
+            // Hide main invoice/other sections
+            ['sectionInvoice','sectionSaved','sectionWarehouse','sectionSettings','sectionCustomerDebts','sectionProfitCalc','sectionCustomerNotifications','sectionComprehensiveReport','sectionRoutingAdmin','sectionFleetMaintenance'].forEach(sid => {
+                const el = document.getElementById(sid);
+                if (el) el.style.display = 'none';
+            });
+            if (retSec) retSec.style.display = 'block';
+            bhSearchReturnItems();
+            bhRenderReturnsLog();
+            return;
+        }
+        const res = _bhOrigSwitchTabRet.apply(this, arguments);
+        if (tabKey === 'profitCalc') setTimeout(bhUpdateProfitReturnsCards, 50);
+        return res;
+    };
+}
+
+// Start listener when Firebase is ready
+const _bhRetBoot = setInterval(() => {
+    if (typeof db !== 'undefined' && db) {
+        bhInitReturnsListener();
+        clearInterval(_bhRetBoot);
+    }
+}, 600);
 </script>
 </body>
 </html>
