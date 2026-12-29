@@ -23835,9 +23835,23 @@ async function bhRegisterFcmPushToken(manual = false) {
             }
         }
         if (Notification.permission !== 'granted') return;
-        const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+        const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+        await new Promise((resolve) => {
+            if (reg.active) return resolve();
+            const sw = reg.installing || reg.waiting;
+            if (!sw) return resolve();
+            const onState = () => {
+                if (sw.state === 'activated' || sw.state === 'redundant') {
+                    sw.removeEventListener('statechange', onState);
+                    resolve();
+                }
+            };
+            sw.addEventListener('statechange', onState);
+            setTimeout(resolve, 5000);
+        });
+        const activeReg = await navigator.serviceWorker.ready;
         const messaging = firebase.messaging();
-        const token = await messaging.getToken({ vapidKey, serviceWorkerRegistration: reg });
+        const token = await messaging.getToken({ vapidKey, serviceWorkerRegistration: activeReg });
         if (token) {
             const tKey = token.slice(0, 24).replace(/[.#$\[\]/]/g, '_') + '_' + token.slice(-10).replace(/[.#$\[\]/]/g, '_');
             const cust = (typeof currentPortalCustomer !== 'undefined' && currentPortalCustomer) ? currentPortalCustomer : null;
