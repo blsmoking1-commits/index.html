@@ -1495,7 +1495,90 @@ html {
 }
 
     
-  </style>
+  
+/* === Admin Workspace Switcher & Channel Isolation === */
+#bhAdminWorkspaceBar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: linear-gradient(135deg, #f8fafc, #eef2ff);
+    border: 1.5px solid #c7d2fe;
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin: 8px 0 10px 0;
+}
+#bhAdminWorkspaceBar .bh-ws-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #312e81;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+#bhAdminWorkspaceBar .bh-ws-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+#bhAdminWorkspaceBar .bh-ws-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+#bhAdminWorkspaceBar .bh-ws-btn:hover {
+    background: #f1f5f9;
+}
+#bhAdminWorkspaceBar .bh-ws-btn.active-all {
+    background: #1e293b;
+    color: #fff;
+    border-color: #1e293b;
+}
+#bhAdminWorkspaceBar .bh-ws-btn.active-shop {
+    background: #0f766e;
+    color: #fff;
+    border-color: #0f766e;
+}
+#bhAdminWorkspaceBar .bh-ws-btn.active-delegate {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+}
+#bhChannelIsolationBadge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 10px;
+    margin: 6px 0 8px 0;
+}
+#bhChannelIsolationBadge.is-shop {
+    background: #ccfbf1;
+    color: #115e59;
+    border: 1px solid #5eead4;
+}
+#bhChannelIsolationBadge.is-delegate {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+}
+#bhUserProdCountBadge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    margin-top: 4px;
+}
+</style>
 </head>
 <body>
 
@@ -1979,6 +2062,18 @@ html {
             <span>👤 المستخدم: <span id="lblDelegateName" style="color: #2563eb;">--</span> (<span id="lblDelegateRoleText">مندوب</span>)</span>
             <span style="cursor: pointer; color: #ef4444;" onclick="handleLogout()">تسجيل خروج</span>
         </div>
+
+        <!-- شريط التبديل العلوي للأدمن (المحل / المناديب / الكل) -->
+        <div id="bhAdminWorkspaceBar">
+            <span class="bh-ws-title">🧭 نطاق العرض (مدير النظام):</span>
+            <div class="bh-ws-btns">
+                <button type="button" class="bh-ws-btn" id="bhWsBtnAll" onclick="bhSetAdminWorkspaceMode('ALL')">🌐 الكل (مجمّع)</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnShop" onclick="bhSetAdminWorkspaceMode('shop')">🏪 قسم المحل فقط</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnDelegate" onclick="bhSetAdminWorkspaceMode('delegate')">🚚 قسم المناديب فقط</button>
+            </div>
+        </div>
+        <!-- شارة العزل التلقائي للكاشير أو المندوب -->
+        <div id="bhChannelIsolationBadge"></div>
 
         <div class="barcode-status-bar">
             <span>📟 قارئ الباركود: <b style="color:#059669;">جاهز ونشط تلقائياً (Scan & Auto-Add)</b></span>
@@ -23875,10 +23970,17 @@ async function bhRegisterFcmPushToken(manual = false) {
 }
 
 async function bhDispatchBackgroundFcmPush(rec) {
-    const ep = (typeof systemSettings !== 'undefined' && systemSettings.fcmPushEndpoint) ? String(systemSettings.fcmPushEndpoint).trim() : '';
-    if (!ep) return;
+    const epRaw = (typeof systemSettings !== 'undefined' && systemSettings.fcmPushEndpoint) ? String(systemSettings.fcmPushEndpoint).trim() : '';
+    const ep = epRaw.replace(/\/+$/, '');
+    const st = document.getElementById('bhFcmStatusText');
+    const setSt = (msg, col) => { if (st) { st.innerText = msg; st.style.color = col || '#334155'; } };
+    if (!ep) {
+        setSt('⚠️ لم يتم حفظ رابط Worker إرسال Push بالخلفية بعد.', '#b45309');
+        return;
+    }
+    setSt('⏳ جاري الإرسال عبر Worker بالخلفية...', '#0369a1');
     try {
-        await fetch(ep, {
+        const res = await fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -23893,8 +23995,20 @@ async function bhDispatchBackgroundFcmPush(rec) {
                 type: rec.type || 'general'
             })
         });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+            const msg = `✅ رد السيرفر: تم الإرسال لـ ${data.sent || 0} جهاز (فشل: ${data.failed || 0} | إجمالي المسجلين: ${data.total || 0})`;
+            setSt(msg, data.sent > 0 ? '#047857' : '#b45309');
+            if (typeof showToast === 'function') showToast(msg, data.sent > 0 ? 'success' : 'warning');
+        } else {
+            const err = `❌ فشل الـ Worker (${res.status}): ${data.error || 'تحقق من كود Worker و Secret FIREBASE_SA_JSON'}`;
+            setSt(err, '#b91c1c');
+            if (typeof showToast === 'function') showToast(err, 'error');
+        }
     } catch (e) {
-        console.warn('FCM backend dispatch failed:', e);
+        const err = '❌ تعذر الاتصال بـ Worker: ' + (e.message || 'تأكد من صحة الرابط ورفع الـ Worker');
+        setSt(err, '#b91c1c');
+        if (typeof showToast === 'function') showToast(err, 'error');
     }
 }
 
@@ -25046,5 +25160,260 @@ switchTab = function(tabKey) {
 };
 </script>
 
+
+<script>
+// === BH STRICT WORKSPACE ISOLATION (Shop Cashiers / Sales Delegates / Admin Switcher) ===
+window.bhAdminWorkspaceMode = (function() {
+    try {
+        const v = localStorage.getItem('bhAdminWorkspaceMode');
+        return (v === 'shop' || v === 'delegate' || v === 'ALL') ? v : 'ALL';
+    } catch (e) { return 'ALL'; }
+})();
+
+function bhGetEffectiveWorkspaceMode() {
+    if (typeof currentDelegate === 'undefined' || !currentDelegate) return 'delegate';
+    if (typeof isSuperAdmin === 'function' && isSuperAdmin()) {
+        return window.bhAdminWorkspaceMode || 'ALL';
+    }
+    return (typeof bhGetUserChannel === 'function') ? bhGetUserChannel(currentDelegate) : 'delegate';
+}
+
+function bhSyncWorkspaceBarUI() {
+    const bar = document.getElementById('bhAdminWorkspaceBar');
+    const badge = document.getElementById('bhChannelIsolationBadge');
+    const isAdmin = (typeof isSuperAdmin === 'function' && isSuperAdmin());
+    const hasUser = (typeof currentDelegate !== 'undefined' && !!currentDelegate);
+
+    if (!hasUser) {
+        if (bar) bar.style.display = 'none';
+        if (badge) badge.style.display = 'none';
+        return;
+    }
+
+    if (isAdmin) {
+        if (bar) bar.style.display = 'flex';
+        if (badge) badge.style.display = 'none';
+        const mode = window.bhAdminWorkspaceMode || 'ALL';
+        const bAll = document.getElementById('bhWsBtnAll');
+        const bShop = document.getElementById('bhWsBtnShop');
+        const bDel = document.getElementById('bhWsBtnDelegate');
+        if (bAll) bAll.className = 'bh-ws-btn' + (mode === 'ALL' ? ' active-all' : '');
+        if (bShop) bShop.className = 'bh-ws-btn' + (mode === 'shop' ? ' active-shop' : '');
+        if (bDel) bDel.className = 'bh-ws-btn' + (mode === 'delegate' ? ' active-delegate' : '');
+    } else {
+        if (bar) bar.style.display = 'none';
+        if (badge) {
+            const ch = (typeof bhGetUserChannel === 'function') ? bhGetUserChannel(currentDelegate) : 'delegate';
+            const hasRestrictedProds = Array.isArray(currentDelegate.allowedProducts) &&
+                currentDelegate.allowedProducts.length > 0 &&
+                !currentDelegate.allowedProducts.includes('ALL');
+            const prodNote = hasRestrictedProds
+                ? ` — أصناف محددة (${currentDelegate.allowedProducts.length} صنف)`
+                : '';
+            badge.style.display = 'flex';
+            if (ch === 'shop') {
+                badge.className = 'is-shop';
+                badge.innerHTML = `🏪 <span>وضع كاشير المحل (معزول عن المناديب)${prodNote}</span>`;
+            } else {
+                badge.className = 'is-delegate';
+                badge.innerHTML = `🚚 <span>وضع مندوب المبيعات (معزول عن المحل)${prodNote}</span>`;
+            }
+        }
+    }
+}
+
+function bhApplyWorkspaceFiltersToUI() {
+    const mode = bhGetEffectiveWorkspaceMode();
+    const isAdmin = (typeof isSuperAdmin === 'function' && isSuperAdmin());
+
+    // Lock or sync every channel filter dropdown across the entire app
+    ['savedFilterChannel', 'debtFilterChannel', 'profitFilterChannel', 'reportChannelSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (isAdmin) {
+            el.value = mode;
+            el.disabled = false;
+        } else {
+            el.value = mode;
+            el.disabled = true;
+            el.title = 'هذا الحساب معزول تلقائياً لقسمه فقط';
+        }
+    });
+
+    // Update Admin active invoice layout hint/mode if switching explicitly to shop or delegate
+    if (isAdmin && (mode === 'shop' || mode === 'delegate')) {
+        if (typeof bhApplyInvoiceLayoutMode === 'function') {
+            try { bhApplyInvoiceLayoutMode(mode); } catch (e) {}
+        }
+    }
+
+    // Re-render visible lists so changes apply instantly
+    try { if (typeof renderSavedInvoices === 'function') renderSavedInvoices(); } catch (e) {}
+    try { if (typeof bhRenderCustomerDebts === 'function') bhRenderCustomerDebts(); } catch (e) {}
+    try { if (typeof bhRenderProfitCalc === 'function') bhRenderProfitCalc(); } catch (e) {}
+    try { if (typeof updateClientsDatalist === 'function') updateClientsDatalist(); } catch (e) {}
+    try { if (typeof updateReportClientsSelect === 'function') updateReportClientsSelect(); } catch (e) {}
+    try { if (typeof bhEnforceAllowedProductsEverywhere === 'function') bhEnforceAllowedProductsEverywhere(); } catch (e) {}
+}
+
+window.bhSetAdminWorkspaceMode = function(mode) {
+    if (mode !== 'ALL' && mode !== 'shop' && mode !== 'delegate') mode = 'ALL';
+    window.bhAdminWorkspaceMode = mode;
+    try { localStorage.setItem('bhAdminWorkspaceMode', mode); } catch (e) {}
+    bhSyncWorkspaceBarUI();
+    bhApplyWorkspaceFiltersToUI();
+    if (typeof showToast === 'function') {
+        const lbl = mode === 'shop' ? '🏪 عرض قسم المحل فقط' : (mode === 'delegate' ? '🚚 عرض قسم المناديب فقط' : '🌐 عرض الكل (المحل + المناديب)');
+        showToast(lbl, 'info');
+    }
+};
+
+// Override bhGetActiveInvoiceChannel so Admin switching to Shop/Delegate creates matching invoices/clients
+const _bhOrigGetActiveInvoiceChannel = (typeof bhGetActiveInvoiceChannel === 'function') ? bhGetActiveInvoiceChannel : null;
+if (_bhOrigGetActiveInvoiceChannel) {
+    bhGetActiveInvoiceChannel = function() {
+        if (typeof isSuperAdmin === 'function' && isSuperAdmin()) {
+            const m = window.bhAdminWorkspaceMode || 'ALL';
+            if (m === 'shop' || m === 'delegate') return m;
+        }
+        return _bhOrigGetActiveInvoiceChannel();
+    };
+}
+
+// Strict allowedProducts enforcement across ALL product lists, quick search, and invoice tables
+function bhEnforceAllowedProductsEverywhere() {
+    if (typeof currentDelegate === 'undefined' || !currentDelegate) return;
+    if (typeof isSuperAdmin === 'function' && isSuperAdmin()) return;
+    if (typeof bhIsProductAllowedForCurrentUser !== 'function' || !Array.isArray(products)) return;
+
+    // 1) Invoice main product table (#productsList)
+    const invList = document.getElementById('productsList');
+    if (invList) {
+        const rows = invList.querySelectorAll('tbody tr');
+        rows.forEach((tr, idx) => {
+            const p = products[idx];
+            if (!p) return;
+            const allowed = bhIsProductAllowedForCurrentUser(p.code);
+            tr.setAttribute('data-bh-allowed', allowed ? '1' : '0');
+            if (!allowed) tr.style.display = 'none';
+        });
+    }
+
+    // 2) Edit Invoice items table (#editInvoiceItemsBody) if open
+    const editBody = document.getElementById('editInvoiceItemsBody');
+    if (editBody) {
+        editBody.querySelectorAll('tr').forEach(tr => {
+            const codeEl = tr.getAttribute('data-code') || tr.dataset.code || '';
+            if (codeEl && !bhIsProductAllowedForCurrentUser(codeEl)) {
+                tr.style.display = 'none';
+            }
+        });
+    }
+
+    // 3) Admin/Settings products table (#adminProductsList / #adminProductsTableBody) if a restricted user ever views it
+    const adminBody = document.getElementById('adminProductsList') || document.getElementById('adminProductsTableBody');
+    if (adminBody) {
+        const rows = adminBody.querySelectorAll('tr');
+        rows.forEach((tr, idx) => {
+            const p = products[idx];
+            if (!p) return;
+            if (!bhIsProductAllowedForCurrentUser(p.code)) {
+                tr.style.display = 'none';
+            }
+        });
+    }
+
+    // 4) Any product <select> options with value matching a product code inside salesView
+    const salesView = document.getElementById('salesView');
+    if (salesView) {
+        const codeSet = new Set(products.map(p => String(p.code)));
+        salesView.querySelectorAll('select option').forEach(opt => {
+            const val = String(opt.value || '');
+            if (val && val !== 'ALL' && codeSet.has(val) && !bhIsProductAllowedForCurrentUser(val)) {
+                opt.hidden = true;
+                opt.disabled = true;
+            }
+        });
+    }
+}
+
+// Re-wrap bhFilterInvoiceProductRows so search NEVER reveals disallowed products
+if (typeof bhFilterInvoiceProductRows === 'function') {
+    const _bhOrigFilterProdRows = bhFilterInvoiceProductRows;
+    bhFilterInvoiceProductRows = function() {
+        _bhOrigFilterProdRows.apply(this, arguments);
+        bhEnforceAllowedProductsEverywhere();
+    };
+}
+
+// Re-wrap renderAdminProducts so restricted delegates never see disallowed products
+if (typeof renderAdminProducts === 'function') {
+    const _bhOrigRenderAdminProds = renderAdminProducts;
+    renderAdminProducts = function() {
+        const res = _bhOrigRenderAdminProds.apply(this, arguments);
+        bhEnforceAllowedProductsEverywhere();
+        return res;
+    };
+}
+
+// Re-wrap bhRenderAllowedProductsCheckboxes to show live count (e.g. "محدد 4 من أصل 15 صنف")
+if (typeof bhRenderAllowedProductsCheckboxes === 'function') {
+    const _bhOrigRenderAllowedCbs = bhRenderAllowedProductsCheckboxes;
+    bhRenderAllowedProductsCheckboxes = function(containerId, selectedArr) {
+        _bhOrigRenderAllowedCbs.apply(this, arguments);
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        const updateCnt = () => {
+            let lbl = box.parentElement ? box.parentElement.querySelector('.bh-prod-count-lbl') : null;
+            if (!lbl && box.parentElement) {
+                lbl = document.createElement('div');
+                lbl.className = 'bh-prod-count-lbl';
+                lbl.style.cssText = 'font-size:11px;font-weight:700;color:#475569;margin-top:4px;';
+                box.parentElement.appendChild(lbl);
+            }
+            const cbs = box.querySelectorAll('.bh-user-prod-cb');
+            const chk = box.querySelectorAll('.bh-user-prod-cb:checked').length;
+            if (lbl) {
+                lbl.textContent = chk === cbs.length
+                    ? `✅ متاح كل الأصناف (${cbs.length} صنف)`
+                    : (chk === 0 ? '⚠️ لم يتم تحديد أصناف (اتركها كلها أو حدد الأصناف المسموحة فقط)' : `🔒 محدد ${chk} من أصل ${cbs.length} صنف فقط`);
+            }
+        };
+        box.querySelectorAll('.bh-user-prod-cb').forEach(cb => cb.addEventListener('change', updateCnt));
+        updateCnt();
+    };
+}
+
+// Re-wrap switchTab so the workspace bar & filters stay in sync on every tab switch
+const _bhOrigSwitchTabWS = (typeof switchTab === 'function') ? switchTab : null;
+if (_bhOrigSwitchTabWS) {
+    switchTab = function(tabKey) {
+        const res = _bhOrigSwitchTabWS.apply(this, arguments);
+        setTimeout(() => {
+            bhSyncWorkspaceBarUI();
+            bhEnforceAllowedProductsEverywhere();
+            if (tabKey === 'saved' || tabKey === 'customerDebts' || tabKey === 'profitCalc' || tabKey === 'comprehensiveReport') {
+                bhApplyWorkspaceFiltersToUI();
+            }
+        }, 60);
+        return res;
+    };
+}
+
+// Re-sync periodically right after login / session restore
+const _bhWsBootInterval = setInterval(() => {
+    if (typeof currentDelegate !== 'undefined' && currentDelegate) {
+        bhSyncWorkspaceBarUI();
+        bhApplyWorkspaceFiltersToUI();
+        clearInterval(_bhWsBootInterval);
+    }
+}, 500);
+setTimeout(() => {
+    if (typeof currentDelegate !== 'undefined' && currentDelegate) {
+        bhSyncWorkspaceBarUI();
+        bhEnforceAllowedProductsEverywhere();
+    }
+}, 1800);
+</script>
 </body>
 </html>
