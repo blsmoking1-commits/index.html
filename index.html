@@ -8,6 +8,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-messaging-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <link rel="manifest" href="manifest.json">
@@ -3012,6 +3013,32 @@ html {
                     <span id="notifSendStatusHint" style="font-size:11px; color:#0369a1; font-weight:bold;">ℹ️ يظهر الإشعار فورياً داخل الموقع والأبلكيشن مع تنبيه المتصفح/الجهاز عند تفعيل العميل للإذن.</span>
                 </div>
             </div>
+
+            
+            <details style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px;">
+                <summary style="cursor:pointer; font-size:12.5px; font-weight:bold; color:#0f172a;">
+                    ⚙️ إعدادات إشعارات الخلفية (وصول الإشعار والموقع/التطبيق مقفول تماماً — FCM)
+                    <span id="bhFcmTokensCountBadge" style="background:#dbeafe; color:#1d4ed8; padding:1px 7px; border-radius:99px; font-size:10.5px; margin-right:6px;">0 أجهزة مسجلة</span>
+                </summary>
+                <div style="margin-top:8px; font-size:11.5px; color:#334155;">
+                    <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:7px 9px; margin-bottom:8px; color:#92400e;">
+                        <b>خطوات التفعيل:</b> ارفع ملف <code>firebase-messaging-sw.js</code> بجانب <code>index.html</code> على HTTPS، ثم ضع مفتاح <b>VAPID</b> من Firebase (Project Settings ← Cloud Messaging ← Web Push certificates) ورابط الـ Worker الذي يرسل الإشعارات بالخلفية.
+                    </div>
+                    <div class="form-group">
+                        <label style="font-size:11px; font-weight:bold;">🔑 مفتاح VAPID العام (Web Push Certificate Key):</label>
+                        <input type="text" id="bhFcmVapidKeyInput" placeholder="مثال: BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFg...">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-size:11px; font-weight:bold;">🌐 رابط سيرفر إرسال Push بالخلفية (Cloudflare Worker / Backend URL):</label>
+                        <input type="url" id="bhFcmPushEndpointInput" placeholder="https://bh-proxy.hosamrezoo.workers.dev/send-push">
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:6px 12px; font-size:11.5px;" onclick="bhSaveFcmSettings()">💾 حفظ إعدادات إشعارات الخلفية</button>
+                        <button type="button" class="btn btn-primary" style="width:auto; margin:0; padding:6px 12px; font-size:11.5px;" onclick="bhRegisterFcmPushToken(true)">📲 تسجيل هذا الجهاز الآن</button>
+                    </div>
+                    <div id="bhFcmStatusText" style="margin-top:6px; font-size:11px; font-weight:bold; color:#475569;"></div>
+                </div>
+            </details>
 
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0 6px 0;">
                 <h4 style="margin:0; font-size:13px; color:#0f172a;">📋 سجل الإشعارات المرسلة للعملاء:</h4>
@@ -23749,6 +23776,149 @@ bhMarkAllCustNotifsRead = function() {
     });
     bhUpdateCustomerNotifBell();
     bhRenderCustomerNotifList();
+};
+
+
+// ==============================================================================
+// BLACK HORSE — TRUE BACKGROUND WEB PUSH (FCM + firebase-messaging-sw.js)
+// Registers every device token into Firebase RTDB under fcmTokens/
+// & dispatches via configured Cloudflare Worker / Backend endpoint.
+// ==============================================================================
+var cloudFcmTokens = {};
+
+function bhLoadFcmSettingsUI() {
+    const vapidEl = document.getElementById('bhFcmVapidKeyInput');
+    const epEl = document.getElementById('bhFcmPushEndpointInput');
+    if (vapidEl && typeof systemSettings !== 'undefined' && systemSettings.fcmVapidKey) {
+        vapidEl.value = systemSettings.fcmVapidKey;
+    }
+    if (epEl && typeof systemSettings !== 'undefined' && systemSettings.fcmPushEndpoint) {
+        epEl.value = systemSettings.fcmPushEndpoint;
+    }
+    const badge = document.getElementById('bhFcmTokensCountBadge');
+    if (badge) badge.innerText = Object.keys(cloudFcmTokens || {}).length + ' أجهزة مسجلة';
+}
+
+function bhSaveFcmSettings() {
+    const vapid = (document.getElementById('bhFcmVapidKeyInput')?.value || '').trim();
+    const ep = (document.getElementById('bhFcmPushEndpointInput')?.value || '').trim();
+    if (typeof systemSettings !== 'undefined') {
+        systemSettings.fcmVapidKey = vapid;
+        systemSettings.fcmPushEndpoint = ep;
+    }
+    if (typeof db !== 'undefined' && db) {
+        db.ref('systemSettings').update({ fcmVapidKey: vapid, fcmPushEndpoint: ep }).catch(() => {});
+    }
+    if (typeof showToast === 'function') showToast('✅ تم حفظ إعدادات إشعارات الخلفية (FCM).', 'success');
+    const st = document.getElementById('bhFcmStatusText');
+    if (st) st.innerText = vapid ? '✅ مفتاح VAPID محفوظ — سيتم تسجيل الأجهزة تلقائياً.' : '⚠️ لم يتم إدخال مفتاح VAPID بعد.';
+}
+
+async function bhRegisterFcmPushToken(manual = false) {
+    const st = document.getElementById('bhFcmStatusText');
+    const setSt = (msg, col) => { if (st) { st.innerText = msg; st.style.color = col || '#334155'; } };
+    if (typeof firebase === 'undefined' || !firebase.messaging || !('serviceWorker' in navigator) || !('Notification' in window)) {
+        if (manual) setSt('⚠️ هذا المتصفح أو المعاينة لا يدعم FCM Push بالخلفية.', '#b45309');
+        return;
+    }
+    const vapidKey = (typeof systemSettings !== 'undefined' && systemSettings.fcmVapidKey) ? String(systemSettings.fcmVapidKey).trim() : '';
+    if (!vapidKey) {
+        if (manual) setSt('⚠️ أدخل مفتاح VAPID العام أولاً واضغط حفظ.', '#b45309');
+        return;
+    }
+    try {
+        if (Notification.permission === 'default') {
+            const p = await Notification.requestPermission();
+            if (p !== 'granted') {
+                setSt('❌ تم رفض إذن الإشعارات من المتصفح.', '#b91c1c');
+                return;
+            }
+        }
+        if (Notification.permission !== 'granted') return;
+        const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+        const messaging = firebase.messaging();
+        const token = await messaging.getToken({ vapidKey, serviceWorkerRegistration: reg });
+        if (token) {
+            const tKey = token.slice(0, 24).replace(/[.#$\[\]/]/g, '_') + '_' + token.slice(-10).replace(/[.#$\[\]/]/g, '_');
+            const cust = (typeof currentPortalCustomer !== 'undefined' && currentPortalCustomer) ? currentPortalCustomer : null;
+            const payload = {
+                token,
+                channel: cust && typeof bhGetClientChannel === 'function' ? bhGetClientChannel(cust.name) : 'public',
+                clientName: cust ? (cust.name || '') : '',
+                updatedAt: Date.now()
+            };
+            if (typeof db !== 'undefined' && db) {
+                await db.ref('fcmTokens/' + tKey).set(payload);
+            }
+            localStorage.setItem('bhFcmDeviceToken', token);
+            setSt('✅ تم تسجيل هذا الجهاز بنجاح لاستلام إشعارات الخلفية حتى والموقع مقفول!', '#047857');
+            if (manual && typeof showToast === 'function') showToast('✅ تم تسجيل الجهاز لاستلام إشعارات الخلفية.', 'success');
+        }
+    } catch (e) {
+        console.warn('FCM register:', e);
+        if (manual) setSt('⚠️ تعذر تسجيل FCM: ' + (e.message || 'تأكد من رفع firebase-messaging-sw.js على رابط HTTPS وصحة مفتاح VAPID.'), '#b91c1c');
+    }
+}
+
+async function bhDispatchBackgroundFcmPush(rec) {
+    const ep = (typeof systemSettings !== 'undefined' && systemSettings.fcmPushEndpoint) ? String(systemSettings.fcmPushEndpoint).trim() : '';
+    if (!ep) return;
+    try {
+        await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: rec.title,
+                body: rec.body,
+                imageUrl: rec.imageUrl || '',
+                actionLabel: rec.actionLabel || '',
+                actionUrl: rec.actionUrl || '',
+                targetMode: rec.targetMode || 'ALL',
+                targetClient: rec.targetClient || '',
+                targetRoute: rec.targetRoute || '',
+                type: rec.type || 'general'
+            })
+        });
+    } catch (e) {
+        console.warn('FCM backend dispatch failed:', e);
+    }
+}
+
+// Listen to fcmTokens count & auto-register device if already granted
+function bhInitFcmWatcher() {
+    if (typeof db === 'undefined' || !db) { setTimeout(bhInitFcmWatcher, 1200); return; }
+    db.ref('fcmTokens').on('value', snap => {
+        cloudFcmTokens = snap.val() || {};
+        const badge = document.getElementById('bhFcmTokensCountBadge');
+        if (badge) badge.innerText = Object.keys(cloudFcmTokens).length + ' أجهزة مسجلة';
+    });
+    db.ref('systemSettings').once('value', snap => {
+        const s = snap.val() || {};
+        if (typeof systemSettings !== 'undefined') {
+            if (s.fcmVapidKey) systemSettings.fcmVapidKey = s.fcmVapidKey;
+            if (s.fcmPushEndpoint) systemSettings.fcmPushEndpoint = s.fcmPushEndpoint;
+        }
+        bhLoadFcmSettingsUI();
+        if (s.fcmVapidKey && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            bhRegisterFcmPushToken(false);
+        }
+    });
+}
+setTimeout(bhInitFcmWatcher, 2000);
+
+// Hook bhSendNotificationDirect to also dispatch background FCM push
+const _bhOrigSendDirectFcm = typeof bhSendNotificationDirect === 'function' ? bhSendNotificationDirect : null;
+bhSendNotificationDirect = function(opts) {
+    const rec = _bhOrigSendDirectFcm ? _bhOrigSendDirectFcm(opts) : null;
+    if (rec) bhDispatchBackgroundFcmPush(rec);
+    return rec;
+};
+
+// Load FCM UI values whenever notification tab opens
+const _bhOrigInitNotifTabFcm = typeof bhInitCustomerNotifTabUI === 'function' ? bhInitCustomerNotifTabUI : null;
+bhInitCustomerNotifTabUI = function() {
+    if (_bhOrigInitNotifTabFcm) _bhOrigInitNotifTabFcm();
+    bhLoadFcmSettingsUI();
 };
 
 if ('serviceWorker' in navigator) {
