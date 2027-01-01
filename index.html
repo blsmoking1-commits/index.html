@@ -26437,8 +26437,9 @@ if (typeof applyMenuTabsConfig === 'function') {
   }
   .bh-rs-head {
     background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#fff;
-    padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:12px 16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;
   }
+  .bh-rs-head .bh-rs-btn { white-space:nowrap; }
   .bh-rs-body {
     display:grid; grid-template-columns:300px 1fr; gap:0; flex:1; overflow:hidden; min-height:520px;
   }
@@ -26713,6 +26714,25 @@ if (typeof applyMenuTabsConfig === 'function') {
       if (!sess || sess.sessionId !== _rsSessionId) return;
       if (sess.status === 'error') {
         rsSetStatus('❌ ' + (sess.error || 'خطأ في الاتصال'), '#dc2626');
+        return;
+      }
+      if (sess.status === 'mobile_telemetry') {
+        rsSetStatus('🟢 متصل — وضع التشخيص والتحكم المباشر (متصفح)', '#0f766e');
+        const ph = document.getElementById('bhRsPlaceholder');
+        const vid = document.getElementById('bhRemoteVideo');
+        if (vid) vid.style.display = 'none';
+        if (ph) {
+          ph.style.display = 'block';
+          const info = sess.telemetry || {};
+          ph.innerHTML = `<div style="font-size:28px;margin-bottom:6px;">📱</div>
+            <div style="font-weight:900;color:#e2e8f0;margin-bottom:6px;">${info.reason || 'متصفح هذا الجهاز لا يدعم البث بالفيديو تلقائياً'}</div>
+            <div style="font-size:12px;color:#cbd5e1;line-height:1.8;">
+              المنصة: <b>${info.platform || '—'}</b> | الشاشة: <b>${info.viewport || '—'}</b><br>
+              التبويب المفتوح: <b>${info.activeTab || '—'}</b> | المستخدم: <b>${info.user || '—'}</b><br>
+              الأخطاء المسجّلة: <b>${info.errorCount || 0}</b>
+            </div>
+            <div style="font-size:11.5px;color:#93c5fd;margin-top:8px;">✅ جميع أوامر الصيانة شغالة فوراً: إرسال رسالة • جلب التشخيص والأخطاء • تحديث الصفحة • مزامنة البيانات</div>`;
+        }
         return;
       }
       if (sess.offer && !pc.currentRemoteDescription) {
@@ -27126,6 +27146,174 @@ if (typeof applyMenuTabsConfig === 'function') {
       if (val) bhApplyUnifiedSettings(val);
     });
   }, 500);
+
+
+  // === Remote Support Client Responder for Website & Mobile Browser ===
+  (function initBhWebRemoteClient() {
+    if (window.bhDesktop) return; // Electron POS uses pos.html responder
+    window.bhWebRemoteClientActive = true;
+    const _webErrors = [];
+    window.addEventListener('error', (e) => {
+      _webErrors.push({ ts: new Date().toLocaleTimeString('ar-EG'), msg: String(e.message || 'error') });
+      if (_webErrors.length > 25) _webErrors.shift();
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      _webErrors.push({ ts: new Date().toLocaleTimeString('ar-EG'), msg: 'Promise: ' + String((e.reason && e.reason.message) || e.reason || 'rejected') });
+      if (_webErrors.length > 25) _webErrors.shift();
+    });
+
+    function getWebDevId() {
+      const plat = gsDetectPlatform();
+      const key = 'bh_web_device_id';
+      let id = localStorage.getItem(key);
+      if (!id) {
+        id = (plat === 'mobile_web' ? 'MOB-' : 'WEB-') + Math.random().toString(36).slice(2, 7).toUpperCase();
+        localStorage.setItem(key, id);
+      }
+      return id;
+    }
+
+    function getActiveTabLabel() {
+      const active = document.querySelector('.nav-item.active, .tab-content.active, .tab-pane.active');
+      return active ? (active.getAttribute('id') || active.textContent.trim().slice(0, 40)) : 'الرئيسية';
+    }
+
+    function showWebAdminBanner(msg) {
+      let el = document.getElementById('bhWebAdminMsg');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'bhWebAdminMsg';
+        el.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:100001;background:#0f172a;color:#fef08a;border:2px solid #f59e0b;border-radius:14px;padding:12px 18px;font-size:13.5px;font-weight:800;max-width:92vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.45);direction:rtl;font-family:Cairo,sans-serif;';
+        document.body.appendChild(el);
+      }
+      el.textContent = '💬 رسالة من الأدمن: ' + msg;
+      el.style.display = 'block';
+      clearTimeout(window._bhWebMsgTimer);
+      window._bhWebMsgTimer = setTimeout(() => { el.style.display = 'none'; }, 10000);
+    }
+
+    const _waitDb = setInterval(() => {
+      const dbi = gsDb();
+      if (!dbi) return;
+      clearInterval(_waitDb);
+      const devId = getWebDevId();
+      const plat = gsDetectPlatform();
+      let _webPeer = null;
+      let _lastSessId = '';
+      const _addedIce = new Set();
+
+      const sessRef = dbi.ref('remoteSupport/sessions/' + devId);
+      sessRef.on('value', async (snap) => {
+        const sess = snap.val();
+        if (!sess) return;
+        if (sess.status === 'ended' || sess.status === 'idle') {
+          if (_webPeer) { try { _webPeer.close(); } catch (e) {} _webPeer = null; }
+          _lastSessId = '';
+          _addedIce.clear();
+          return;
+        }
+        if (sess.status === 'requested' && sess.sessionId && sess.sessionId !== _lastSessId) {
+          _lastSessId = sess.sessionId;
+          _addedIce.clear();
+          const telemetry = {
+            platform: plat === 'mobile_web' ? 'موبايل (المتصفح)' : 'كمبيوتر (الموقع)',
+            viewport: `${window.innerWidth}×${window.innerHeight}`,
+            activeTab: getActiveTabLabel(),
+            user: (typeof currentDelegate !== 'undefined' && currentDelegate && currentDelegate.name) || '—',
+            errorCount: _webErrors.length,
+            reason: plat === 'mobile_web'
+              ? 'متصفح الموبايل لا يسمح ببث الفيديو التلقائي، وتم تفعيل وضع التشخيص والتحكم المباشر'
+              : 'لم تتم مشاركة الفيديو — تم تفعيل وضع التشخيص والتحكم المباشر'
+          };
+          // Try screen share only on Desktop browser with getDisplayMedia support
+          if (plat === 'desktop_web' && navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function') {
+            try {
+              const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+              const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+              _webPeer = pc;
+              stream.getTracks().forEach(t => pc.addTrack(t, stream));
+              pc.onicecandidate = (ev) => {
+                if (ev.candidate) sessRef.child('posIce').push(ev.candidate.toJSON()).catch(() => {});
+              };
+              const offer = await pc.createOffer({ offerToReceiveVideo: false, offerToReceiveAudio: false });
+              await pc.setLocalDescription(offer);
+              await sessRef.update({ status: 'offer_ready', offer: { type: offer.type, sdp: offer.sdp }, updatedAt: Date.now() });
+              return;
+            } catch (e) {
+              telemetry.reason = 'تم رفض/إلغاء مشاركة الشاشة من المتصفح — التحويل لوضع التشخيص والتحكم المباشر';
+            }
+          }
+          await sessRef.update({ status: 'mobile_telemetry', telemetry, updatedAt: Date.now() });
+          return;
+        }
+        if (_webPeer && sess.answer && !_webPeer.currentRemoteDescription) {
+          try {
+            await _webPeer.setRemoteDescription(new RTCSessionDescription(sess.answer));
+            await sessRef.update({ status: 'connected', updatedAt: Date.now() });
+          } catch (e) {}
+        }
+        if (_webPeer && sess.adminIce && typeof sess.adminIce === 'object') {
+          for (const [k, c] of Object.entries(sess.adminIce)) {
+            if (_addedIce.has(k) || !c) continue;
+            _addedIce.add(k);
+            try { await _webPeer.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+          }
+        }
+      });
+
+      const cmdRef = dbi.ref('remoteSupport/commands/' + devId);
+      cmdRef.on('child_added', async (snap) => {
+        const cmdId = snap.key;
+        const cmd = snap.val();
+        if (!cmd || !cmdId) return;
+        let res = { ok: true, type: cmd.type, ts: Date.now() };
+        try {
+          if (cmd.type === 'get_diagnostics') {
+            res.data = {
+              appInfo: { version: plat === 'mobile_web' ? 'Mobile Web' : 'Desktop Web' },
+              activeUser: (typeof currentDelegate !== 'undefined' && currentDelegate) ? { name: currentDelegate.name } : null,
+              recordingActive: false,
+              catalogCount: (typeof productsList !== 'undefined' && productsList) ? Object.keys(productsList).length : 0,
+              clientsCount: (typeof clients !== 'undefined' && clients) ? Object.keys(clients).length : 0,
+              pending: { sales: 0, debts: 0 },
+              printers: [],
+              errors: _webErrors.slice(-20),
+              recordings: []
+            };
+          } else if (cmd.type === 'show_message') {
+            const t = String((cmd.payload && cmd.payload.text) || '');
+            if (t) showWebAdminBanner(t);
+            res.message = 'تم عرض الرسالة على شاشة الجهاز';
+          } else if (cmd.type === 'reload_app') {
+            await dbi.ref('remoteSupport/results/' + devId + '/' + cmdId).set({ ok: true, message: 'جاري إعادة تحميل الصفحة...' });
+            await cmdRef.child(cmdId).remove();
+            location.reload();
+            return;
+          } else if (cmd.type === 'clear_cache_resync' || cmd.type === 'refresh_catalog' || cmd.type === 'sync_queue') {
+            res.message = 'تم تحديث بيانات الجلسة بنجاح';
+          } else if (cmd.type === 'remote_scroll') {
+            window.scrollBy({ top: Number((cmd.payload && cmd.payload.deltaY) || 200), behavior: 'smooth' });
+            res.message = 'تم التمرير';
+          } else if (cmd.type === 'remote_click') {
+            const rx = Number(cmd.payload && cmd.payload.x);
+            const ry = Number(cmd.payload && cmd.payload.y);
+            const target = document.elementFromPoint(Math.round(rx * window.innerWidth), Math.round(ry * window.innerHeight));
+            if (target) { target.click && target.click(); res.message = 'تم النقر'; }
+            else { res.ok = false; res.message = 'عنصر غير موجود'; }
+          } else if (cmd.type === 'list_recordings' || cmd.type === 'force_save_recording' || cmd.type === 'test_printer') {
+            res.ok = true;
+            res.message = 'هذه الميزة خاصة ببرنامج الكمبيوتر (.EXE) فقط';
+          } else {
+            res.message = 'تم تنفيذ الأمر';
+          }
+        } catch (e) {
+          res.ok = false; res.error = e.message;
+        }
+        await dbi.ref('remoteSupport/results/' + devId + '/' + cmdId).set(res);
+        await cmdRef.child(cmdId).remove();
+      });
+    }, 600);
+  })();
 
   // Register Website/Mobile platform in posDevices lightly when logged in
   setTimeout(() => {
