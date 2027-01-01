@@ -2063,13 +2063,14 @@ html {
             <span style="cursor: pointer; color: #ef4444;" onclick="handleLogout()">تسجيل خروج</span>
         </div>
 
-        <!-- شريط التبديل العلوي للأدمن (المحل / المناديب / الكل) -->
+        <!-- شريط التبديل العلوي للأدمن بين الواجهات الـ 3 (المندوب / المحل / الأدمن) -->
         <div id="bhAdminWorkspaceBar">
-            <span class="bh-ws-title">🧭 نطاق العرض (مدير النظام):</span>
+            <span class="bh-ws-title">🧭 الواجهة النشطة (مدير النظام — <span id="bhActiveIfaceBadge" style="color:#b45309;">كل الصلاحيات: عرض / تعديل / إلغاء / حذف</span>):</span>
             <div class="bh-ws-btns">
-                <button type="button" class="bh-ws-btn" id="bhWsBtnAll" onclick="bhSetAdminWorkspaceMode('ALL')">🌐 الكل (مجمّع)</button>
-                <button type="button" class="bh-ws-btn" id="bhWsBtnShop" onclick="bhSetAdminWorkspaceMode('shop')">🏪 قسم المحل فقط</button>
-                <button type="button" class="bh-ws-btn" id="bhWsBtnDelegate" onclick="bhSetAdminWorkspaceMode('delegate')">🚚 قسم المناديب فقط</button>
+                <button type="button" class="bh-ws-btn bh-ws-hub-btn" id="bhWsBtnHub" onclick="bhShowAdminHub()">🏠 الـ 3 واجهات</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnDelegate" onclick="bhEnterAdminInterface('delegate')">🚚 واجهة المندوب</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnShop" onclick="bhEnterAdminInterface('shop')">🏪 واجهة المحل</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnAdmin" onclick="bhEnterAdminInterface('admin')">🛡️ واجهة الأدمن</button>
             </div>
         </div>
         <!-- شارة العزل التلقائي للكاشير أو المندوب -->
@@ -8950,14 +8951,23 @@ async function handleLogin() {
             window.scrollTo({ top: 0, behavior: 'auto' });
 
             try { setupUserTabs(); } catch (e) { console.error("setupUserTabs:", e); }
-            try {
-                if (currentDelegate.role === 'admin' || currentDelegate.role === 'delegate') {
-                    switchTab('invoice');
-                }
-            } catch (e) { console.error("switchTab:", e); }
             try { initSalesForm(); } catch (e) { console.error("initSalesForm:", e); }
             try { populateRoutesList(); } catch (e) { console.error("populateRoutesList:", e); }
             try { updateClientsDatalist(); } catch (e) { console.error("updateClientsDatalist:", e); }
+
+            if (typeof isSuperAdmin === 'function' && isSuperAdmin()) {
+                if (typeof bhShowAdminHub === 'function') {
+                    bhShowAdminHub();
+                } else {
+                    try { switchTab('invoice'); } catch (e) {}
+                }
+            } else {
+                try {
+                    if (currentDelegate.role === 'delegate') {
+                        switchTab('invoice');
+                    }
+                } catch (e) { console.error("switchTab:", e); }
+            }
 
             if(currentDelegate.role === 'delegate') {
                 document.getElementById('sosButtonContainer').style.display = 'block';
@@ -13127,6 +13137,8 @@ function showClientMonthlyStats(clientName) {
         function handleLogout() {
             currentDelegate = null;
             currentPortalCustomer = null;
+            try { if (typeof bhHideAdminHub === 'function') bhHideAdminHub(); } catch (e) {}
+            try { sessionStorage.removeItem('bhAdminHubShownOnce'); } catch (e) {}
             document.getElementById('salesView').style.display = 'none';
             document.body.classList.remove('erp-active');
             if (document.getElementById('loginPageView')) document.getElementById('loginPageView').classList.add('hidden');
@@ -25335,13 +25347,22 @@ function bhSyncWorkspaceBarUI() {
     if (isAdmin) {
         if (bar) bar.style.display = 'flex';
         if (badge) badge.style.display = 'none';
-        const mode = window.bhAdminWorkspaceMode || 'ALL';
-        const bAll = document.getElementById('bhWsBtnAll');
+        const iface = window.bhAdminActiveInterface || (window.bhAdminWorkspaceMode === 'shop' ? 'shop' : (window.bhAdminWorkspaceMode === 'delegate' ? 'delegate' : 'admin'));
+        const bAdmin = document.getElementById('bhWsBtnAdmin');
         const bShop = document.getElementById('bhWsBtnShop');
         const bDel = document.getElementById('bhWsBtnDelegate');
-        if (bAll) bAll.className = 'bh-ws-btn' + (mode === 'ALL' ? ' active-all' : '');
-        if (bShop) bShop.className = 'bh-ws-btn' + (mode === 'shop' ? ' active-shop' : '');
-        if (bDel) bDel.className = 'bh-ws-btn' + (mode === 'delegate' ? ' active-delegate' : '');
+        if (bAdmin) bAdmin.className = 'bh-ws-btn' + (iface === 'admin' ? ' active-all' : '');
+        if (bShop) bShop.className = 'bh-ws-btn' + (iface === 'shop' ? ' active-shop' : '');
+        if (bDel) bDel.className = 'bh-ws-btn' + (iface === 'delegate' ? ' active-delegate' : '');
+        const bBadge = document.getElementById('bhActiveIfaceBadge');
+        if (bBadge) {
+            const labelMap = {
+                delegate: 'واجهة المندوب • كل الصلاحيات (عرض/تعديل/إلغاء/حذف)',
+                shop: 'واجهة المحل • كل الصلاحيات (عرض/تعديل/إلغاء/حذف)',
+                admin: 'واجهة الأدمن • تحكم كامل وشامل'
+            };
+            bBadge.textContent = labelMap[iface] || labelMap.admin;
+        }
     } else {
         if (bar) bar.style.display = 'none';
         if (badge) {
@@ -25879,9 +25900,12 @@ function bhRenderReturnsLog() {
         const stHtml = r.status === 'approved'
             ? '<span style="color:#15803d; font-weight:800;">✅ مؤكد</span>'
             : (r.status === 'rejected' ? '<span style="color:#dc2626; font-weight:700;">❌ مرفوض</span>' : '<span style="color:#d97706; font-weight:800;">⏳ بانتظار الموافقة</span>');
+        const delBtnHtml = isAdmin
+            ? ` <button class="btn" style="padding:3px 7px; font-size:11px; background:#7f1d1d; color:#fff;" onclick="bhDeleteReturnByAdmin('${r.id}')">🗑️ حذف</button>`
+            : '';
         const actHtml = (r.status === 'pending' && canApprove)
-            ? `<button class="btn" style="padding:3px 7px; font-size:11px; background:#15803d; color:#fff;" onclick="bhApproveReturnByAdmin('${r.id}')">تأكيد</button> <button class="btn" style="padding:3px 7px; font-size:11px; background:#dc2626; color:#fff;" onclick="bhRejectReturnByAdmin('${r.id}')">رفض</button>`
-            : `<small style="color:#64748b;">${r.approvedBy || r.requestedBy || ''}</small>`;
+            ? `<button class="btn" style="padding:3px 7px; font-size:11px; background:#15803d; color:#fff;" onclick="bhApproveReturnByAdmin('${r.id}')">تأكيد</button> <button class="btn" style="padding:3px 7px; font-size:11px; background:#dc2626; color:#fff;" onclick="bhRejectReturnByAdmin('${r.id}')">رفض</button>${delBtnHtml}`
+            : `<small style="color:#64748b;">${r.approvedBy || r.requestedBy || ''}</small>${delBtnHtml}`;
         return `<tr>
             <td><small>${r.date || ''}</small></td>
             <td><b>${r.client || ''}</b></td>
@@ -25973,6 +25997,427 @@ const _bhRetBoot = setInterval(() => {
         clearInterval(_bhRetBoot);
     }
 }, 600);
+</script>
+
+<!-- ==================== شاشة اختيار الواجهة للأدمن (3 واجهات) ==================== -->
+<style>
+#bhAdminHubOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    direction: rtl;
+    background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.16), transparent 42%),
+                radial-gradient(circle at bottom left, rgba(37, 99, 235, 0.22), transparent 48%),
+                linear-gradient(145deg, #0b1120 0%, #0f172a 55%, #172033 100%);
+    overflow-y: auto;
+}
+#bhAdminHubOverlay.is-open {
+    display: flex;
+}
+.bh-hub-container {
+    width: 100%;
+    max-width: 1040px;
+    margin: auto;
+    text-align: center;
+    font-family: inherit;
+}
+.bh-hub-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+    font-size: 12.5px;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+.bh-hub-title {
+    margin: 0 0 8px 0;
+    font-size: 28px;
+    font-weight: 900;
+    color: #f8fafc;
+    letter-spacing: -0.3px;
+}
+.bh-hub-subtitle {
+    margin: 0 auto 26px auto;
+    max-width: 680px;
+    font-size: 14px;
+    color: #cbd5e1;
+    line-height: 1.7;
+}
+.bh-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+@media (max-width: 860px) {
+    .bh-hub-grid {
+        grid-template-columns: 1fr;
+    }
+    .bh-hub-title {
+        font-size: 22px;
+    }
+}
+.bh-hub-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 26px 20px 22px 20px;
+    border-radius: 20px;
+    background: rgba(30, 41, 59, 0.88);
+    border: 1.5px solid rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    font-family: inherit;
+    width: 100%;
+}
+.bh-hub-card:hover {
+    transform: translateY(-5px);
+}
+.bh-hub-card.is-delegate:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 22px 48px rgba(14, 165, 233, 0.25);
+}
+.bh-hub-card.is-shop:hover {
+    border-color: #34d399;
+    box-shadow: 0 22px 48px rgba(16, 185, 129, 0.25);
+}
+.bh-hub-card.is-admin:hover {
+    border-color: #fbbf24;
+    box-shadow: 0 22px 48px rgba(245, 158, 11, 0.28);
+}
+.bh-hub-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    margin-bottom: 14px;
+}
+.bh-hub-card.is-delegate .bh-hub-icon {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+}
+.bh-hub-card.is-shop .bh-hub-icon {
+    background: linear-gradient(135deg, #059669, #047857);
+}
+.bh-hub-card.is-admin .bh-hub-icon {
+    background: linear-gradient(135deg, #d97706, #b45309);
+}
+.bh-hub-card-title {
+    font-size: 20px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    color: #fff;
+}
+.bh-hub-card-desc {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.75;
+    margin-bottom: 14px;
+    flex: 1;
+}
+.bh-hub-perms-pill {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 14px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    color: #fde68a;
+}
+.bh-hub-enter-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #fff;
+    border: none;
+    transition: opacity 0.15s ease;
+}
+.bh-hub-card.is-delegate .bh-hub-enter-btn { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+.bh-hub-card.is-shop .bh-hub-enter-btn { background: linear-gradient(135deg, #10b981, #059669); }
+.bh-hub-card.is-admin .bh-hub-enter-btn { background: linear-gradient(135deg, #f59e0b, #b45309); }
+.bh-hub-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.bh-hub-logout-btn {
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    padding: 9px 22px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease;
+}
+.bh-hub-logout-btn:hover {
+    background: rgba(239, 68, 68, 0.32);
+}
+.bh-ws-hub-btn {
+    background: #0f172a !important;
+    color: #fbbf24 !important;
+    border-color: #d97706 !important;
+}
+.bh-ws-hub-btn:hover {
+    background: #1e293b !important;
+}
+</style>
+
+<div id="bhAdminHubOverlay" role="dialog" aria-modal="true" aria-label="اختيار واجهة الإدارة">
+    <div class="bh-hub-container">
+        <div class="bh-hub-brand">👑 شركة بلاك هورس — بوابة مدير النظام</div>
+        <h1 class="bh-hub-title">اختر الواجهة التي تريد الدخول إليها</h1>
+        <p class="bh-hub-subtitle">
+            كل واجهة تعرض البيانات والتبويبات الخاصة بها فقط لسهولة العمل والتنظيم. داخل <b>واجهة المندوب</b> و<b>واجهة المحل</b> يحتفظ الأدمن بكامل الصلاحيات (عرض • تعديل • إلغاء • حذف) على كل تبويب.
+        </p>
+
+        <div class="bh-hub-grid">
+            <button type="button" class="bh-hub-card is-delegate" onclick="bhEnterAdminInterface('delegate')">
+                <div class="bh-hub-icon">🚚</div>
+                <div class="bh-hub-card-title">واجهة المندوب</div>
+                <div class="bh-hub-card-desc">
+                    كل بيانات وأعمال المناديب: فاتورة المندوب والسيارة، الفواتير، التقارير، النسب، السيارة والجرد، الزيت والتفويل والصيانة، مديونيات العملاء، حساب الربح، المرتجعات، والمخزن.
+                </div>
+                <div class="bh-hub-perms-pill">✅ صلاحيات أدمن كاملة: عرض • تعديل • إلغاء • حذف</div>
+                <div class="bh-hub-enter-btn">دخول إلى واجهة المندوب ←</div>
+            </button>
+
+            <button type="button" class="bh-hub-card is-shop" onclick="bhEnterAdminInterface('shop')">
+                <div class="bh-hub-icon">🏪</div>
+                <div class="bh-hub-card-title">واجهة المحل</div>
+                <div class="bh-hub-card-desc">
+                    كل بيانات وأعمال المحل: فاتورة المحل (POS السريع بدون سيارة)، فواتير المحل، تقارير المحل، مديونيات وسداد عملاء المحل، حساب الربح، المرتجعات، والمخزن وتزويد الأصناف.
+                </div>
+                <div class="bh-hub-perms-pill">✅ صلاحيات أدمن كاملة: عرض • تعديل • إلغاء • حذف</div>
+                <div class="bh-hub-enter-btn">دخول إلى واجهة المحل ←</div>
+            </button>
+
+            <button type="button" class="bh-hub-card is-admin" onclick="bhEnterAdminInterface('admin')">
+                <div class="bh-hub-icon">🛡️</div>
+                <div class="bh-hub-card-title">واجهة الأدمن</div>
+                <div class="bh-hub-card-desc">
+                    الإدارة العليا والتحكم الكامل: طلبات العملاء والموافقات، سجل المخازن، إدارة العملاء، الراوتنج، المحصصات، واتساب، منوف، الذمامات، فواتير LM، روابط الدفع، الضرائب والمنظومة، التقرير الشامل، الأدمن الذكي، الإشعارات، والإعدادات.
+                </div>
+                <div class="bh-hub-perms-pill">👑 إدارة شاملة • عرض مجمّع (المحل + المناديب)</div>
+                <div class="bh-hub-enter-btn">دخول إلى واجهة الأدمن ←</div>
+            </button>
+        </div>
+
+        <div class="bh-hub-footer">
+            <span id="bhHubUserLabel" style="font-size:12.5px; color:#94a3b8;">المستخدم: حسام (المدير)</span>
+            <button type="button" class="bh-hub-logout-btn" onclick="handleLogout()">تسجيل خروج</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// === BH ADMIN 3-INTERFACE HUB (واجهة المندوب / واجهة المحل / واجهة الأدمن) ===
+window.BH_ADMIN_INTERFACE_TABS = {
+    delegate: [
+        'tabNewInvoice',
+        'tabSavedInvoices',
+        'tabDailyReport',
+        'tabRatios',
+        'tabCarStock',
+        'tabFleetMaintenance',
+        'tabCustomerDebts',
+        'tabProfitCalc',
+        'tabReturns',
+        'tabWarehouse'
+    ],
+    shop: [
+        'tabNewInvoice',
+        'tabSavedInvoices',
+        'tabDailyReport',
+        'tabCustomerDebts',
+        'tabProfitCalc',
+        'tabReturns',
+        'tabWarehouse'
+    ],
+    admin: [
+        'tabPendingOrders',
+        'tabWarehouseLogs',
+        'tabClientsManage',
+        'tabRoutingAdmin',
+        'tabClientQuota',
+        'tabWhatsappQuotas',
+        'tabMenof',
+        'tabDebtsSettlement',
+        'tabLmInvoices',
+        'tabSecretPayment',
+        'tabEtaPrep',
+        'tabTaxAudit',
+        'tabComprehensiveReport',
+        'tabAdminAiQuick',
+        'tabCustomerNotifications',
+        'tabSettings',
+        'tabWarehouse',
+        'tabSavedInvoices',
+        'tabDailyReport',
+        'tabCustomerDebts',
+        'tabProfitCalc',
+        'tabReturns'
+    ]
+};
+
+window.bhAdminActiveInterface = (function() {
+    try {
+        const saved = localStorage.getItem('bhAdminActiveInterface');
+        return (saved === 'delegate' || saved === 'shop' || saved === 'admin') ? saved : 'admin';
+    } catch (e) {
+        return 'admin';
+    }
+})();
+
+function bhShowAdminHub() {
+    if (typeof isSuperAdmin !== 'function' || !isSuperAdmin()) return;
+    const overlay = document.getElementById('bhAdminHubOverlay');
+    if (!overlay) return;
+    const lbl = document.getElementById('bhHubUserLabel');
+    if (lbl && typeof currentDelegate !== 'undefined' && currentDelegate) {
+        lbl.textContent = 'المستخدم: ' + (currentDelegate.name || 'مدير النظام');
+    }
+    overlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+}
+
+function bhHideAdminHub() {
+    const overlay = document.getElementById('bhAdminHubOverlay');
+    if (overlay) overlay.classList.remove('is-open');
+    document.body.style.overflow = '';
+}
+
+function bhEnforceAdminHubTabs() {
+    if (typeof isSuperAdmin !== 'function' || !isSuperAdmin()) return;
+    if (typeof currentPortalCustomer !== 'undefined' && currentPortalCustomer) return;
+    const iface = window.bhAdminActiveInterface || 'admin';
+    const allowedIds = window.BH_ADMIN_INTERFACE_TABS[iface] || window.BH_ADMIN_INTERFACE_TABS.admin;
+    const allowedSet = new Set(allowedIds);
+
+    document.querySelectorAll('#tabMenuContainer .tab-btn').forEach(btn => {
+        if (!btn || !btn.id) return;
+        if (btn.id === 'tabClientOrderOnly') {
+            btn.style.display = 'none';
+            return;
+        }
+        btn.style.display = allowedSet.has(btn.id) ? 'block' : 'none';
+    });
+}
+
+function bhEnterAdminInterface(iface) {
+    if (typeof isSuperAdmin !== 'function' || !isSuperAdmin()) return;
+    if (iface !== 'delegate' && iface !== 'shop' && iface !== 'admin') iface = 'admin';
+
+    window.bhAdminActiveInterface = iface;
+    try { localStorage.setItem('bhAdminActiveInterface', iface); } catch (e) {}
+
+    // Map interface to workspace channel scope
+    const targetMode = (iface === 'shop') ? 'shop' : (iface === 'delegate' ? 'delegate' : 'ALL');
+    window.bhAdminWorkspaceMode = targetMode;
+    try { localStorage.setItem('bhAdminWorkspaceMode', targetMode); } catch (e) {}
+
+    bhHideAdminHub();
+
+    const salesView = document.getElementById('salesView');
+    if (salesView) salesView.style.display = 'block';
+    document.body.classList.add('erp-active');
+
+    // Enforce tabs strictly for chosen interface
+    bhEnforceAdminHubTabs();
+
+    // Update top switcher bar & filters
+    if (typeof bhSyncWorkspaceBarUI === 'function') bhSyncWorkspaceBarUI();
+    if (typeof bhApplyWorkspaceFiltersToUI === 'function') bhApplyWorkspaceFiltersToUI();
+
+    // Switch invoice layout explicitly when entering delegate or shop
+    if (iface === 'shop' || iface === 'delegate') {
+        if (typeof bhApplyInvoiceLayoutMode === 'function') {
+            try { bhApplyInvoiceLayoutMode(iface); } catch (e) {}
+        }
+    }
+
+    // Open the natural default tab for that interface
+    const defaultTab = (iface === 'admin') ? 'pendingOrders' : 'invoice';
+    if (typeof switchTab === 'function') {
+        try { switchTab(defaultTab); } catch (e) {}
+    }
+
+    // Re-sync quick filter dropdown for returns tab
+    const retCh = document.getElementById('bhRetFilterChannel');
+    if (retCh) {
+        retCh.value = targetMode;
+        retCh.disabled = false;
+    }
+    if (typeof bhRenderReturnsLog === 'function') {
+        try { bhRenderReturnsLog(); } catch (e) {}
+    }
+
+    if (typeof showToast === 'function') {
+        const msg = iface === 'delegate'
+            ? '🚚 تم الدخول إلى واجهة المندوب (كامل صلاحيات الأدمن متاحة)'
+            : (iface === 'shop'
+                ? '🏪 تم الدخول إلى واجهة المحل (كامل صلاحيات الأدمن متاحة)'
+                : '🛡️ تم الدخول إلى واجهة الأدمن (التحكم الكامل)');
+        showToast(msg, 'success');
+    }
+}
+
+// Keep Delete Return available for super admin in both Delegate and Shop interfaces
+async function bhDeleteReturnByAdmin(retId) {
+    if (typeof isSuperAdmin !== 'function' || !isSuperAdmin()) {
+        if (typeof showToast === 'function') showToast('⛔ هذه الصلاحية لمدير النظام فقط', 'error');
+        return;
+    }
+    if (!confirm('هل تريد حذف سجل المرتجع هذا نهائياً؟')) return;
+    try {
+        await db.ref('returns/' + retId).remove();
+        if (typeof showToast === 'function') showToast('🗑️ تم حذف سجل المرتجع بنجاح.', 'success');
+    } catch (e) {
+        if (typeof showToast === 'function') showToast('❌ تعذر حذف المرتجع: ' + (e.message || ''), 'error');
+    }
+}
+
+// Re-wrap setupUserTabs & applyMenuTabsConfig so interface tab filtering is never overridden
+if (typeof setupUserTabs === 'function') {
+    const _bhOrigSetupUserTabsHub = setupUserTabs;
+    setupUserTabs = function() {
+        const res = _bhOrigSetupUserTabsHub.apply(this, arguments);
+        bhEnforceAdminHubTabs();
+        if (typeof bhSyncWorkspaceBarUI === 'function') bhSyncWorkspaceBarUI();
+        return res;
+    };
+}
+if (typeof applyMenuTabsConfig === 'function') {
+    const _bhOrigApplyMenuTabsHub = applyMenuTabsConfig;
+    applyMenuTabsConfig = function() {
+        const res = _bhOrigApplyMenuTabsHub.apply(this, arguments);
+        bhEnforceAdminHubTabs();
+        return res;
+    };
+}
 </script>
 </body>
 </html>
