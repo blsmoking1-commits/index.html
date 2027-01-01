@@ -2071,6 +2071,9 @@ html {
                 <button type="button" class="bh-ws-btn" id="bhWsBtnDelegate" onclick="bhEnterAdminInterface('delegate')">🚚 واجهة المندوب</button>
                 <button type="button" class="bh-ws-btn" id="bhWsBtnShop" onclick="bhEnterAdminInterface('shop')">🏪 واجهة المحل</button>
                 <button type="button" class="bh-ws-btn" id="bhWsBtnAdmin" onclick="bhEnterAdminInterface('admin')">🛡️ واجهة الأدمن</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnGlobalCfg" style="background:#b45309;color:#fff;border-color:#f59e0b;" onclick="bhOpenGlobalSettingsPanel()">⚙️ إعدادات الـ 3 منصات</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnRemote" style="background:#312e81;color:#fff;border-color:#6366f1;" onclick="bhOpenRemoteSupport()">🖥️ مراقبة وصيانة الأجهزة</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnBackPos" style="display:none;background:#0f766e;color:#fff;border-color:#14b8a6;" onclick="if(window.bhDesktop&&window.bhDesktop.openShopPos)window.bhDesktop.openShopPos();">🏪 كاشير المحل (POS)</button>
             </div>
         </div>
         <!-- شارة العزل التلقائي للكاشير أو المندوب -->
@@ -26419,5 +26422,742 @@ if (typeof applyMenuTabsConfig === 'function') {
     };
 }
 </script>
+
+<!-- ==================== BH ADMIN REMOTE SUPPORT & LIVE VIEWER ==================== -->
+<style>
+  #bhRemoteSupportModal {
+    display:none; position:fixed; inset:0; z-index:99999;
+    background:rgba(15,23,42,.82); backdrop-filter:blur(4px);
+    align-items:center; justify-content:center; padding:14px; direction:rtl; font-family:'Cairo','Segoe UI',sans-serif;
+  }
+  .bh-rs-shell {
+    background:#ffffff; width:100%; max-width:1280px; max-height:94vh;
+    border-radius:18px; overflow:hidden; display:flex; flex-direction:column;
+    box-shadow:0 24px 60px rgba(0,0,0,.45); border:1px solid #cbd5e1;
+  }
+  .bh-rs-head {
+    background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#fff;
+    padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px;
+  }
+  .bh-rs-body {
+    display:grid; grid-template-columns:300px 1fr; gap:0; flex:1; overflow:hidden; min-height:520px;
+  }
+  @media (max-width:900px) { .bh-rs-body { grid-template-columns:1fr; overflow-y:auto; } }
+  .bh-rs-sidebar {
+    background:#f8fafc; border-left:1px solid #e2e8f0; padding:12px; overflow-y:auto;
+  }
+  .bh-dev-card {
+    background:#fff; border:1px solid #cbd5e1; border-radius:12px; padding:10px; margin-bottom:9px;
+    cursor:pointer; transition:.15s;
+  }
+  .bh-dev-card:hover { border-color:#6366f1; background:#eef2ff; }
+  .bh-dev-card.selected { border:2px solid #4f46e5; background:#eef2ff; }
+  .bh-dev-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-left:5px; }
+  .bh-rs-main { padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+  .bh-rs-screen-wrap {
+    background:#020617; border-radius:14px; overflow:hidden; position:relative;
+    min-height:300px; max-height:430px; display:flex; align-items:center; justify-content:center;
+    border:2px solid #334155;
+  }
+  #bhRemoteVideo { width:100%; height:100%; max-height:430px; object-fit:contain; display:block; background:#020617; }
+  .bh-rs-placeholder { color:#94a3b8; font-size:13.5px; text-align:center; padding:30px; }
+  .bh-rs-toolbar { display:flex; flex-wrap:wrap; gap:7px; }
+  .bh-rs-btn {
+    border:none; border-radius:9px; padding:8px 12px; font-size:12px; font-weight:800;
+    cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:5px;
+    background:#e2e8f0; color:#0f172a; transition:.15s;
+  }
+  .bh-rs-btn:hover { opacity:.9; transform:translateY(-1px); }
+  .bh-rs-btn.primary { background:#4f46e5; color:#fff; }
+  .bh-rs-btn.success { background:#0f766e; color:#fff; }
+  .bh-rs-btn.warn { background:#d97706; color:#fff; }
+  .bh-rs-btn.danger { background:#dc2626; color:#fff; }
+  .bh-rs-btn.dark { background:#0f172a; color:#fff; }
+  .bh-rs-panel {
+    background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px; font-size:12px;
+  }
+  .bh-rs-log-table { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:6px; }
+  .bh-rs-log-table th, .bh-rs-log-table td { border-bottom:1px solid #e2e8f0; padding:6px 7px; text-align:right; }
+  .bh-rs-log-table th { background:#e2e8f0; color:#0f172a; }
+</style>
+
+<div id="bhRemoteSupportModal" role="dialog" aria-modal="true" aria-label="مراقبة الأجهزة والصيانة عن بُعد">
+  <div class="bh-rs-shell">
+    <div class="bh-rs-head">
+      <div>
+        <div style="font-size:16px;font-weight:900;">🖥️ مراقبة أجهزة الكاشير والصيانة عن بُعد (Admin Remote Support)</div>
+        <div style="font-size:11.5px;color:#c7d2fe;">مشاهدة شاشة التطبيق مباشر • فحص الأخطاء وإصلاحها • متابعة التسجيلات المحلية (كل ساعتين / نهاية الشيفت / خروج)</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="bh-rs-btn warn" onclick="bhOpenGlobalSettingsPanel()">⚙️ إعدادات الـ 3 منصات</button>
+        <button type="button" class="bh-rs-btn" style="background:#334155;color:#fff;" onclick="bhRsLoadDevices()">🔄 تحديث الأجهزة</button>
+        <button type="button" class="bh-rs-btn danger" onclick="bhCloseRemoteSupport()">✕ إغلاق</button>
+      </div>
+    </div>
+
+    <div class="bh-rs-body">
+      <div class="bh-rs-sidebar">
+        <div style="font-size:12.5px;font-weight:900;color:#0f172a;margin-bottom:8px;">📱 الأجهزة المتصلة والمسجّلة</div>
+        <div id="bhRsDeviceList">
+          <div style="font-size:12px;color:#64748b;padding:12px;text-align:center;">جاري جلب الأجهزة من Firebase...</div>
+        </div>
+      </div>
+
+      <div class="bh-rs-main">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:9px 12px;">
+          <div id="bhRsSelectedTitle" style="font-size:13px;font-weight:900;color:#1e1b4b;">اختر جهازاً من القائمة الجانبية للبدء</div>
+          <div id="bhRsConnStatus" style="font-size:12px;font-weight:800;color:#475569;">الحالة: غير متصل</div>
+        </div>
+
+        <div class="bh-rs-screen-wrap" id="bhRsScreenWrap">
+          <video id="bhRemoteVideo" autoplay playsinline muted style="display:none;"></video>
+          <div class="bh-rs-placeholder" id="bhRsPlaceholder">
+            <div style="font-size:32px;margin-bottom:6px;">🖥️</div>
+            <div>اضغط <b>«مشاهدة الشاشة مباشر»</b> لعرض شاشة جهاز الكاشير في الوقت الفعلي.</div>
+            <div style="font-size:11.5px;color:#64748b;margin-top:6px;">عند تفعيل «التحكم داخل التطبيق» يمكنك النقر داخل الشاشة للمساعدة والإصلاح مباشرة.</div>
+          </div>
+        </div>
+
+        <div class="bh-rs-toolbar">
+          <button type="button" class="bh-rs-btn primary" onclick="bhRsStartLiveView()">▶️ مشاهدة الشاشة مباشر</button>
+          <button type="button" class="bh-rs-btn danger" onclick="bhRsStopLiveView()">⏹️ إيقاف المشاهدة</button>
+          <label class="bh-rs-btn" style="background:#f3e8ff;color:#5b21b6;border:1px solid #c4b5fd;">
+            <input type="checkbox" id="bhRsCtrlToggle" onchange="bhRsToggleControl()" style="accent-color:#6d28d9;"> 🖱️ تفعيل التحكم داخل التطبيق
+          </label>
+          <button type="button" class="bh-rs-btn success" onclick="bhRsSendCmd('force_save_recording')">💾 حفظ التسجيل الآن</button>
+          <button type="button" class="bh-rs-btn dark" onclick="bhRsSendCmd('sync_queue')">🔄 مزامنة الفواتير</button>
+          <button type="button" class="bh-rs-btn" onclick="bhRsSendCmd('refresh_catalog')">📦 تحديث الأصناف</button>
+          <button type="button" class="bh-rs-btn warn" onclick="bhRsSendCmd('clear_cache_resync')">🧹 مسح الكاش وإعادة المزامنة</button>
+          <button type="button" class="bh-rs-btn" onclick="bhRsSendCmd('test_printer')">🖨️ فحص الطابعات</button>
+          <button type="button" class="bh-rs-btn" onclick="bhRsSendCmd('get_diagnostics')">🩺 جلب التشخيص والأخطاء</button>
+          <button type="button" class="bh-rs-btn" onclick="bhRsSendCmd('list_recordings')">📂 التسجيلات على الجهاز</button>
+          <button type="button" class="bh-rs-btn danger" onclick="bhRsConfirmReload()">🔁 إعادة تحميل التطبيق</button>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input type="text" id="bhRsMsgInput" placeholder="اكتب رسالة للكاشير أو نص لإرساله للحقل النشط..." style="flex:1;min-width:220px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:inherit;">
+          <button type="button" class="bh-rs-btn primary" onclick="bhRsSendMessage()">💬 إرسال رسالة للشاشة</button>
+          <button type="button" class="bh-rs-btn" onclick="bhRsSendInput()">⌨️ كتابة في الحقل النشط</button>
+          <select id="bhRsModalSelect" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font-size:12px;font-family:inherit;">
+            <option value="none">إغلاق النوافذ</option>
+            <option value="history">فواتير اليوم</option>
+            <option value="debt">سداد مديونية</option>
+            <option value="returns">مرتجع</option>
+            <option value="printer">الطابعة الحرارية</option>
+            <option value="rec">الشيفت والتسجيل</option>
+          </select>
+          <button type="button" class="bh-rs-btn dark" onclick="bhRsOpenRemoteModal()">🪟 فتح النافذة</button>
+        </div>
+
+        <div class="bh-rs-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b>📋 نتائج التشخيص / سجل الأخطاء / التسجيلات المحفوظة على الجهاز</b>
+            <span id="bhRsLastReplyBadge" style="color:#0f766e;font-weight:800;font-size:11.5px;"></span>
+          </div>
+          <div id="bhRsOutput" style="margin-top:8px;max-height:220px;overflow-y:auto;color:#334155;">
+            لم يتم جلب بيانات تشخيص بعد. اختر جهازاً واضغط «جلب التشخيص والأخطاء» أو «التسجيلات على الجهاز».
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // Show "Back to Shop POS" button inside Electron admin_erp.html
+  if (window.bhDesktop && window.bhDesktop.openShopPos) {
+    const bp = document.getElementById('bhWsBtnBackPos');
+    if (bp) bp.style.display = 'inline-flex';
+  }
+
+  let _rsSelectedId = '';
+  let _rsDevicesMap = {};
+  let _rsPeer = null;
+  let _rsSessionId = '';
+  let _rsSignalRef = null;
+  let _rsDevicesRef = null;
+  let _rsAddedIce = new Set();
+  let _rsPollTimer = null;
+
+  function rsIsAdmin() {
+    try { return (typeof isSuperAdmin === 'function') ? isSuperAdmin() : true; } catch (e) { return true; }
+  }
+
+  function rsDb() {
+    if (typeof db !== 'undefined' && db) return db;
+    if (typeof firebase !== 'undefined' && firebase.database) return firebase.database();
+    return null;
+  }
+
+  window.bhOpenRemoteSupport = function() {
+    if (!rsIsAdmin()) {
+      alert('هذه الواجهة متاحة لمدير النظام (Admin) فقط.');
+      return;
+    }
+    const modal = document.getElementById('bhRemoteSupportModal');
+    if (modal) modal.style.display = 'flex';
+    window.bhRsLoadDevices();
+  };
+
+  window.bhCloseRemoteSupport = function() {
+    window.bhRsStopLiveView();
+    if (_rsDevicesRef) { _rsDevicesRef.off(); _rsDevicesRef = null; }
+    const modal = document.getElementById('bhRemoteSupportModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.bhRsLoadDevices = function() {
+    const dbi = rsDb();
+    const listEl = document.getElementById('bhRsDeviceList');
+    if (!dbi) {
+      if (listEl) listEl.innerHTML = '<div style="color:#dc2626;padding:10px;">تعذر الوصول لـ Firebase Database</div>';
+      return;
+    }
+    if (_rsDevicesRef) _rsDevicesRef.off();
+    _rsDevicesRef = dbi.ref('posDevices');
+    _rsDevicesRef.on('value', (snap) => {
+      _rsDevicesMap = snap.val() || {};
+      const entries = Object.values(_rsDevicesMap).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+      if (!entries.length) {
+        listEl.innerHTML = '<div style="font-size:12px;color:#64748b;padding:12px;text-align:center;">لا توجد أجهزة POS مسجّلة حتى الآن.<br>افتح برنامج <b>BlackHorse POS (.EXE)</b> ليظهر هنا تلقائياً.</div>';
+        return;
+      }
+      const now = Date.now();
+      listEl.innerHTML = entries.map(dev => {
+        const isOnline = dev.lastSeen && (now - dev.lastSeen) < 35000;
+        const sel = dev.deviceId === _rsSelectedId ? 'selected' : '';
+        const recTxt = dev.recordingActive ? `<span style="color:#dc2626;font-weight:800;">● يسجّل</span>` : `<span style="color:#64748b;">متوقف</span>`;
+        const qTxt = (dev.pendingTotal || 0) > 0 ? `<span style="color:#d97706;font-weight:800;">⏳ معلّق: ${dev.pendingTotal}</span>` : `<span style="color:#0f766e;">✓ متزامن</span>`;
+        return `<div class="bh-dev-card ${sel}" onclick="bhRsSelectDevice('${dev.deviceId}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b><span class="bh-dev-dot" style="background:${isOnline ? '#16a34a' : '#94a3b8'};"></span>${dev.label || dev.deviceId}</b>
+            <span style="font-size:10.5px;color:${isOnline ? '#16a34a' : '#64748b'};font-weight:800;">${isOnline ? 'أونلاين' : 'أوفلاين'}</span>
+          </div>
+          <div style="font-size:11px;color:#475569;margin-top:4px;">👤 ${dev.activeUser || '—'} | ${recTxt}</div>
+          <div style="font-size:10.5px;color:#64748b;margin-top:3px;display:flex;justify-content:space-between;">
+            <span>${qTxt}</span>
+            <span style="direction:ltr;font-family:monospace;">${dev.deviceId}</span>
+          </div>
+          ${dev.lastError ? `<div style="font-size:10.5px;color:#b91c1c;margin-top:4px;background:#fef2f2;padding:3px 6px;border-radius:6px;">⚠️ ${String(dev.lastError).slice(0,80)}</div>` : ''}
+        </div>`;
+      }).join('');
+      if (!_rsSelectedId && entries.length) {
+        window.bhRsSelectDevice(entries[0].deviceId);
+      }
+    });
+  };
+
+  window.bhRsSelectDevice = function(deviceId) {
+    if (_rsSelectedId && _rsSelectedId !== deviceId) window.bhRsStopLiveView();
+    _rsSelectedId = deviceId;
+    const dev = _rsDevicesMap[deviceId] || {};
+    const titleEl = document.getElementById('bhRsSelectedTitle');
+    if (titleEl) titleEl.textContent = `الجهاز: ${dev.label || deviceId} (${deviceId}) — المستخدم: ${dev.activeUser || '—'} — التسجيلات: ${dev.recordingCount || 0}`;
+    document.querySelectorAll('.bh-dev-card').forEach(c => {
+      c.classList.toggle('selected', c.innerHTML.includes(deviceId));
+    });
+  };
+
+  function rsSetStatus(txt, color) {
+    const el = document.getElementById('bhRsConnStatus');
+    if (el) { el.textContent = 'الحالة: ' + txt; el.style.color = color || '#475569'; }
+  }
+
+  window.bhRsStartLiveView = async function() {
+    if (!_rsSelectedId) { alert('اختر جهازاً أولاً.'); return; }
+    const dbi = rsDb();
+    if (!dbi) return;
+    window.bhRsStopLiveView();
+    _rsSessionId = 'S_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    _rsAddedIce.clear();
+    rsSetStatus('جاري طلب الاتصال بالجهاز...', '#d97706');
+
+    const ctrlEnabled = !!document.getElementById('bhRsCtrlToggle').checked;
+    const adminName = (typeof currentDelegate !== 'undefined' && currentDelegate && currentDelegate.name) ? currentDelegate.name : 'مدير النظام';
+    const ref = dbi.ref(`remoteSupport/sessions/${_rsSelectedId}`);
+    _rsSignalRef = ref;
+
+    await ref.set({
+      sessionId: _rsSessionId,
+      status: 'requested',
+      adminName,
+      controlEnabled: ctrlEnabled,
+      updatedAt: Date.now()
+    });
+
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    _rsPeer = pc;
+    pc.ontrack = (ev) => {
+      const vid = document.getElementById('bhRemoteVideo');
+      const ph = document.getElementById('bhRsPlaceholder');
+      if (vid && ev.streams && ev.streams[0]) {
+        vid.srcObject = ev.streams[0];
+        vid.style.display = 'block';
+        if (ph) ph.style.display = 'none';
+        rsSetStatus('🟢 متصل — بث مباشر', '#15803d');
+      }
+    };
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate) {
+        ref.child('adminIce').push(ev.candidate.toJSON()).catch(() => {});
+      }
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') rsSetStatus('🟢 متصل — بث مباشر', '#15803d');
+      if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) rsSetStatus('انتهى الاتصال', '#64748b');
+    };
+
+    ref.on('value', async (snap) => {
+      const sess = snap.val();
+      if (!sess || sess.sessionId !== _rsSessionId) return;
+      if (sess.status === 'error') {
+        rsSetStatus('❌ ' + (sess.error || 'خطأ في الاتصال'), '#dc2626');
+        return;
+      }
+      if (sess.offer && !pc.currentRemoteDescription) {
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(sess.offer));
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          await ref.update({ answer: { type: ans.type, sdp: ans.sdp }, status: 'answered', updatedAt: Date.now() });
+        } catch (e) {
+          rsSetStatus('فشل التفاوض WebRTC: ' + e.message, '#dc2626');
+        }
+      }
+      if (sess.posIce && typeof sess.posIce === 'object') {
+        for (const [k, cand] of Object.entries(sess.posIce)) {
+          if (_rsAddedIce.has(k) || !cand) continue;
+          _rsAddedIce.add(k);
+          try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+        }
+      }
+    });
+  };
+
+  window.bhRsStopLiveView = function() {
+    if (_rsSignalRef) {
+      try { _rsSignalRef.update({ status: 'ended', updatedAt: Date.now() }); } catch (e) {}
+      try { _rsSignalRef.off(); } catch (e) {}
+      _rsSignalRef = null;
+    }
+    if (_rsPeer) {
+      try { _rsPeer.close(); } catch (e) {}
+      _rsPeer = null;
+    }
+    const vid = document.getElementById('bhRemoteVideo');
+    const ph = document.getElementById('bhRsPlaceholder');
+    if (vid) { vid.srcObject = null; vid.style.display = 'none'; }
+    if (ph) ph.style.display = 'block';
+    _rsSessionId = '';
+    rsSetStatus('غير متصل', '#475569');
+  };
+
+  window.bhRsToggleControl = function() {
+    if (!_rsSignalRef) return;
+    const enabled = !!document.getElementById('bhRsCtrlToggle').checked;
+    _rsSignalRef.update({ controlEnabled: enabled, updatedAt: Date.now() }).catch(() => {});
+  };
+
+  // Remote click/scroll inside live video when control toggle is ON
+  document.addEventListener('click', (ev) => {
+    const vid = document.getElementById('bhRemoteVideo');
+    if (!vid || ev.target !== vid) return;
+    if (!document.getElementById('bhRsCtrlToggle').checked) return;
+    const rect = vid.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+    window.bhRsSendCmd('remote_click', { x, y }, true);
+  });
+
+  window.bhRsSendCmd = async function(type, payload, silent) {
+    if (!_rsSelectedId) { if (!silent) alert('اختر جهازاً أولاً.'); return; }
+    const dbi = rsDb();
+    if (!dbi) return;
+    const cmdId = 'CMD_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const out = document.getElementById('bhRsOutput');
+    const badge = document.getElementById('bhRsLastReplyBadge');
+    if (!silent && badge) badge.textContent = '⏳ جاري إرسال الأمر...';
+
+    await dbi.ref(`remoteSupport/commands/${_rsSelectedId}/${cmdId}`).set({
+      type,
+      payload: payload || {},
+      ts: Date.now()
+    });
+
+    if (silent) return;
+    // Wait for result
+    const resRef = dbi.ref(`remoteSupport/results/${_rsSelectedId}/${cmdId}`);
+    const timeout = setTimeout(() => {
+      resRef.off();
+      if (badge) badge.textContent = '⚠️ لم يرد الجهاز (تأكد أنه أونلاين)';
+    }, 10000);
+    resRef.on('value', (snap) => {
+      const val = snap.val();
+      if (!val) return;
+      clearTimeout(timeout);
+      resRef.off();
+      if (badge) badge.textContent = val.ok ? '✅ تم التنفيذ' : '❌ تعذر التنفيذ';
+      if (!out) return;
+      if (val.data) {
+        const d = val.data;
+        const errs = (d.errors || []).map(e => `<li><span style="color:#64748b;">[${e.ts}]</span> ${e.msg}</li>`).join('') || '<li style="color:#0f766e;">لا توجد أخطاء مسجّلة</li>';
+        const recs = (d.recordings || []).slice(0, 20).map(r => `<tr><td style="direction:ltr;font-family:monospace;">${r.fileName}</td><td>${r.mtimeStr || r.dateDir}</td><td><b>${r.sizeMB} MB</b></td></tr>`).join('') || '<tr><td colspan="3">لا توجد تسجيلات</td></tr>';
+        const printers = (d.printers || []).map(p => p.displayName || p.name).join(' ، ') || 'لا توجد طابعات';
+        out.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-bottom:8px;">
+          <div><b>الإصدار:</b> ${d.appInfo && d.appInfo.version || '—'}</div>
+          <div><b>المستخدم:</b> ${d.activeUser && d.activeUser.name || 'شاشة الدخول'}</div>
+          <div><b>التسجيل:</b> ${d.recordingActive ? '● نشط' : 'متوقف'}</div>
+          <div><b>الأصناف:</b> ${d.catalogCount} | <b>العملاء:</b> ${d.clientsCount}</div>
+          <div><b>فواتير معلّقة:</b> ${d.pending ? d.pending.sales : 0} | <b>مدفوعات:</b> ${d.pending ? d.pending.debts : 0}</div>
+          <div><b>الطابعات:</b> ${printers}</div>
+        </div>
+        <div style="margin-bottom:6px;"><b>آخر الأخطاء:</b><ul style="margin:4px 18px 0 0;padding:0;">${errs}</ul></div>
+        <div><b>آخر التسجيلات المحفوظة على الجهاز:</b>
+          <table class="bh-rs-log-table"><thead><tr><th>اسم الملف</th><th>التاريخ</th><th>الحجم</th></tr></thead><tbody>${recs}</tbody></table>
+        </div>`;
+      } else if (val.recordings) {
+        const recs = val.recordings.map(r => `<tr><td style="direction:ltr;font-family:monospace;">${r.fileName}</td><td>${r.mtimeStr || r.dateDir}</td><td><b>${r.sizeMB} MB</b></td></tr>`).join('') || '<tr><td colspan="3">لا توجد تسجيلات</td></tr>';
+        out.innerHTML = `<div><b>${val.message || 'قائمة التسجيلات'}</b></div><table class="bh-rs-log-table"><thead><tr><th>اسم الملف</th><th>التاريخ</th><th>الحجم</th></tr></thead><tbody>${recs}</tbody></table>`;
+      } else if (val.printers) {
+        out.innerHTML = `<div><b>${val.message}</b>: ${(val.printers || []).map(p => p.displayName || p.name).join(' ، ') || '—'}</div>`;
+      } else {
+        out.innerHTML = `<div><b>${val.message || val.error || 'تم تنفيذ الأمر'}</b></div>`;
+      }
+    });
+  };
+
+  window.bhRsSendMessage = function() {
+    const inp = document.getElementById('bhRsMsgInput');
+    const txt = (inp && inp.value.trim()) || '';
+    if (!txt) return;
+    window.bhRsSendCmd('show_message', { text: txt });
+    inp.value = '';
+  };
+
+  window.bhRsSendInput = function() {
+    const inp = document.getElementById('bhRsMsgInput');
+    const txt = (inp && inp.value) || '';
+    if (!txt) return;
+    window.bhRsSendCmd('remote_input', { text: txt });
+  };
+
+  window.bhRsOpenRemoteModal = function() {
+    const sel = document.getElementById('bhRsModalSelect');
+    window.bhRsSendCmd('open_modal', { modal: sel ? sel.value : 'none' });
+  };
+
+  window.bhRsConfirmReload = function() {
+    if (confirm('هل تريد حفظ التسجيل وإعادة تحميل تطبيق الكاشير عن بُعد؟')) {
+      window.bhRsSendCmd('reload_app');
+    }
+  };
+})();
+</script>
+
+
+<!-- ==================== BH UNIFIED 3-PLATFORM ADMIN SETTINGS (Website + Mobile + Desktop EXE) ==================== -->
+<style>
+  #bhGlobalNoticeBar {
+    display:none; position:fixed; top:0; left:0; right:0; z-index:99995;
+    background:linear-gradient(90deg,#1e1b4b,#4f46e5); color:#fff;
+    padding:7px 14px; font-size:12.5px; font-weight:800; text-align:center;
+    box-shadow:0 3px 12px rgba(0,0,0,.25); direction:rtl; font-family:'Cairo','Segoe UI',sans-serif;
+  }
+  #bhMaintenanceOverlay {
+    display:none; position:fixed; inset:0; z-index:99997;
+    background:rgba(15,23,42,.95); color:#fff; direction:rtl;
+    align-items:center; justify-content:center; padding:24px; text-align:center;
+    font-family:'Cairo','Segoe UI',sans-serif;
+  }
+  #bhUnifiedSettingsPanel {
+    display:none; position:fixed; inset:0; z-index:100000;
+    background:rgba(15,23,42,.82); backdrop-filter:blur(4px);
+    align-items:center; justify-content:center; padding:14px; direction:rtl;
+    font-family:'Cairo','Segoe UI',sans-serif;
+  }
+  .bh-gs-card {
+    background:#fff; width:100%; max-width:780px; max-height:92vh; overflow-y:auto;
+    border-radius:18px; box-shadow:0 24px 60px rgba(0,0,0,.45); border:1px solid #cbd5e1;
+  }
+  .bh-gs-head {
+    background:linear-gradient(135deg,#92400e,#b45309); color:#fff;
+    padding:14px 18px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .bh-gs-grid {
+    padding:16px; display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; font-size:12.5px;
+  }
+  .bh-gs-field { display:flex; flex-direction:column; gap:5px; }
+  .bh-gs-field label { font-weight:800; color:#1e293b; }
+  .bh-gs-field input, .bh-gs-field select, .bh-gs-field textarea {
+    padding:8px 10px; border:1px solid #cbd5e1; border-radius:9px; font-family:inherit; font-size:12.5px;
+  }
+  .bh-gs-toggle {
+    display:flex; align-items:center; gap:8px; background:#f8fafc; border:1px solid #e2e8f0;
+    border-radius:10px; padding:9px 11px; font-weight:800; color:#0f172a; cursor:pointer;
+  }
+  .bh-gs-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .bh-gs-badge {
+    font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px;
+    background:#fef3c7; color:#92400e; border:1px solid #fde68a;
+  }
+</style>
+
+<div id="bhGlobalNoticeBar"></div>
+
+<div id="bhMaintenanceOverlay">
+  <div style="max-width:460px;background:#1e293b;border:2px solid #f59e0b;border-radius:18px;padding:28px;">
+    <div style="font-size:44px;margin-bottom:8px;">🛠️</div>
+    <h2 style="margin:0 0 8px;color:#fef08a;">النظام في وضع الصيانة مؤقتاً</h2>
+    <p id="bhMaintMsgText" style="margin:0;color:#cbd5e1;font-size:14px;line-height:1.7;">جاري تنفيذ تحديثات وصيانة من قِبل مدير النظام، يُرجى المحاولة بعد قليل.</p>
+  </div>
+</div>
+
+<div id="bhUnifiedSettingsPanel" role="dialog" aria-modal="true" aria-label="إعدادات النظام الموحدة للموقع والموبايل والكمبيوتر">
+  <div class="bh-gs-card">
+    <div class="bh-gs-head">
+      <div>
+        <div style="font-size:16px;font-weight:900;">⚙️ الإعدادات الموحّدة للنظام (تُطبَّق فوراً على الـ 3 منصات)</div>
+        <div class="bh-gs-badges">
+          <span class="bh-gs-badge">🌐 الموقع</span>
+          <span class="bh-gs-badge">📱 الموبايل</span>
+          <span class="bh-gs-badge">💻 برنامج الكمبيوتر (EXE)</span>
+        </div>
+      </div>
+      <button type="button" onclick="bhCloseGlobalSettingsPanel()" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;cursor:pointer;">✕ إغلاق</button>
+    </div>
+
+    <div class="bh-gs-grid">
+      <div class="bh-gs-field">
+        <label>اسم الشركة / المحل (الفواتير والهيدر)</label>
+        <input type="text" id="gsCompanyName" placeholder="BLACK HORSE">
+      </div>
+      <div class="bh-gs-field">
+        <label>الوصف الفرعي للفاتورة</label>
+        <input type="text" id="gsCompanySubtitle" placeholder="شركة بلاك هورس - موزع معتمد">
+      </div>
+      <div class="bh-gs-field">
+        <label>البيانات الضريبية / السجل التجاري</label>
+        <input type="text" id="gsTaxInfo" placeholder="كود النشاط: 7761 | س.ت: 76027">
+      </div>
+      <div class="bh-gs-field">
+        <label>رقم الواتساب الموحّد</label>
+        <input type="text" id="gsWhatsapp" placeholder="201011112764">
+      </div>
+      <div class="bh-gs-field">
+        <label>البريد الإلكتروني للفواتير</label>
+        <input type="text" id="gsInvoiceEmail" placeholder="sales@blackhorse.com">
+      </div>
+      <div class="bh-gs-field">
+        <label>مقاس الطابعة الحرارية الافتراضي</label>
+        <select id="gsPrinterWidth">
+          <option value="80">80mm (العريض القياسي)</option>
+          <option value="58">58mm (الصغير)</option>
+        </select>
+      </div>
+      <div class="bh-gs-field">
+        <label>مدة تقسيم وحفظ التسجيل التلقائي (بالدقائق)</label>
+        <input type="number" id="gsRecIntervalMin" min="10" max="360" step="10" value="120">
+      </div>
+      <div class="bh-gs-field">
+        <label>رسالة إعلان عامة تظهر على الـ 3 منصات</label>
+        <input type="text" id="gsGlobalNotice" placeholder="مثال: تحديث أسعار اليوم الساعة 3 عصراً (اتركها فارغة لإخفائها)">
+      </div>
+
+      <label class="bh-gs-toggle">
+        <input type="checkbox" id="gsRecEnabled" checked>
+        <span>🎥 تفعيل تسجيل شاشة التطبيق وحفظه محلياً</span>
+      </label>
+      <label class="bh-gs-toggle">
+        <input type="checkbox" id="gsRemoteEnabled" checked>
+        <span>🖥️ السماح بالمراقبة والصيانة عن بُعد للأدمن</span>
+      </label>
+      <label class="bh-gs-toggle">
+        <input type="checkbox" id="gsAllowOffline" checked>
+        <span>📶 السماح بالبيع بدون إنترنت (Offline)</span>
+      </label>
+      <label class="bh-gs-toggle" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">
+        <input type="checkbox" id="gsMaintenanceMode">
+        <span>🛠️ تفعيل وضع الصيانة (لا يُغلق الأدمن)</span>
+      </label>
+
+      <div class="bh-gs-field" style="grid-column:1/-1;">
+        <label>رسالة وضع الصيانة</label>
+        <textarea id="gsMaintMsg" rows="2" placeholder="جاري تنفيذ صيانة مؤقتة من قِبل الإدارة، يُرجى الانتظار قليلاً..."></textarea>
+      </div>
+    </div>
+
+    <div style="padding:12px 16px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e2e8f0;background:#f8fafc;">
+      <div id="gsSyncInfo" style="font-size:11.5px;color:#475569;font-weight:700;">آخر مزامنة: —</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="bhCloseGlobalSettingsPanel()" style="background:#e2e8f0;color:#0f172a;border:none;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;">إلغاء</button>
+        <button type="button" onclick="bhSaveUnifiedSettings()" style="background:#0f766e;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-weight:900;cursor:pointer;font-size:13px;">💾 حفظ وتعميم فوراً على الموقع والموبايل والكمبيوتر</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const BH_DEFAULT_POLICY = {
+    recordingEnabled: true,
+    recordingIntervalMinutes: 120,
+    remoteSupportEnabled: true,
+    allowOfflineSales: true,
+    defaultPrinterWidthMm: 80,
+    maintenanceMode: false,
+    maintenanceMessage: 'جاري تنفيذ تحديثات وصيانة مؤقتة من قِبل مدير النظام، يُرجى المحاولة بعد قليل.',
+    globalNotice: '',
+    policyUpdatedAt: 0,
+    policyUpdatedBy: ''
+  };
+
+  function gsDb() {
+    if (typeof db !== 'undefined' && db) return db;
+    if (typeof firebase !== 'undefined' && firebase.database) return firebase.database();
+    return null;
+  }
+
+  function gsIsAdmin() {
+    try { return (typeof isSuperAdmin === 'function') ? isSuperAdmin() : false; } catch (e) { return false; }
+  }
+
+  function gsDetectPlatform() {
+    if (window.bhDesktop) return 'desktop_exe';
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) return 'mobile_web';
+    return 'desktop_web';
+  }
+
+  function bhApplyUnifiedSettings(settings) {
+    if (!settings || typeof settings !== 'object') return;
+    if (typeof systemSettings === 'object' && systemSettings !== null) {
+      Object.assign(systemSettings, settings);
+    }
+    const noticeBar = document.getElementById('bhGlobalNoticeBar');
+    const noticeTxt = String(settings.globalNotice || '').trim();
+    if (noticeBar) {
+      if (noticeTxt) {
+        noticeBar.textContent = '📢 ' + noticeTxt;
+        noticeBar.style.display = 'block';
+      } else {
+        noticeBar.style.display = 'none';
+      }
+    }
+    const maintOverlay = document.getElementById('bhMaintenanceOverlay');
+    const maintText = document.getElementById('bhMaintMsgText');
+    if (maintText && settings.maintenanceMessage) maintText.textContent = settings.maintenanceMessage;
+    if (maintOverlay) {
+      const showMaint = !!settings.maintenanceMode && !gsIsAdmin();
+      maintOverlay.style.display = showMaint ? 'flex' : 'none';
+    }
+    const syncInfo = document.getElementById('gsSyncInfo');
+    if (syncInfo && settings.policyUpdatedAt) {
+      syncInfo.textContent = `آخر تحديث موحّد: ${new Date(settings.policyUpdatedAt).toLocaleString('ar-EG')} — بواسطة: ${settings.policyUpdatedBy || 'الأدمن'}`;
+    }
+  }
+
+  window.bhOpenGlobalSettingsPanel = function() {
+    if (!gsIsAdmin()) {
+      alert('تعديل الإعدادات الموحّدة متاح لمدير النظام (Admin) فقط.');
+      return;
+    }
+    const s = (typeof systemSettings === 'object' && systemSettings) ? { ...BH_DEFAULT_POLICY, ...systemSettings } : { ...BH_DEFAULT_POLICY };
+    document.getElementById('gsCompanyName').value = s.companyName || 'BLACK HORSE';
+    document.getElementById('gsCompanySubtitle').value = s.companySubtitle || '';
+    document.getElementById('gsTaxInfo').value = s.taxInfo || '';
+    document.getElementById('gsWhatsapp').value = s.whatsapp || '';
+    document.getElementById('gsInvoiceEmail').value = s.invoiceEmail || '';
+    document.getElementById('gsPrinterWidth').value = String(s.defaultPrinterWidthMm || 80);
+    document.getElementById('gsRecIntervalMin').value = String(s.recordingIntervalMinutes || 120);
+    document.getElementById('gsGlobalNotice').value = s.globalNotice || '';
+    document.getElementById('gsRecEnabled').checked = s.recordingEnabled !== false;
+    document.getElementById('gsRemoteEnabled').checked = s.remoteSupportEnabled !== false;
+    document.getElementById('gsAllowOffline').checked = s.allowOfflineSales !== false;
+    document.getElementById('gsMaintenanceMode').checked = !!s.maintenanceMode;
+    document.getElementById('gsMaintMsg').value = s.maintenanceMessage || BH_DEFAULT_POLICY.maintenanceMessage;
+    document.getElementById('bhUnifiedSettingsPanel').style.display = 'flex';
+  };
+
+  window.bhCloseGlobalSettingsPanel = function() {
+    const el = document.getElementById('bhUnifiedSettingsPanel');
+    if (el) el.style.display = 'none';
+  };
+
+  window.bhSaveUnifiedSettings = async function() {
+    if (!gsIsAdmin()) return;
+    const dbi = gsDb();
+    if (!dbi) { alert('لا يوجد اتصال بـ Firebase حالياً'); return; }
+    const adminName = (typeof currentDelegate !== 'undefined' && currentDelegate && currentDelegate.name) ? currentDelegate.name : 'مدير النظام';
+    const patch = {
+      companyName: document.getElementById('gsCompanyName').value.trim() || 'BLACK HORSE',
+      companySubtitle: document.getElementById('gsCompanySubtitle').value.trim(),
+      taxInfo: document.getElementById('gsTaxInfo').value.trim(),
+      whatsapp: document.getElementById('gsWhatsapp').value.trim(),
+      invoiceEmail: document.getElementById('gsInvoiceEmail').value.trim(),
+      defaultPrinterWidthMm: Number(document.getElementById('gsPrinterWidth').value) === 58 ? 58 : 80,
+      recordingIntervalMinutes: Math.max(10, Math.min(360, Number(document.getElementById('gsRecIntervalMin').value) || 120)),
+      globalNotice: document.getElementById('gsGlobalNotice').value.trim(),
+      recordingEnabled: !!document.getElementById('gsRecEnabled').checked,
+      remoteSupportEnabled: !!document.getElementById('gsRemoteEnabled').checked,
+      allowOfflineSales: !!document.getElementById('gsAllowOffline').checked,
+      maintenanceMode: !!document.getElementById('gsMaintenanceMode').checked,
+      maintenanceMessage: document.getElementById('gsMaintMsg').value.trim() || BH_DEFAULT_POLICY.maintenanceMessage,
+      policyUpdatedAt: Date.now(),
+      policyUpdatedBy: adminName
+    };
+    try {
+      await dbi.ref('systemSettings').update(patch);
+      bhApplyUnifiedSettings(patch);
+      window.bhCloseGlobalSettingsPanel();
+      alert('✅ تم حفظ الإعدادات وتعميمها لحظياً على:\n🌐 الموقع\n📱 الموبايل\n💻 برنامج الكمبيوتر (EXE)');
+    } catch (e) {
+      alert('تعذر الحفظ: ' + e.message);
+    }
+  };
+
+  // Real-time listener so Website & Mobile receive every Admin change instantly
+  const _bhGsWait = setInterval(() => {
+    const dbi = gsDb();
+    if (!dbi) return;
+    clearInterval(_bhGsWait);
+    dbi.ref('systemSettings').on('value', (snap) => {
+      const val = snap.val();
+      if (val) bhApplyUnifiedSettings(val);
+    });
+  }, 500);
+
+  // Register Website/Mobile platform in posDevices lightly when logged in
+  setTimeout(() => {
+    const dbi = gsDb();
+    if (!dbi || window.bhDesktop) return;
+    const plat = gsDetectPlatform();
+    const key = 'bh_web_device_id';
+    let devId = localStorage.getItem(key);
+    if (!devId) {
+      devId = (plat === 'mobile_web' ? 'MOB-' : 'WEB-') + Math.random().toString(36).slice(2, 7).toUpperCase();
+      localStorage.setItem(key, devId);
+    }
+    const pushWebBeat = () => {
+      try {
+        if (typeof currentDelegate === 'undefined' || !currentDelegate) return;
+        dbi.ref('posDevices/' + devId).update({
+          deviceId: devId,
+          label: plat === 'mobile_web' ? 'موبايل (المتصفح)' : 'كمبيوتر (الموقع)',
+          platform: plat,
+          online: true,
+          activeUser: currentDelegate.name || 'مستخدم',
+          role: currentDelegate.role || 'user',
+          lastSeen: Date.now(),
+          lastSeenStr: new Date().toLocaleString('ar-EG')
+        }).catch(() => {});
+      } catch (e) {}
+    };
+    pushWebBeat();
+    setInterval(pushWebBeat, 25000);
+  }, 3000);
+})();
+</script>
+
 </body>
 </html>
