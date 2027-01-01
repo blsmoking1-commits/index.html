@@ -27462,13 +27462,13 @@ if (typeof applyMenuTabsConfig === 'function') {
     <div class="bh-dl-head">
       <div>
         <div style="font-size:16px;font-weight:900;">📲 تحميل تطبيق بلاك هورس</div>
-        <div style="font-size:11.5px;color:#c7d2fe;">يتطلب كلمة مرور التنزيل المعتمدة من الإدارة</div>
+        <div style="font-size:11.5px;color:#c7d2fe;">تحميل APK مباشر — وبرنامج الكمبيوتر EXE يتطلب كلمة مرور التنزيل</div>
       </div>
       <button type="button" onclick="bhCloseDownloadCenter()" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:6px 11px;font-weight:800;cursor:pointer;">✕</button>
     </div>
     <div class="bh-dl-body">
       <div style="margin-bottom:14px;">
-        <label style="display:block;font-size:12.5px;font-weight:800;color:#1e293b;margin-bottom:6px;">🔐 كلمة مرور التنزيل</label>
+        <label style="display:block;font-size:12.5px;font-weight:800;color:#1e293b;margin-bottom:6px;">🔐 كلمة مرور تنزيل EXE فقط</label>
         <input type="password" id="bhDlPassInput" placeholder="أدخل كلمة مرور التنزيل..." autocomplete="off"
                style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13.5px;font-family:inherit;box-sizing:border-box;">
         <div id="bhDlErr" style="color:#dc2626;font-size:12px;font-weight:800;margin-top:6px;min-height:16px;"></div>
@@ -27476,7 +27476,7 @@ if (typeof applyMenuTabsConfig === 'function') {
 
       <div class="bh-dl-row">
         <div>
-          <div style="font-weight:900;font-size:14px;color:#0f172a;">📱 تطبيق أندرويد (APK)</div>
+          <div style="font-weight:900;font-size:14px;color:#0f172a;">📱 تطبيق أندرويد (APK) <span style="font-size:11px;color:#15803d;font-weight:800;">• مباشر</span></div>
           <div style="font-size:11.5px;color:#475569;">الإصدار: <b id="bhDlApkVer">2.3.0</b></div>
         </div>
         <button type="button" class="bh-dl-btn apk" onclick="bhVerifyAndDownload('apk')">⬇️ تحميل APK</button>
@@ -27484,7 +27484,7 @@ if (typeof applyMenuTabsConfig === 'function') {
 
       <div class="bh-dl-row">
         <div>
-          <div style="font-weight:900;font-size:14px;color:#0f172a;">💻 برنامج ويندوز (EXE)</div>
+          <div style="font-weight:900;font-size:14px;color:#0f172a;">💻 برنامج ويندوز (EXE) <span style="font-size:11px;color:#1d4ed8;font-weight:800;">• بكلمة مرور</span></div>
           <div style="font-size:11.5px;color:#475569;">الإصدار: <b id="bhDlExeVer">2.3.0</b></div>
         </div>
         <button type="button" class="bh-dl-btn exe" onclick="bhVerifyAndDownload('exe')">⬇️ تحميل EXE</button>
@@ -27537,21 +27537,24 @@ if (typeof applyMenuTabsConfig === 'function') {
     const pass = (inp && inp.value || '').trim();
     const s = getDlSettings();
 
-    if (!pass) {
-      if (err) err.textContent = '⚠️ يرجى إدخال كلمة مرور التنزيل أولاً.';
-      return;
-    }
+    // Password required for EXE ONLY; APK downloads directly
+    if (kind === 'exe') {
+      if (!pass) {
+        if (err) err.textContent = '⚠️ يرجى إدخال كلمة مرور تنزيل EXE أولاً.';
+        return;
+      }
 
-    const expectedHash = String(s.downloadPasswordHash || '').trim();
-    if (!expectedHash) {
-      if (err) err.textContent = '⚠️ لم يضبط الأدمن كلمة مرور التنزيل بعد (من «إعدادات الـ 3 منصات»).';
-      return;
-    }
+      const expectedHash = String(s.downloadPasswordHash || '').trim();
+      if (!expectedHash) {
+        if (err) err.textContent = '⚠️ لم يضبط الأدمن كلمة مرور تنزيل EXE بعد (من «إعدادات الـ 3 منصات»).';
+        return;
+      }
 
-    const enteredHash = await sha256Hex(pass);
-    if (enteredHash !== expectedHash) {
-      if (err) err.textContent = '❌ كلمة مرور التنزيل غير صحيحة.';
-      return;
+      const enteredHash = await sha256Hex(pass);
+      if (enteredHash !== expectedHash) {
+        if (err) err.textContent = '❌ كلمة مرور تنزيل EXE غير صحيحة.';
+        return;
+      }
     }
 
     const url = kind === 'apk'
