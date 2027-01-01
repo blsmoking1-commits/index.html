@@ -26431,9 +26431,15 @@ if (typeof applyMenuTabsConfig === 'function') {
     align-items:center; justify-content:center; padding:14px; direction:rtl; font-family:'Cairo','Segoe UI',sans-serif;
   }
   .bh-rs-shell {
-    background:#ffffff; width:100%; max-width:1280px; max-height:94vh;
+    background:#ffffff; width:100%; max-width:1280px; max-height:92dvh; max-height:92vh;
     border-radius:18px; overflow:hidden; display:flex; flex-direction:column;
     box-shadow:0 24px 60px rgba(0,0,0,.45); border:1px solid #cbd5e1;
+  }
+  .bh-rs-head { flex-shrink:0; }
+  @media (max-width:900px) {
+    .bh-rs-shell { overflow-y:auto; }
+    .bh-rs-body { display:flex; flex-direction:column; overflow:visible; min-height:auto; }
+    .bh-rs-sidebar { max-height:240px; border-left:none; border-bottom:1px solid #e2e8f0; }
   }
   .bh-rs-head {
     background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#fff;
@@ -26735,21 +26741,36 @@ if (typeof applyMenuTabsConfig === 'function') {
         }
         return;
       }
-      if (sess.offer && !pc.currentRemoteDescription) {
+      if (sess.offer && !pc._bhOfferHandled && pc.signalingState === 'stable') {
+        pc._bhOfferHandled = true;
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(sess.offer));
-          const ans = await pc.createAnswer();
-          await pc.setLocalDescription(ans);
-          await ref.update({ answer: { type: ans.type, sdp: ans.sdp }, status: 'answered', updatedAt: Date.now() });
+          if (pc.signalingState === 'have-remote-offer') {
+            const ans = await pc.createAnswer();
+            await pc.setLocalDescription(ans);
+            await ref.update({ answer: { type: ans.type, sdp: ans.sdp }, status: 'answered', updatedAt: Date.now() });
+          }
+          // Flush any queued ICE candidates
+          if (pc._bhIceQueue && pc._bhIceQueue.length) {
+            for (const c of pc._bhIceQueue.splice(0)) {
+              try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+            }
+          }
         } catch (e) {
+          pc._bhOfferHandled = false;
           rsSetStatus('فشل التفاوض WebRTC: ' + e.message, '#dc2626');
         }
       }
       if (sess.posIce && typeof sess.posIce === 'object') {
+        pc._bhIceQueue = pc._bhIceQueue || [];
         for (const [k, cand] of Object.entries(sess.posIce)) {
           if (_rsAddedIce.has(k) || !cand) continue;
           _rsAddedIce.add(k);
-          try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+          if (pc.remoteDescription && pc.remoteDescription.type) {
+            try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+          } else {
+            pc._bhIceQueue.push(cand);
+          }
         }
       }
     });
@@ -27002,6 +27023,19 @@ if (typeof applyMenuTabsConfig === 'function') {
         <span>🛠️ تفعيل وضع الصيانة (لا يُغلق الأدمن)</span>
       </label>
 
+      <div class="bh-gs-field" style="grid-column:1/-1;background:#eef2ff;padding:10px;border-radius:10px;border:1px solid #c7d2fe;">
+        <label style="color:#312e81;font-size:13px;">📲 إعدادات مركز تحميل التطبيقات (APK / EXE) وباسورد التنزيل</label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:6px;">
+          <input type="text" id="gsApkUrl" placeholder="رابط APK (مثال: https://blsmoking.com/updates/BlackHorse.apk)">
+          <input type="text" id="gsExeUrl" placeholder="رابط EXE (مثال: https://blsmoking.com/updates/BlackHorse-POS-Setup.exe)">
+          <input type="text" id="gsApkVer" placeholder="إصدار APK (مثال: 2.3.0)">
+          <input type="text" id="gsExeVer" placeholder="إصدار EXE (مثال: 2.3.0)">
+          <input type="password" id="gsDownloadPass" placeholder="باسورد التنزيل الجديد (اتركه فارغاً للإبقاء على الحالي)">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#1e293b;cursor:pointer;">
+            <input type="checkbox" id="gsDownloadsEnabled" checked> إظهار زر التحميل على الموقع
+          </label>
+        </div>
+      </div>
       <div class="bh-gs-field" style="grid-column:1/-1;">
         <label>رسالة وضع الصيانة</label>
         <textarea id="gsMaintMsg" rows="2" placeholder="جاري تنفيذ صيانة مؤقتة من قِبل الإدارة، يُرجى الانتظار قليلاً..."></textarea>
@@ -27096,6 +27130,18 @@ if (typeof applyMenuTabsConfig === 'function') {
     document.getElementById('gsAllowOffline').checked = s.allowOfflineSales !== false;
     document.getElementById('gsMaintenanceMode').checked = !!s.maintenanceMode;
     document.getElementById('gsMaintMsg').value = s.maintenanceMessage || BH_DEFAULT_POLICY.maintenanceMessage;
+    const elApk = document.getElementById('gsApkUrl');
+    if (elApk) elApk.value = s.apkDownloadUrl || 'https://blsmoking.com/updates/BlackHorse.apk';
+    const elExe = document.getElementById('gsExeUrl');
+    if (elExe) elExe.value = s.exeDownloadUrl || 'https://blsmoking.com/updates/BlackHorse-POS-Setup.exe';
+    const elApkV = document.getElementById('gsApkVer');
+    if (elApkV) elApkV.value = s.apkVersion || '2.3.0';
+    const elExeV = document.getElementById('gsExeVer');
+    if (elExeV) elExeV.value = s.exeVersion || '2.3.0';
+    const elDp = document.getElementById('gsDownloadPass');
+    if (elDp) elDp.value = '';
+    const elDe = document.getElementById('gsDownloadsEnabled');
+    if (elDe) elDe.checked = s.downloadsEnabled !== false;
     document.getElementById('bhUnifiedSettingsPanel').style.display = 'flex';
   };
 
@@ -27124,8 +27170,18 @@ if (typeof applyMenuTabsConfig === 'function') {
       maintenanceMode: !!document.getElementById('gsMaintenanceMode').checked,
       maintenanceMessage: document.getElementById('gsMaintMsg').value.trim() || BH_DEFAULT_POLICY.maintenanceMessage,
       policyUpdatedAt: Date.now(),
-      policyUpdatedBy: adminName
+      policyUpdatedBy: adminName,
+      apkDownloadUrl: (document.getElementById('gsApkUrl')?.value || '').trim(),
+      exeDownloadUrl: (document.getElementById('gsExeUrl')?.value || '').trim(),
+      apkVersion: (document.getElementById('gsApkVer')?.value || '2.3.0').trim(),
+      exeVersion: (document.getElementById('gsExeVer')?.value || '2.3.0').trim(),
+      downloadsEnabled: document.getElementById('gsDownloadsEnabled') ? !!document.getElementById('gsDownloadsEnabled').checked : true
     };
+    const _newDlPass = (document.getElementById('gsDownloadPass')?.value || '').trim();
+    if (_newDlPass) {
+      const _buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(_newDlPass));
+      patch.downloadPasswordHash = Array.from(new Uint8Array(_buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
     try {
       await dbi.ref('systemSettings').update(patch);
       bhApplyUnifiedSettings(patch);
@@ -27246,17 +27302,28 @@ if (typeof applyMenuTabsConfig === 'function') {
           await sessRef.update({ status: 'mobile_telemetry', telemetry, updatedAt: Date.now() });
           return;
         }
-        if (_webPeer && sess.answer && !_webPeer.currentRemoteDescription) {
+        if (_webPeer && sess.answer && !_webPeer._bhAnswerHandled && _webPeer.signalingState === 'have-local-offer') {
+          _webPeer._bhAnswerHandled = true;
           try {
             await _webPeer.setRemoteDescription(new RTCSessionDescription(sess.answer));
             await sessRef.update({ status: 'connected', updatedAt: Date.now() });
-          } catch (e) {}
+            if (_webPeer._bhIceQueue && _webPeer._bhIceQueue.length) {
+              for (const q of _webPeer._bhIceQueue.splice(0)) {
+                try { await _webPeer.addIceCandidate(new RTCIceCandidate(q)); } catch (e) {}
+              }
+            }
+          } catch (e) { _webPeer._bhAnswerHandled = false; }
         }
         if (_webPeer && sess.adminIce && typeof sess.adminIce === 'object') {
+          _webPeer._bhIceQueue = _webPeer._bhIceQueue || [];
           for (const [k, c] of Object.entries(sess.adminIce)) {
             if (_addedIce.has(k) || !c) continue;
             _addedIce.add(k);
-            try { await _webPeer.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+            if (_webPeer.remoteDescription && _webPeer.remoteDescription.type) {
+              try { await _webPeer.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+            } else {
+              _webPeer._bhIceQueue.push(c);
+            }
           }
         }
       });
@@ -27344,6 +27411,166 @@ if (typeof applyMenuTabsConfig === 'function') {
     pushWebBeat();
     setInterval(pushWebBeat, 25000);
   }, 3000);
+})();
+</script>
+
+
+<!-- ==================== BH PASSWORD-PROTECTED APK / EXE DOWNLOAD CENTER ==================== -->
+<style>
+  #bhDownloadFab {
+    position:fixed; bottom:16px; left:16px; z-index:9990;
+    background:linear-gradient(135deg,#0f172a,#312e81); color:#fef08a;
+    border:1.5px solid #f59e0b; border-radius:999px; padding:10px 16px;
+    font-size:12.5px; font-weight:900; font-family:'Cairo','Segoe UI',sans-serif;
+    cursor:pointer; box-shadow:0 10px 26px rgba(0,0,0,.35);
+    display:inline-flex; align-items:center; gap:7px; direction:rtl; transition:.15s;
+  }
+  #bhDownloadFab:hover { transform:translateY(-2px); box-shadow:0 14px 30px rgba(0,0,0,.42); }
+  #bhAppDownloadModal {
+    display:none; position:fixed; inset:0; z-index:100002;
+    background:rgba(15,23,42,.82); backdrop-filter:blur(4px);
+    align-items:center; justify-content:center; padding:16px; direction:rtl;
+    font-family:'Cairo','Segoe UI',sans-serif;
+  }
+  .bh-dl-card {
+    background:#fff; width:100%; max-width:520px; border-radius:18px; overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.45); border:1px solid #cbd5e1;
+  }
+  .bh-dl-head {
+    background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#fff;
+    padding:15px 18px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .bh-dl-body { padding:16px 18px; }
+  .bh-dl-row {
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    border:1px solid #e2e8f0; background:#f8fafc; border-radius:14px; padding:12px 14px; margin-bottom:10px;
+  }
+  .bh-dl-btn {
+    border:none; border-radius:10px; padding:9px 14px; font-weight:900; font-size:12.5px;
+    cursor:pointer; font-family:inherit; white-space:nowrap; color:#fff;
+  }
+  .bh-dl-btn.apk { background:#15803d; }
+  .bh-dl-btn.exe { background:#1d4ed8; }
+</style>
+
+<button type="button" id="bhDownloadFab" onclick="bhOpenDownloadCenter()">
+  📲 تحميل التطبيق (APK / EXE)
+</button>
+
+<div id="bhAppDownloadModal" role="dialog" aria-modal="true" aria-label="مركز تحميل تطبيق بلاك هورس">
+  <div class="bh-dl-card">
+    <div class="bh-dl-head">
+      <div>
+        <div style="font-size:16px;font-weight:900;">📲 تحميل تطبيق بلاك هورس</div>
+        <div style="font-size:11.5px;color:#c7d2fe;">يتطلب كلمة مرور التنزيل المعتمدة من الإدارة</div>
+      </div>
+      <button type="button" onclick="bhCloseDownloadCenter()" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:6px 11px;font-weight:800;cursor:pointer;">✕</button>
+    </div>
+    <div class="bh-dl-body">
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12.5px;font-weight:800;color:#1e293b;margin-bottom:6px;">🔐 كلمة مرور التنزيل</label>
+        <input type="password" id="bhDlPassInput" placeholder="أدخل كلمة مرور التنزيل..." autocomplete="off"
+               style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13.5px;font-family:inherit;box-sizing:border-box;">
+        <div id="bhDlErr" style="color:#dc2626;font-size:12px;font-weight:800;margin-top:6px;min-height:16px;"></div>
+      </div>
+
+      <div class="bh-dl-row">
+        <div>
+          <div style="font-weight:900;font-size:14px;color:#0f172a;">📱 تطبيق أندرويد (APK)</div>
+          <div style="font-size:11.5px;color:#475569;">الإصدار: <b id="bhDlApkVer">2.3.0</b></div>
+        </div>
+        <button type="button" class="bh-dl-btn apk" onclick="bhVerifyAndDownload('apk')">⬇️ تحميل APK</button>
+      </div>
+
+      <div class="bh-dl-row">
+        <div>
+          <div style="font-weight:900;font-size:14px;color:#0f172a;">💻 برنامج ويندوز (EXE)</div>
+          <div style="font-size:11.5px;color:#475569;">الإصدار: <b id="bhDlExeVer">2.3.0</b></div>
+        </div>
+        <button type="button" class="bh-dl-btn exe" onclick="bhVerifyAndDownload('exe')">⬇️ تحميل EXE</button>
+      </div>
+
+      <div style="font-size:11.5px;color:#64748b;margin-top:8px;line-height:1.6;">
+        * يمكن لمدير النظام تغيير الروابط أو كلمة مرور التنزيل في أي وقت من <b>«⚙️ إعدادات الـ 3 منصات»</b>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  async function sha256Hex(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function getDlSettings() {
+    return (typeof systemSettings === 'object' && systemSettings) ? systemSettings : {};
+  }
+
+  function syncFabVisibility() {
+    const s = getDlSettings();
+    const fab = document.getElementById('bhDownloadFab');
+    if (fab) fab.style.display = (s.downloadsEnabled === false) ? 'none' : 'inline-flex';
+    const av = document.getElementById('bhDlApkVer');
+    const ev = document.getElementById('bhDlExeVer');
+    if (av) av.textContent = s.apkVersion || '2.3.0';
+    if (ev) ev.textContent = s.exeVersion || '2.3.0';
+  }
+
+  window.bhOpenDownloadCenter = function() {
+    syncFabVisibility();
+    const err = document.getElementById('bhDlErr');
+    const inp = document.getElementById('bhDlPassInput');
+    if (err) err.textContent = '';
+    if (inp) inp.value = '';
+    document.getElementById('bhAppDownloadModal').style.display = 'flex';
+  };
+
+  window.bhCloseDownloadCenter = function() {
+    document.getElementById('bhAppDownloadModal').style.display = 'none';
+  };
+
+  window.bhVerifyAndDownload = async function(kind) {
+    const err = document.getElementById('bhDlErr');
+    const inp = document.getElementById('bhDlPassInput');
+    const pass = (inp && inp.value || '').trim();
+    const s = getDlSettings();
+
+    if (!pass) {
+      if (err) err.textContent = '⚠️ يرجى إدخال كلمة مرور التنزيل أولاً.';
+      return;
+    }
+
+    const expectedHash = String(s.downloadPasswordHash || '').trim();
+    if (!expectedHash) {
+      if (err) err.textContent = '⚠️ لم يضبط الأدمن كلمة مرور التنزيل بعد (من «إعدادات الـ 3 منصات»).';
+      return;
+    }
+
+    const enteredHash = await sha256Hex(pass);
+    if (enteredHash !== expectedHash) {
+      if (err) err.textContent = '❌ كلمة مرور التنزيل غير صحيحة.';
+      return;
+    }
+
+    const url = kind === 'apk'
+      ? (s.apkDownloadUrl || 'https://blsmoking.com/updates/BlackHorse.apk')
+      : (s.exeDownloadUrl || 'https://blsmoking.com/updates/BlackHorse-POS-Setup.exe');
+
+    if (err) err.textContent = '';
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.bhCloseDownloadCenter();
+  };
+
+  setInterval(syncFabVisibility, 2500);
 })();
 </script>
 
