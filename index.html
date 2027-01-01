@@ -21494,9 +21494,12 @@ async function runAdminAiAssistant() {
     };
 
     try {
+        const _bhTok = (typeof auth !== 'undefined' && auth.currentUser) ? await auth.currentUser.getIdToken().catch(() => '') : '';
+        const _bhHeaders = { 'Content-Type': 'application/json' };
+        if (_bhTok) _bhHeaders['Authorization'] = 'Bearer ' + _bhTok;
         const resp = await fetch(`${workerUrl}/admin-assist`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: _bhHeaders,
             body: JSON.stringify({ prompt, context })
         });
         const data = await resp.json();
@@ -27133,7 +27136,7 @@ if (typeof applyMenuTabsConfig === 'function') {
     const elApk = document.getElementById('gsApkUrl');
     if (elApk) elApk.value = s.apkDownloadUrl || 'https://blsmoking.com/updates/BlackHorse.apk';
     const elExe = document.getElementById('gsExeUrl');
-    if (elExe) elExe.value = s.exeDownloadUrl || 'https://blsmoking.com/updates/BlackHorse-POS-Setup.exe';
+    if (elExe) elExe.value = s.exeDownloadUrl || '';
     const elApkV = document.getElementById('gsApkVer');
     if (elApkV) elApkV.value = s.apkVersion || '2.3.0';
     const elExeV = document.getElementById('gsExeVer');
@@ -27559,7 +27562,11 @@ if (typeof applyMenuTabsConfig === 'function') {
 
     const url = kind === 'apk'
       ? (s.apkDownloadUrl || 'https://blsmoking.com/updates/BlackHorse.apk')
-      : (s.exeDownloadUrl || 'https://blsmoking.com/updates/BlackHorse-POS-Setup.exe');
+      : (s.exeDownloadUrl || '');
+    if (!url) {
+      if (err) err.textContent = '⚠️ لم يضبط الأدمن رابط ملف EXE بعد (من «إعدادات الـ 3 منصات»).';
+      return;
+    }
 
     if (err) err.textContent = '';
     const a = document.createElement('a');
