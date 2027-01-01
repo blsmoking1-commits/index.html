@@ -27037,6 +27037,11 @@ if (typeof applyMenuTabsConfig === 'function') {
           <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#1e293b;cursor:pointer;">
             <input type="checkbox" id="gsDownloadsEnabled" checked> إظهار زر التحميل على الموقع
           </label>
+          <input type="text" id="gsDlFabText" placeholder="نص زر التحميل العائم (مثال: 📲 تحميل التطبيق)">
+          <input type="text" id="gsDlModalTitle" placeholder="عنوان نافذة التحميل">
+          <input type="text" id="gsDlModalSub" placeholder="وصف نافذة التحميل">
+          <input type="text" id="gsDlApkTitle" placeholder="عنوان بطاقة APK">
+          <input type="text" id="gsDlExeTitle" placeholder="عنوان بطاقة EXE">
         </div>
       </div>
       <div class="bh-gs-field" style="grid-column:1/-1;">
@@ -27145,6 +27150,12 @@ if (typeof applyMenuTabsConfig === 'function') {
     if (elDp) elDp.value = '';
     const elDe = document.getElementById('gsDownloadsEnabled');
     if (elDe) elDe.checked = s.downloadsEnabled !== false;
+    const _setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+    _setVal('gsDlFabText', s.dlFabText || '📲 تحميل التطبيق (APK / EXE)');
+    _setVal('gsDlModalTitle', s.dlModalTitle || '📲 تحميل تطبيق بلاك هورس');
+    _setVal('gsDlModalSub', s.dlModalSubtitle || 'تحميل APK مباشر — وبرنامج الكمبيوتر EXE يتطلب كلمة مرور التنزيل');
+    _setVal('gsDlApkTitle', s.dlApkTitle || '📱 تطبيق أندرويد (APK) — للعملاء والجميع');
+    _setVal('gsDlExeTitle', s.dlExeTitle || '💻 برنامج ويندوز (EXE) — خاص بالمبيعات');
     document.getElementById('bhUnifiedSettingsPanel').style.display = 'flex';
   };
 
@@ -27178,7 +27189,12 @@ if (typeof applyMenuTabsConfig === 'function') {
       exeDownloadUrl: (document.getElementById('gsExeUrl')?.value || '').trim(),
       apkVersion: (document.getElementById('gsApkVer')?.value || '2.3.0').trim(),
       exeVersion: (document.getElementById('gsExeVer')?.value || '2.3.0').trim(),
-      downloadsEnabled: document.getElementById('gsDownloadsEnabled') ? !!document.getElementById('gsDownloadsEnabled').checked : true
+      downloadsEnabled: document.getElementById('gsDownloadsEnabled') ? !!document.getElementById('gsDownloadsEnabled').checked : true,
+      dlFabText: (document.getElementById('gsDlFabText')?.value || '').trim(),
+      dlModalTitle: (document.getElementById('gsDlModalTitle')?.value || '').trim(),
+      dlModalSubtitle: (document.getElementById('gsDlModalSub')?.value || '').trim(),
+      dlApkTitle: (document.getElementById('gsDlApkTitle')?.value || '').trim(),
+      dlExeTitle: (document.getElementById('gsDlExeTitle')?.value || '').trim()
     };
     const _newDlPass = (document.getElementById('gsDownloadPass')?.value || '').trim();
     if (_newDlPass) {
@@ -27464,15 +27480,15 @@ if (typeof applyMenuTabsConfig === 'function') {
   <div class="bh-dl-card">
     <div class="bh-dl-head">
       <div>
-        <div style="font-size:16px;font-weight:900;">📲 تحميل تطبيق بلاك هورس</div>
-        <div style="font-size:11.5px;color:#c7d2fe;">تحميل APK مباشر — وبرنامج الكمبيوتر EXE يتطلب كلمة مرور التنزيل</div>
+        <div id="bhDlModalTitleEl" style="font-size:16px;font-weight:900;">📲 تحميل تطبيق بلاك هورس</div>
+        <div id="bhDlModalSubEl" style="font-size:11.5px;color:#c7d2fe;">تحميل APK مباشر — وبرنامج الكمبيوتر EXE يتطلب كلمة مرور التنزيل</div>
       </div>
       <button type="button" onclick="bhCloseDownloadCenter()" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:6px 11px;font-weight:800;cursor:pointer;">✕</button>
     </div>
     <div class="bh-dl-body">
       <div class="bh-dl-row" style="background:#f0fdf4;border-color:#86efac;">
         <div>
-          <div style="font-weight:900;font-size:14px;color:#14532d;">📱 تطبيق أندرويد (APK) — للعملاء والجميع</div>
+          <div id="bhDlApkTitleEl" style="font-weight:900;font-size:14px;color:#14532d;">📱 تطبيق أندرويد (APK) — للعملاء والجميع</div>
           <div style="font-size:11.5px;color:#166534;">تحميل مباشر بدون كلمة مرور • الإصدار: <b id="bhDlApkVer">2.3.0</b></div>
         </div>
         <button type="button" class="bh-dl-btn apk" onclick="bhVerifyAndDownload('apk')">⬇️ تحميل مباشر</button>
@@ -27481,7 +27497,7 @@ if (typeof applyMenuTabsConfig === 'function') {
       <div style="border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:14px;padding:12px 14px;margin-top:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
-            <div style="font-weight:900;font-size:14px;color:#1e3a8a;">💻 برنامج ويندوز (EXE) — خاص بالمبيعات</div>
+            <div id="bhDlExeTitleEl" style="font-weight:900;font-size:14px;color:#1e3a8a;">💻 برنامج ويندوز (EXE) — خاص بالمبيعات</div>
             <div style="font-size:11.5px;color:#1d4ed8;">يتطلب كلمة مرور الإدارة للتنزيل • الإصدار: <b id="bhDlExeVer">2.3.0</b></div>
           </div>
           <button type="button" class="bh-dl-btn exe" onclick="bhVerifyAndDownload('exe')">⬇️ تحميل EXE</button>
@@ -27519,6 +27535,11 @@ if (typeof applyMenuTabsConfig === 'function') {
     const ev = document.getElementById('bhDlExeVer');
     if (av) av.textContent = s.apkVersion || '2.3.0';
     if (ev) ev.textContent = s.exeVersion || '2.3.0';
+    if (fab && s.dlFabText) fab.textContent = s.dlFabText;
+    const mt = document.getElementById('bhDlModalTitleEl'); if (mt && s.dlModalTitle) mt.textContent = s.dlModalTitle;
+    const ms = document.getElementById('bhDlModalSubEl'); if (ms && s.dlModalSubtitle) ms.textContent = s.dlModalSubtitle;
+    const at = document.getElementById('bhDlApkTitleEl'); if (at && s.dlApkTitle) at.textContent = s.dlApkTitle;
+    const et = document.getElementById('bhDlExeTitleEl'); if (et && s.dlExeTitle) et.textContent = s.dlExeTitle;
   }
 
   window.bhOpenDownloadCenter = function() {
