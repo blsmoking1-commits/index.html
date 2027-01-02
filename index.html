@@ -5366,18 +5366,31 @@ html {
     </div>
 
     <div id="cameraBarcodeModal" class="modal-bg" style="z-index:10050;">
-        <div class="modal-content" style="border: 2px solid #0f766e; max-width:440px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div class="modal-content" style="border: 2px solid #0f766e; max-width:460px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
                 <h3 style="margin:0; color:#0f766e; font-size:15px;">📷 ماسح الباركود بالكاميرا</h3>
                 <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px; font-size:12px;" onclick="closeCameraBarcodeScanner()">✖ إغلاق</button>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
                 <div id="cameraBarcodeHint" style="font-size:11.5px; color:#475569;">وجّه كاميرا الهاتف نحو الباركود لقراءته تلقائياً...</div>
-                <label style="font-size:11px; font-weight:bold; color:#0f766e; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                    <input type="checkbox" id="cameraContinuousScan" style="width:auto; margin:0;"> مسح متتالي (بدون إغلاق)
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <label style="font-size:11px; font-weight:bold; color:#0f766e; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                        <input type="checkbox" id="cameraContinuousScan" style="width:auto; margin:0;"> مسح متتالي
+                    </label>
+                    <label title="يُفعّل محرك ZXing الشامل لقراءة كل أنواع الباركود حتى الأنواع التي لا يدعمها المتصفح" style="font-size:11px; font-weight:bold; color:#1d4ed8; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                        <input type="checkbox" id="cameraUseZxingOnly" checked onchange="restartCameraBarcodeScannerIfOpen()" style="width:auto; margin:0;"> قراءة شاملة (ZXing)
+                    </label>
+                </div>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+                <button type="button" id="cameraTorchBtn" class="btn" style="display:none; width:auto; margin:0; padding:5px 10px; font-size:11.5px; background:#f59e0b; color:#fff;" onclick="toggleCameraBarcodeTorch()">🔦 فلاش</button>
+                <label class="btn" style="width:auto; margin:0; padding:5px 10px; font-size:11.5px; background:#0284c7; color:#fff; cursor:pointer;">
+                    🖼️ مسح من صورة
+                    <input type="file" id="cameraBarcodeFileInput" accept="image/*" style="display:none;" onchange="scanBarcodeFromImageFile(this)">
                 </label>
             </div>
-            <div id="cameraBarcodeReader" style="width:100%; border-radius:8px; overflow:hidden; background:#0f172a; min-height:220px;"></div>
+            <div id="cameraBarcodeReader" style="width:100%; border-radius:8px; overflow:hidden; background:#0f172a; min-height:240px;"></div>
+            <div style="font-size:10.5px; color:#64748b; margin-top:6px; text-align:center;">يدعم: EAN-13 / EAN-8 / UPC-A / UPC-E / Code-128 / Code-39 / Code-93 / ITF / Codabar / QR / DataMatrix / PDF417 / Aztec</div>
             <div id="cameraBarcodeError" style="display:none; margin-top:8px; padding:8px; border-radius:6px; background:#fef2f2; color:#b91c1c; font-size:11.5px; font-weight:bold;"></div>
         </div>
     </div>
@@ -6834,7 +6847,8 @@ html {
 
             if (e.key === 'Enter') {
                 if (barcodeBuffer.length >= 2) {
-                    processBarcodeString(barcodeBuffer.trim());
+                    const cleanBuf = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(barcodeBuffer) : barcodeBuffer.trim();
+                    if (cleanBuf) processBarcodeString(cleanBuf);
                     barcodeBuffer = "";
                     e.preventDefault();
                 }
@@ -20161,13 +20175,124 @@ function sendDirectFromActiveQuotas() {
 let bhHtml5QrScanner = null;
 let bhCameraScanTarget = 'invoice';
 let bhCameraIsRunning = false;
+let bhCameraTorchOn = false;
+
+function bhNormalizeBarcode(raw) {
+    return String(raw || '')
+        .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+        .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+        .trim();
+}
+
+function bhGetSupportedBarcodeFormats() {
+    if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
+    const wanted = [
+        'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'UPC_EAN_EXTENSION',
+        'CODE_128', 'CODE_39', 'CODE_93', 'ITF', 'CODABAR',
+        'QR_CODE', 'DATA_MATRIX', 'PDF_417', 'AZTEC',
+        'RSS_14', 'RSS_EXPANDED'
+    ];
+    const list = wanted
+        .map(k => Html5QrcodeSupportedFormats[k])
+        .filter(v => v !== undefined && v !== null);
+    return list.length ? list : undefined;
+}
+
+function bhEnsureQrInstance() {
+    const formats = bhGetSupportedBarcodeFormats();
+    const useZxingOnly = document.getElementById('cameraUseZxingOnly')?.checked !== false;
+    const initOpts = { verbose: false };
+    if (formats) initOpts.formatsToSupport = formats;
+    if (!useZxingOnly) {
+        initOpts.experimentalFeatures = { useBarCodeDetectorIfSupported: true };
+    } else {
+        initOpts.experimentalFeatures = { useBarCodeDetectorIfSupported: false };
+    }
+    return new Html5Qrcode('cameraBarcodeReader', initOpts);
+}
+
+function bhUpdateTorchButtonVisibility() {
+    const torchBtn = document.getElementById('cameraTorchBtn');
+    if (!torchBtn) return;
+    torchBtn.style.display = 'none';
+    bhCameraTorchOn = false;
+    torchBtn.innerText = '🔦 فلاش';
+    if (!bhHtml5QrScanner || !bhCameraIsRunning) return;
+    try {
+        const caps = bhHtml5QrScanner.getRunningTrackCameraCapabilities
+            ? bhHtml5QrScanner.getRunningTrackCameraCapabilities()
+            : null;
+        if (caps && caps.torchFeature && typeof caps.torchFeature === 'function' && caps.torchFeature().isSupported()) {
+            torchBtn.style.display = 'inline-block';
+        }
+    } catch (e) {}
+}
+
+async function toggleCameraBarcodeTorch() {
+    if (!bhHtml5QrScanner || !bhCameraIsRunning) return;
+    const torchBtn = document.getElementById('cameraTorchBtn');
+    try {
+        const caps = bhHtml5QrScanner.getRunningTrackCameraCapabilities();
+        const torch = caps && caps.torchFeature ? caps.torchFeature() : null;
+        if (!torch || !torch.isSupported()) return;
+        bhCameraTorchOn = !bhCameraTorchOn;
+        await torch.apply(bhCameraTorchOn);
+        if (torchBtn) torchBtn.innerText = bhCameraTorchOn ? '💡 إطفاء الفلاش' : '🔦 فلاش';
+    } catch (e) {
+        if (typeof showToast === 'function') showToast('⚠️ الفلاش غير مدعوم على هذا الجهاز.', 'warning');
+    }
+}
+
+async function scanBarcodeFromImageFile(inputEl) {
+    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+    if (!file) return;
+    const errBox = document.getElementById('cameraBarcodeError');
+    const hintBox = document.getElementById('cameraBarcodeHint');
+    if (errBox) { errBox.style.display = 'none'; errBox.innerText = ''; }
+    if (hintBox) hintBox.innerText = '⏳ جاري قراءة الباركود من الصورة...';
+    try {
+        if (bhHtml5QrScanner && bhCameraIsRunning) {
+            await bhHtml5QrScanner.stop().catch(() => {});
+            bhCameraIsRunning = false;
+        }
+        if (bhHtml5QrScanner) {
+            try { bhHtml5QrScanner.clear(); } catch (e) {}
+        }
+        bhHtml5QrScanner = bhEnsureQrInstance();
+        const decoded = await bhHtml5QrScanner.scanFileV2(file, true);
+        if (decoded && decoded.decodedText) {
+            onCameraBarcodeDecoded(decoded.decodedText, decoded.result);
+        } else {
+            throw new Error('لم يتم العثور على باركود واضح في الصورة');
+        }
+    } catch (err) {
+        if (errBox) {
+            errBox.style.display = 'block';
+            errBox.innerText = '❌ تعذرت قراءة الباركود من الصورة. جرّب صورة أوضح أو أقرب للباركود.';
+        }
+        if (hintBox) hintBox.innerText = 'يمكنك المحاولة بصورة أخرى أو استخدام الكاميرا مباشرة.';
+    } finally {
+        inputEl.value = '';
+    }
+}
+
+function restartCameraBarcodeScannerIfOpen() {
+    const modal = document.getElementById('cameraBarcodeModal');
+    if (modal && modal.style.display === 'flex') {
+        openCameraBarcodeScanner(bhCameraScanTarget);
+    }
+}
 
 function openCameraBarcodeScanner(targetMode = 'invoice') {
     bhCameraScanTarget = targetMode || 'invoice';
     const modal = document.getElementById('cameraBarcodeModal');
     const errBox = document.getElementById('cameraBarcodeError');
     const hintBox = document.getElementById('cameraBarcodeHint');
+    const torchBtn = document.getElementById('cameraTorchBtn');
     if (errBox) { errBox.style.display = 'none'; errBox.innerText = ''; }
+    if (torchBtn) torchBtn.style.display = 'none';
+    bhCameraTorchOn = false;
     if (hintBox) hintBox.innerText = '⏳ جاري تشغيل الكاميرا الخلفية...';
     if (modal) modal.style.display = 'flex';
 
@@ -20185,33 +20310,57 @@ function openCameraBarcodeScanner(targetMode = 'invoice') {
                 await bhHtml5QrScanner.stop().catch(() => {});
                 bhCameraIsRunning = false;
             }
-            bhHtml5QrScanner = new Html5Qrcode('cameraBarcodeReader');
+            if (bhHtml5QrScanner) {
+                try { bhHtml5QrScanner.clear(); } catch (e) {}
+            }
+            bhHtml5QrScanner = bhEnsureQrInstance();
+            const useZxingOnly = document.getElementById('cameraUseZxingOnly')?.checked !== false;
             const config = {
-                fps: 12,
-                qrbox: { width: 250, height: 150 },
-                aspectRatio: 1.333,
-                experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+                fps: 15,
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                    const w = Math.max(220, Math.min(Math.floor(viewfinderWidth * 0.88), 420));
+                    const h = Math.max(120, Math.min(Math.floor(viewfinderHeight * 0.52), 260));
+                    return { width: w, height: h };
+                },
+                videoConstraints: {
+                    facingMode: 'environment',
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                }
             };
+            const onSuccess = (decodedText, decodedResult) => { onCameraBarcodeDecoded(decodedText, decodedResult); };
             try {
                 await bhHtml5QrScanner.start(
                     { facingMode: 'environment' },
                     config,
-                    (decodedText) => { onCameraBarcodeDecoded(decodedText); },
+                    onSuccess,
                     () => {}
                 );
             } catch (primaryErr) {
                 const cams = await Html5Qrcode.getCameras();
                 if (!cams || !cams.length) throw primaryErr;
                 const backCam = cams.find(c => /back|rear|environment/i.test(c.label)) || cams[cams.length - 1];
+                const fallbackConfig = { fps: config.fps, qrbox: config.qrbox };
                 await bhHtml5QrScanner.start(
                     backCam.id,
-                    config,
-                    (decodedText) => { onCameraBarcodeDecoded(decodedText); },
+                    fallbackConfig,
+                    onSuccess,
                     () => {}
                 );
             }
             bhCameraIsRunning = true;
-            if (hintBox) hintBox.innerText = '✅ وجّه الكاميرا نحو الباركود (يدعم EAN-13 و Code-128 و QR)';
+            try {
+                const track = bhHtml5QrScanner.getRunningTrackSettings ? bhHtml5QrScanner.getRunningTrackSettings() : null;
+                if (track && bhHtml5QrScanner.applyVideoConstraints) {
+                    bhHtml5QrScanner.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                }
+            } catch (e) {}
+            bhUpdateTorchButtonVisibility();
+            if (hintBox) {
+                hintBox.innerText = useZxingOnly
+                    ? '✅ وضع القراءة الشاملة (ZXing) مفعّل — وجّه الكاميرا للباركود'
+                    : '✅ وضع المتصفح السريع مفعّل — لو نوع باركود لم يُقرأ فعّل ZXing';
+            }
         } catch (err) {
             bhCameraIsRunning = false;
             if (errBox) {
@@ -20225,11 +20374,17 @@ function openCameraBarcodeScanner(targetMode = 'invoice') {
 
 function closeCameraBarcodeScanner() {
     const modal = document.getElementById('cameraBarcodeModal');
+    const torchBtn = document.getElementById('cameraTorchBtn');
+    if (torchBtn) torchBtn.style.display = 'none';
+    bhCameraTorchOn = false;
     if (bhHtml5QrScanner && bhCameraIsRunning) {
         bhCameraIsRunning = false;
-        bhHtml5QrScanner.stop().then(() => {
-            try { bhHtml5QrScanner.clear(); } catch (e) {}
+        const inst = bhHtml5QrScanner;
+        inst.stop().then(() => {
+            try { inst.clear(); } catch (e) {}
         }).catch(() => {});
+    } else if (bhHtml5QrScanner) {
+        try { bhHtml5QrScanner.clear(); } catch (e) {}
     }
     if (modal) modal.style.display = 'none';
 }
@@ -20237,14 +20392,17 @@ function closeCameraBarcodeScanner() {
 let bhLastScannedCode = '';
 let bhLastScannedAt = 0;
 
-function onCameraBarcodeDecoded(decodedText) {
-    const code = String(decodedText || '').trim();
+function onCameraBarcodeDecoded(decodedText, decodedResult) {
+    const code = bhNormalizeBarcode(decodedText);
     if (!code) return;
     const now = Date.now();
     if (code === bhLastScannedCode && (now - bhLastScannedAt) < 1500) return;
     bhLastScannedCode = code;
     bhLastScannedAt = now;
 
+    const fmtName = decodedResult && decodedResult.format && decodedResult.format.formatName
+        ? decodedResult.format.formatName
+        : '';
     const keepOpen = document.getElementById('cameraContinuousScan')?.checked && (bhCameraScanTarget === 'invoice' || bhCameraScanTarget === 'warehouse');
     if (!keepOpen) closeCameraBarcodeScanner();
     if (typeof playBeep === 'function') playBeep(true);
@@ -20258,7 +20416,9 @@ function onCameraBarcodeDecoded(decodedText) {
         if (inputEl) {
             inputEl.value = code;
             inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            if (typeof showToast === 'function') showToast(`✅ تم مسح الكود: ${code}`, 'success');
+            if (typeof showToast === 'function') {
+                showToast(fmtName ? `✅ تم مسح الكود (${fmtName}): ${code}` : `✅ تم مسح الكود: ${code}`, 'success');
+            }
         }
     }
 }
@@ -20601,13 +20761,26 @@ function bhMatchLmIndex(item) {
 }
 
 // --- دعم تعدد الباركود للصنف (باركود العلبة + باركود الكرتونة) وربط الباركود غير المسجل ---
+function bhBarcodeMatches(a, b) {
+    const ca = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(a) : String(a || '').trim();
+    const cb = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(b) : String(b || '').trim();
+    if (!ca || !cb) return false;
+    if (ca === cb) return true;
+    // EAN-13 <-> UPC-A equivalence (single leading zero)
+    if (/^\d+$/.test(ca) && /^\d+$/.test(cb)) {
+        if (ca.length === 13 && ca.startsWith('0') && ca.slice(1) === cb) return true;
+        if (cb.length === 13 && cb.startsWith('0') && cb.slice(1) === ca) return true;
+    }
+    return false;
+}
+
 function bhFindProductIndexByBarcode(scannedCode) {
-    const code = String(scannedCode || '').trim();
+    const code = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(scannedCode) : String(scannedCode || '').trim();
     if (!code || typeof products === 'undefined') return -1;
     return products.findIndex(p => {
-        if (String(p.code || '').trim() === code) return true;
+        if (bhBarcodeMatches(p.code, code)) return true;
         if (Array.isArray(p.extraBarcodes)) {
-            return p.extraBarcodes.some(eb => String(eb || '').trim() === code);
+            return p.extraBarcodes.some(eb => bhBarcodeMatches(eb, code));
         }
         return false;
     });
