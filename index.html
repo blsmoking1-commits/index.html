@@ -2071,6 +2071,7 @@ html {
                 <button type="button" class="bh-ws-btn" id="bhWsBtnDelegate" onclick="bhEnterAdminInterface('delegate')">🚚 واجهة المندوب</button>
                 <button type="button" class="bh-ws-btn" id="bhWsBtnShop" onclick="bhEnterAdminInterface('shop')">🏪 واجهة المحل</button>
                 <button type="button" class="bh-ws-btn" id="bhWsBtnAdmin" onclick="bhEnterAdminInterface('admin')">🛡️ واجهة الأدمن</button>
+                <button type="button" class="bh-ws-btn" id="bhWsBtnBin" style="background:#7f1d1d;color:#fecaca;border-color:#ef4444;" onclick="bhOpenDeletedProductsBin()">♻️ سلة الأصناف المحذوفة</button>
                 <button type="button" class="bh-ws-btn" id="bhWsBtnGlobalCfg" style="background:#b45309;color:#fff;border-color:#f59e0b;" onclick="bhOpenGlobalSettingsPanel()">⚙️ إعدادات الـ 3 منصات</button>
                 <button type="button" class="bh-ws-btn" id="bhWsBtnRemote" style="background:#312e81;color:#fff;border-color:#6366f1;" onclick="bhOpenRemoteSupport()">🖥️ مراقبة وصيانة الأجهزة</button>
                 <button type="button" class="bh-ws-btn" id="bhWsBtnBackPos" style="display:none;background:#0f766e;color:#fff;border-color:#14b8a6;" onclick="if(window.bhDesktop&&window.bhDesktop.openShopPos)window.bhDesktop.openShopPos();">🏪 كاشير المحل (POS)</button>
@@ -2165,7 +2166,6 @@ html {
             <div id="tabProfitCalc" class="tab-btn" onclick="switchTab('profitCalc')" style="display:none; background:#ecfdf5; color:#047857;">💰 حساب الربح</div>
             <div id="tabReturns" class="tab-btn" onclick="switchTab('returns')" style="background:#fef2f2; color:#b91c1c;">🔄 المرتجعات</div>
             <div id="tabCustomerNotifications" class="tab-btn" onclick="switchTab('customerNotifications')" style="display:none; background:#eff6ff; color:#1d4ed8;">🔔 إشعارات العملاء</div>
-            <div id="tabAdminSale" class="tab-btn" onclick="switchTab('adminSale')" style="display:none; background:linear-gradient(135deg,#dcfce7,#bbf7d0); color:#14532d; border:1px solid #86efac; font-weight:bold;">💰 بيع</div>
             <div id="tabSettings" class="tab-btn" onclick="switchTab('settings')">⚙️ الإعدادات والتحكم</div>
         </div>
 
@@ -2185,9 +2185,8 @@ html {
                 <div style="font-weight:bold; color:#b45309; font-size:13px; margin-bottom:8px;">🚗 بيانات السيارة وقراءة العداد (بيان إلزامي قبل الخروج):</div>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
                     <div class="form-group" style="margin-bottom:0;">
-                        <label style="color:#78350f;">السيارة المحددة للمندوب (تلقائياً):</label>
-                        <div id="invoiceAssignedVehicleBadge" style="background:#fff; border:1.5px solid #f59e0b; border-radius:6px; padding:8px 10px; font-weight:bold; font-size:12.5px; color:#92400e;">⏳ جاري تحديد السيارة...</div>
-                        <select id="invoiceVehicleSelect" onchange="onVehicleSelectChange()" style="display:none;">
+                        <label style="color:#78350f;">السيارة المستخدمة:</label>
+                        <select id="invoiceVehicleSelect" onchange="onVehicleSelectChange()" style="background:#fff; font-weight:bold;">
                             <option value="">-- اختر السيارة --</option>
                         </select>
                     </div>
@@ -2197,7 +2196,6 @@ html {
                     </div>
                 </div>
                 <div id="vehicleOilStatusText" style="font-size:11px; margin-top:6px; color:#475569; font-weight:bold;"></div>
-                <div id="invoiceDabbabaStrip" style="display:none; margin-top:6px; padding:7px 10px; border-radius:6px; background:#fef3c7; border:1px solid #f59e0b; font-size:11.5px; font-weight:bold; color:#78350f;"></div>
             </div>
 
             <input type="hidden" id="editInvoiceId" value="">
@@ -2430,59 +2428,7 @@ html {
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button id="btnToggleManageWarehouses" class="btn btn-warning" style="width:auto; margin:0; padding:6px 12px; font-size:12px; display:none;" onclick="toggleManageWarehousesPanel()">🏭 إضافة / إدارة المخازن</button>
                     <button id="btnScanNewProdWarehouse" class="btn btn-success" style="width:auto; margin:0; padding:6px 12px; font-size:12px; display:none;" onclick="openScanNewProductModal()">📷 مسح وإضافة صنف جديد</button>
-                    <button id="btnQuickPriceUpdate" class="btn" style="width:auto; margin:0; padding:6px 12px; font-size:12px; background:#0f766e; color:#fff; font-weight:bold;" onclick="openQuickPriceModal()">⚡ تعديل أسعار سريع (يومي)</button>
                     <button id="btnResetAllWarehousesStock" class="btn btn-danger" style="width:auto; margin:0; padding:6px 12px; font-size:12px; display:none;" onclick="resetAllWarehousesStockZero()">🧹 تصفير أرصدة المخازن</button>
-                </div>
-            </div>
-
-            <!-- سلسلة التوريد وإدارة المخازن (منوف / الزمامات → الرئيسي → المحل → الدبابة والمناديب) -->
-            <div id="bhSupplyChainCard" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:12px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                    <div style="font-weight:bold; font-size:13px; color:#0f172a;">🔄 سلسلة التوريد والتحويلات السريعة</div>
-                    <div style="font-size:11px; color:#475569; font-weight:bold;">منوف / الزمامات ← الرئيسي ← المحل ← الدبابة والمناديب</div>
-                </div>
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
-                    <div style="background:#fff; border:1px solid #bfdbfe; border-radius:8px; padding:8px;">
-                        <div style="font-weight:bold; font-size:12px; color:#1e40af; margin-bottom:6px;">1) تحميل للمخزن الرئيسي</div>
-                        <select id="bhLoadSourceSelect" style="width:100%; font-size:12px; margin-bottom:5px; font-weight:bold;">
-                            <option value="منوف">🏭 منوف</option>
-                            <option value="الزمامات">📦 الزمامات</option>
-                        </select>
-                        <select id="bhLoadProdSelect" style="width:100%; font-size:12px; margin-bottom:5px;"></select>
-                        <input type="number" id="bhLoadQtyInput" min="0.1" step="any" placeholder="الكمية (كرتونة)" style="width:100%; font-size:12px; margin-bottom:5px;">
-                        <button type="button" class="btn btn-success" style="margin:0; padding:6px; font-size:11.5px;" onclick="bhSupplyLoadToMain()">➕ إضافة للمخزن الرئيسي</button>
-                    </div>
-                    <div style="background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:8px;">
-                        <div style="font-weight:bold; font-size:12px; color:#166534; margin-bottom:6px;">2) تحويل: الرئيسي ← مخزن المحل</div>
-                        <select id="bhShopTransferMode" onchange="toggleBhShopQtyInput()" style="width:100%; font-size:12px; margin-bottom:5px; font-weight:bold;">
-                            <option value="single">صنف محدد بكمية</option>
-                            <option value="all">إجمالي (نقل كل رصيد الرئيسي)</option>
-                        </select>
-                        <select id="bhShopProdSelect" style="width:100%; font-size:12px; margin-bottom:5px;"></select>
-                        <input type="number" id="bhShopQtyInput" min="0.1" step="any" placeholder="الكمية (كرتونة)" style="width:100%; font-size:12px; margin-bottom:5px;">
-                        <button type="button" class="btn" style="margin:0; padding:6px; font-size:11.5px; background:#0284c7; color:#fff;" onclick="bhTransferMainToShop()">🔁 تحويل لمخزن المحل</button>
-                    </div>
-                    <div style="background:#fff; border:1px solid #fde68a; border-radius:8px; padding:8px;">
-                        <div style="font-weight:bold; font-size:12px; color:#92400e; margin-bottom:6px;">3) عمليات السيارة الدبابة</div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:5px;">
-                            <select id="bhDabbabaActionSelect" style="font-size:11.5px; font-weight:bold;">
-                                <option value="add">➕ إضافة</option>
-                                <option value="return">↩️ رد</option>
-                                <option value="sale">💰 بيع</option>
-                            </select>
-                            <select id="bhDabbabaPartnerSelect" style="font-size:11.5px;">
-                                <option value="main">من/إلى الرئيسي</option>
-                                <option value="shop">من/إلى المحل</option>
-                            </select>
-                        </div>
-                        <select id="bhDabbabaScopeSelect" onchange="toggleBhDabbabaQtyInput()" style="width:100%; font-size:12px; margin-bottom:5px; font-weight:bold;">
-                            <option value="single">صنف محدد بكمية</option>
-                            <option value="all">إجمالي (كل الرصيد)</option>
-                        </select>
-                        <select id="bhDabbabaProdSelect" style="width:100%; font-size:12px; margin-bottom:5px;"></select>
-                        <input type="number" id="bhDabbabaQtyInput" min="0.1" step="any" placeholder="الكمية (كرتونة)" style="width:100%; font-size:12px; margin-bottom:5px;">
-                        <button type="button" class="btn btn-warning" style="margin:0; padding:6px; font-size:11.5px;" onclick="bhExecuteDabbabaOperation()">✅ تنفيذ على الدبابة</button>
-                    </div>
                 </div>
             </div>
 
@@ -3710,60 +3656,6 @@ html {
         </div>
 
         <!-- ي) رصيد السيارة وجرد كل مندوب -->
-        <!-- تبويب بيع للأدمن فقط -->
-        <div id="sectionAdminSale" style="display: none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                <h4 style="margin:0; font-size:15px; color:#14532d;">💰 تسجيل بيع (خاص بالأدمن فقط)</h4>
-                <button type="button" class="btn" style="width:auto; margin:0; padding:6px 12px; font-size:12px; background:#0f766e; color:#fff;" onclick="openQuickPriceModal()">⚡ تعديل أسعار سريع</button>
-            </div>
-            <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px; margin-bottom:12px;">
-                <div style="font-size:12px; color:#166534; margin-bottom:8px;">لو مندوب أو المحل مسجّلش مبيعات، تقدر تطلعها بيع من هنا مباشرة. ولو المندوب طالع بـ <b>الدبابة</b> هيخصم تلقائياً من <b>رصيد الدبابة</b>.</div>
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
-                    <div>
-                        <label style="font-size:11.5px; font-weight:bold; color:#14532d;">جهة البيع:</label>
-                        <select id="bhAdminSaleTargetType" onchange="bhRefreshAdminSaleView()" style="width:100%; font-weight:bold; font-size:12.5px;">
-                            <option value="delegate">👤 مندوب</option>
-                            <option value="shop">🏪 مخزن المحل</option>
-                        </select>
-                    </div>
-                    <div id="bhAdminSaleRepWrap">
-                        <label style="font-size:11.5px; font-weight:bold; color:#14532d;">اختر المندوب:</label>
-                        <select id="bhAdminSaleRepSelect" onchange="bhRefreshAdminSaleView()" style="width:100%; font-weight:bold; font-size:12.5px;"></select>
-                    </div>
-                    <div>
-                        <label style="font-size:11.5px; font-weight:bold; color:#14532d;">اسم العميل (اختياري):</label>
-                        <input type="text" id="bhAdminSaleClientInput" placeholder="مثلاً: بيع نقدي / عميل..." style="width:100%; font-size:12.5px;">
-                    </div>
-                </div>
-                <div id="bhAdminSaleSourceBanner" style="margin-top:8px; padding:8px 10px; border-radius:6px; background:#fff; border:1px solid #86efac; font-size:12px; font-weight:bold; color:#166534;"></div>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" class="btn" style="width:auto; margin:0; padding:6px 10px; font-size:11.5px; background:#0284c7; color:#fff;" onclick="bhAdminSaleFillAll()">📦 تحديد كل الرصيد (إجمالي)</button>
-                    <button type="button" class="btn" style="width:auto; margin:0; padding:6px 10px; font-size:11.5px; background:#64748b; color:#fff;" onclick="bhAdminSaleClearAll()">🧹 تصفير الكميات</button>
-                </div>
-                <div id="bhAdminSaleTotalBadge" style="font-size:13px; font-weight:bold; color:#14532d; background:#dcfce7; padding:6px 12px; border-radius:8px; border:1px solid #86efac;">الإجمالي: 0.00 ج.م</div>
-            </div>
-
-            <div style="overflow-x:auto; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:10px;">
-                <table style="width:100%; border-collapse:collapse; font-size:12px;">
-                    <thead>
-                        <tr style="background:#0f172a; color:#fff;">
-                            <th style="padding:8px; text-align:right;">الصنف</th>
-                            <th style="padding:8px; text-align:center;">الرصيد المتاح</th>
-                            <th style="padding:8px; text-align:center;">السعر (ج.م)</th>
-                            <th style="padding:8px; text-align:center;">كمية البيع</th>
-                            <th style="padding:8px; text-align:center;">القيمة</th>
-                        </tr>
-                    </thead>
-                    <tbody id="bhAdminSaleTableBody"></tbody>
-                </table>
-            </div>
-
-            <button type="button" class="btn btn-success" style="padding:12px; font-size:14px; font-weight:bold;" onclick="bhSubmitAdminSale()">✅ تسجيل البيع وخصم الرصيد فوراً</button>
-        </div>
-
         <div id="sectionCarStock" style="display: none;">
             <h4 style="margin-top:0; font-size:14px; color:#1e293b;">🚚 رصيد سيارة المندوب الحالي:</h4>
             
@@ -3775,21 +3667,6 @@ html {
                         <option value="hossam">📦 من مخزن حسام دبابة مباشر (بدون تقيد برصيد السيارة)</option>
                         <option value="mohamed">🏢 من المخزن الرئيسي (محمد)</option>
                     </select>
-                </div>
-                <div id="bhAssignVehiclePanel" style="background:#fff; border:1.5px solid #93c5fd; border-radius:8px; padding:10px; margin-bottom:10px;">
-                    <div style="font-weight:bold; font-size:12.5px; color:#1e3a8a; margin-bottom:6px;">🚗 تعيين السيارة لكل مندوب (للأدمن / المخازن فقط — تُنزل تلقائياً في الفاتورة):</div>
-                    <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:6px; align-items:end; margin-bottom:8px;">
-                        <div>
-                            <label style="font-size:11px; font-weight:bold;">المندوب:</label>
-                            <select id="bhAssignRepSelect" style="width:100%; font-size:12px;"></select>
-                        </div>
-                        <div>
-                            <label style="font-size:11px; font-weight:bold;">السيارة / المصدر:</label>
-                            <select id="bhAssignVehicleSelect" style="width:100%; font-size:12px; font-weight:bold;"></select>
-                        </div>
-                        <button type="button" class="btn btn-success" style="width:auto; margin:0; padding:7px 12px; font-size:12px;" onclick="bhSaveRepAssignedVehicle()">💾 حفظ</button>
-                    </div>
-                    <div id="bhAssignedRepsTableWrap" style="max-height:170px; overflow:auto; border:1px solid #e2e8f0; border-radius:6px;"></div>
                 </div>
                 <h5 style="margin:0 0 6px 0; color:#1e40af;">⚙️ تحويل بضاعة لسيارة مندوب (يخصم من المخزن) / رد بضاعة:</h5>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
@@ -5490,31 +5367,18 @@ html {
     </div>
 
     <div id="cameraBarcodeModal" class="modal-bg" style="z-index:10050;">
-        <div class="modal-content" style="border: 2px solid #0f766e; max-width:460px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+        <div class="modal-content" style="border: 2px solid #0f766e; max-width:440px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <h3 style="margin:0; color:#0f766e; font-size:15px;">📷 ماسح الباركود بالكاميرا</h3>
                 <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:4px 10px; font-size:12px;" onclick="closeCameraBarcodeScanner()">✖ إغلاق</button>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
                 <div id="cameraBarcodeHint" style="font-size:11.5px; color:#475569;">وجّه كاميرا الهاتف نحو الباركود لقراءته تلقائياً...</div>
-                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                    <label style="font-size:11px; font-weight:bold; color:#0f766e; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                        <input type="checkbox" id="cameraContinuousScan" style="width:auto; margin:0;"> مسح متتالي
-                    </label>
-                    <label title="يُفعّل محرك ZXing الشامل لقراءة كل أنواع الباركود حتى الأنواع التي لا يدعمها المتصفح" style="font-size:11px; font-weight:bold; color:#1d4ed8; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                        <input type="checkbox" id="cameraUseZxingOnly" checked onchange="restartCameraBarcodeScannerIfOpen()" style="width:auto; margin:0;"> قراءة شاملة (ZXing)
-                    </label>
-                </div>
-            </div>
-            <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-                <button type="button" id="cameraTorchBtn" class="btn" style="display:none; width:auto; margin:0; padding:5px 10px; font-size:11.5px; background:#f59e0b; color:#fff;" onclick="toggleCameraBarcodeTorch()">🔦 فلاش</button>
-                <label class="btn" style="width:auto; margin:0; padding:5px 10px; font-size:11.5px; background:#0284c7; color:#fff; cursor:pointer;">
-                    🖼️ مسح من صورة
-                    <input type="file" id="cameraBarcodeFileInput" accept="image/*" style="display:none;" onchange="scanBarcodeFromImageFile(this)">
+                <label style="font-size:11px; font-weight:bold; color:#0f766e; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" id="cameraContinuousScan" style="width:auto; margin:0;"> مسح متتالي (بدون إغلاق)
                 </label>
             </div>
-            <div id="cameraBarcodeReader" style="width:100%; border-radius:8px; overflow:hidden; background:#0f172a; min-height:240px;"></div>
-            <div style="font-size:10.5px; color:#64748b; margin-top:6px; text-align:center;">يدعم: EAN-13 / EAN-8 / UPC-A / UPC-E / Code-128 / Code-39 / Code-93 / ITF / Codabar / QR / DataMatrix / PDF417 / Aztec</div>
+            <div id="cameraBarcodeReader" style="width:100%; border-radius:8px; overflow:hidden; background:#0f172a; min-height:220px;"></div>
             <div id="cameraBarcodeError" style="display:none; margin-top:8px; padding:8px; border-radius:6px; background:#fef2f2; color:#b91c1c; font-size:11.5px; font-weight:bold;"></div>
         </div>
     </div>
@@ -6885,9 +6749,7 @@ html {
                         <span style="font-size:9.5px; color:#64748b;">${cTax}</span>
                     </div>
                     <div class="grid-4bc">${slots}</div>
-                
-
-</body>
+                </body>
                 </html>
             `;
 
@@ -6973,8 +6835,7 @@ html {
 
             if (e.key === 'Enter') {
                 if (barcodeBuffer.length >= 2) {
-                    const cleanBuf = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(barcodeBuffer) : barcodeBuffer.trim();
-                    if (cleanBuf) processBarcodeString(cleanBuf);
+                    processBarcodeString(barcodeBuffer.trim());
                     barcodeBuffer = "";
                     e.preventDefault();
                 }
@@ -8400,10 +8261,92 @@ html {
         }
 
         async function deleteProductFromWarehouse(code) {
-            const ok = await showCustomConfirm("⚠️ هل أنت متأكد من حذف هذا الصنف نهائياً من المخزن والفواتير؟");
-            if(!ok) return;
-            products = products.filter(p => p.code !== code);
-            db.ref('productsList').set(products).then(() => showToast("✅ تم حذف الصنف بنجاح.", "success"));
+            if (typeof isSuperAdmin === 'function' && !isSuperAdmin()) {
+                showToast("❌ حذف الأصناف متاح لمدير النظام (Admin) فقط!", "error");
+                return;
+            }
+            const targetProd = products.find(p => String(p.code) === String(code));
+            if (!targetProd) {
+                showToast("⚠️ الصنف غير موجود.", "error");
+                return;
+            }
+            const whMap = (targetProd.warehouseStocks && typeof targetProd.warehouseStocks === 'object') ? targetProd.warehouseStocks : {};
+            const totalQty = Object.keys(whMap).length
+                ? Object.values(whMap).reduce((s, v) => s + (parseFloat(v) || 0), 0)
+                : (parseFloat(targetProd.stock) || 0);
+            const ok = await showCustomConfirm(`⚠️ هل أنت متأكد من حذف الصنف (${targetProd.name})؟\nالكمية الحالية: ${totalQty} كرتونة.\n✅ سيتم حفظ نسخة في «سلة مهملات الأصناف» وتسجيل العملية في سجل المخزن.`);
+            if (!ok) return;
+
+            const delId = 'DEL_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            const byUser = (currentDelegate && currentDelegate.name) ? currentDelegate.name : 'المدير';
+            const nowStr = new Date().toLocaleString('ar-EG');
+            const archiveRec = {
+                id: delId,
+                product: JSON.parse(JSON.stringify(targetProd)),
+                code: String(targetProd.code || ''),
+                name: String(targetProd.name || ''),
+                totalQty,
+                warehouseStocks: JSON.parse(JSON.stringify(whMap)),
+                deletedBy: byUser,
+                deletedAt: Date.now(),
+                deletedAtStr: nowStr
+            };
+
+            try {
+                await db.ref('deletedProductsArchive/' + delId).set(archiveRec);
+            } catch (e) {}
+
+            // Log explicitly to warehouseTransactions so warehouse log NEVER misses a deletion
+            try {
+                const txId = 'wtx_del_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+                const tx = {
+                    id: txId,
+                    opType: 'حذف صنف',
+                    date: (typeof bhGetLocalDateStr === 'function') ? bhGetLocalDateStr() : new Date().toISOString().slice(0, 10),
+                    time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+                    warehouseId: 'ALL',
+                    warehouseName: 'كل المخازن (حذف صنف)',
+                    sourceWarehouseId: 'NONE',
+                    sourceLabel: 'أرشيف المحذوفات: ' + delId,
+                    productCode: String(targetProd.code || ''),
+                    productName: String(targetProd.name || ''),
+                    qtyCartons: totalQty,
+                    prevStock: totalQty,
+                    newStock: 0,
+                    buyPrice: parseFloat(targetProd.buyPrice) || 0,
+                    sellPrice: parseFloat(targetProd.price || targetProd.sellPrice) || 0,
+                    totalBuy: (parseFloat(targetProd.buyPrice) || 0) * totalQty,
+                    totalSell: (parseFloat(targetProd.price || targetProd.sellPrice) || 0) * totalQty,
+                    diff: 0,
+                    performedBy: byUser,
+                    createdAt: Date.now()
+                };
+                if (typeof warehouseTransactions !== 'undefined' && Array.isArray(warehouseTransactions)) {
+                    warehouseTransactions.push(tx);
+                }
+                await db.ref('warehouseTransactions/' + txId).set(tx).catch(() => {});
+                if (typeof currentActiveTab !== 'undefined' && currentActiveTab === 'warehouseLogs' && typeof renderWarehouseLogsTable === 'function') {
+                    renderWarehouseLogsTable();
+                }
+            } catch (e) {}
+
+            // Also record in auditLogs
+            try {
+                db.ref('auditLogs').push({
+                    action: 'delete_product',
+                    details: `حذف الصنف ${targetProd.name} (${targetProd.code}) بكمية ${totalQty} كرتونة — محفوظ للاسترجاع (${delId})`,
+                    by: byUser,
+                    ts: Date.now(),
+                    dateStr: nowStr
+                }).catch(() => {});
+            } catch (e) {}
+
+            products = products.filter(p => String(p.code) !== String(code));
+            db.ref('productsList').set(products).then(() => {
+                showToast("🗑️ تم حذف الصنف وتسجيله في سجل المخزن وحفظه في «سلة المهملات» للاسترجاع.", "success");
+                if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
+                if (typeof initSalesForm === 'function') initSalesForm();
+            });
         }
 
         function addStockToWarehouseDirect() {
@@ -20301,124 +20244,13 @@ function sendDirectFromActiveQuotas() {
 let bhHtml5QrScanner = null;
 let bhCameraScanTarget = 'invoice';
 let bhCameraIsRunning = false;
-let bhCameraTorchOn = false;
-
-function bhNormalizeBarcode(raw) {
-    return String(raw || '')
-        .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
-        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-        .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-        .trim();
-}
-
-function bhGetSupportedBarcodeFormats() {
-    if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
-    const wanted = [
-        'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'UPC_EAN_EXTENSION',
-        'CODE_128', 'CODE_39', 'CODE_93', 'ITF', 'CODABAR',
-        'QR_CODE', 'DATA_MATRIX', 'PDF_417', 'AZTEC',
-        'RSS_14', 'RSS_EXPANDED'
-    ];
-    const list = wanted
-        .map(k => Html5QrcodeSupportedFormats[k])
-        .filter(v => v !== undefined && v !== null);
-    return list.length ? list : undefined;
-}
-
-function bhEnsureQrInstance() {
-    const formats = bhGetSupportedBarcodeFormats();
-    const useZxingOnly = document.getElementById('cameraUseZxingOnly')?.checked !== false;
-    const initOpts = { verbose: false };
-    if (formats) initOpts.formatsToSupport = formats;
-    if (!useZxingOnly) {
-        initOpts.experimentalFeatures = { useBarCodeDetectorIfSupported: true };
-    } else {
-        initOpts.experimentalFeatures = { useBarCodeDetectorIfSupported: false };
-    }
-    return new Html5Qrcode('cameraBarcodeReader', initOpts);
-}
-
-function bhUpdateTorchButtonVisibility() {
-    const torchBtn = document.getElementById('cameraTorchBtn');
-    if (!torchBtn) return;
-    torchBtn.style.display = 'none';
-    bhCameraTorchOn = false;
-    torchBtn.innerText = '🔦 فلاش';
-    if (!bhHtml5QrScanner || !bhCameraIsRunning) return;
-    try {
-        const caps = bhHtml5QrScanner.getRunningTrackCameraCapabilities
-            ? bhHtml5QrScanner.getRunningTrackCameraCapabilities()
-            : null;
-        if (caps && caps.torchFeature && typeof caps.torchFeature === 'function' && caps.torchFeature().isSupported()) {
-            torchBtn.style.display = 'inline-block';
-        }
-    } catch (e) {}
-}
-
-async function toggleCameraBarcodeTorch() {
-    if (!bhHtml5QrScanner || !bhCameraIsRunning) return;
-    const torchBtn = document.getElementById('cameraTorchBtn');
-    try {
-        const caps = bhHtml5QrScanner.getRunningTrackCameraCapabilities();
-        const torch = caps && caps.torchFeature ? caps.torchFeature() : null;
-        if (!torch || !torch.isSupported()) return;
-        bhCameraTorchOn = !bhCameraTorchOn;
-        await torch.apply(bhCameraTorchOn);
-        if (torchBtn) torchBtn.innerText = bhCameraTorchOn ? '💡 إطفاء الفلاش' : '🔦 فلاش';
-    } catch (e) {
-        if (typeof showToast === 'function') showToast('⚠️ الفلاش غير مدعوم على هذا الجهاز.', 'warning');
-    }
-}
-
-async function scanBarcodeFromImageFile(inputEl) {
-    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
-    if (!file) return;
-    const errBox = document.getElementById('cameraBarcodeError');
-    const hintBox = document.getElementById('cameraBarcodeHint');
-    if (errBox) { errBox.style.display = 'none'; errBox.innerText = ''; }
-    if (hintBox) hintBox.innerText = '⏳ جاري قراءة الباركود من الصورة...';
-    try {
-        if (bhHtml5QrScanner && bhCameraIsRunning) {
-            await bhHtml5QrScanner.stop().catch(() => {});
-            bhCameraIsRunning = false;
-        }
-        if (bhHtml5QrScanner) {
-            try { bhHtml5QrScanner.clear(); } catch (e) {}
-        }
-        bhHtml5QrScanner = bhEnsureQrInstance();
-        const decoded = await bhHtml5QrScanner.scanFileV2(file, true);
-        if (decoded && decoded.decodedText) {
-            onCameraBarcodeDecoded(decoded.decodedText, decoded.result);
-        } else {
-            throw new Error('لم يتم العثور على باركود واضح في الصورة');
-        }
-    } catch (err) {
-        if (errBox) {
-            errBox.style.display = 'block';
-            errBox.innerText = '❌ تعذرت قراءة الباركود من الصورة. جرّب صورة أوضح أو أقرب للباركود.';
-        }
-        if (hintBox) hintBox.innerText = 'يمكنك المحاولة بصورة أخرى أو استخدام الكاميرا مباشرة.';
-    } finally {
-        inputEl.value = '';
-    }
-}
-
-function restartCameraBarcodeScannerIfOpen() {
-    const modal = document.getElementById('cameraBarcodeModal');
-    if (modal && modal.style.display === 'flex') {
-        openCameraBarcodeScanner(bhCameraScanTarget);
-    }
-}
 
 function openCameraBarcodeScanner(targetMode = 'invoice') {
     bhCameraScanTarget = targetMode || 'invoice';
     const modal = document.getElementById('cameraBarcodeModal');
     const errBox = document.getElementById('cameraBarcodeError');
     const hintBox = document.getElementById('cameraBarcodeHint');
-    const torchBtn = document.getElementById('cameraTorchBtn');
     if (errBox) { errBox.style.display = 'none'; errBox.innerText = ''; }
-    if (torchBtn) torchBtn.style.display = 'none';
-    bhCameraTorchOn = false;
     if (hintBox) hintBox.innerText = '⏳ جاري تشغيل الكاميرا الخلفية...';
     if (modal) modal.style.display = 'flex';
 
@@ -20436,57 +20268,33 @@ function openCameraBarcodeScanner(targetMode = 'invoice') {
                 await bhHtml5QrScanner.stop().catch(() => {});
                 bhCameraIsRunning = false;
             }
-            if (bhHtml5QrScanner) {
-                try { bhHtml5QrScanner.clear(); } catch (e) {}
-            }
-            bhHtml5QrScanner = bhEnsureQrInstance();
-            const useZxingOnly = document.getElementById('cameraUseZxingOnly')?.checked !== false;
+            bhHtml5QrScanner = new Html5Qrcode('cameraBarcodeReader');
             const config = {
-                fps: 15,
-                qrbox: (viewfinderWidth, viewfinderHeight) => {
-                    const w = Math.max(220, Math.min(Math.floor(viewfinderWidth * 0.88), 420));
-                    const h = Math.max(120, Math.min(Math.floor(viewfinderHeight * 0.52), 260));
-                    return { width: w, height: h };
-                },
-                videoConstraints: {
-                    facingMode: 'environment',
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 }
-                }
+                fps: 12,
+                qrbox: { width: 250, height: 150 },
+                aspectRatio: 1.333,
+                experimentalFeatures: { useBarCodeDetectorIfSupported: true }
             };
-            const onSuccess = (decodedText, decodedResult) => { onCameraBarcodeDecoded(decodedText, decodedResult); };
             try {
                 await bhHtml5QrScanner.start(
                     { facingMode: 'environment' },
                     config,
-                    onSuccess,
+                    (decodedText) => { onCameraBarcodeDecoded(decodedText); },
                     () => {}
                 );
             } catch (primaryErr) {
                 const cams = await Html5Qrcode.getCameras();
                 if (!cams || !cams.length) throw primaryErr;
                 const backCam = cams.find(c => /back|rear|environment/i.test(c.label)) || cams[cams.length - 1];
-                const fallbackConfig = { fps: config.fps, qrbox: config.qrbox };
                 await bhHtml5QrScanner.start(
                     backCam.id,
-                    fallbackConfig,
-                    onSuccess,
+                    config,
+                    (decodedText) => { onCameraBarcodeDecoded(decodedText); },
                     () => {}
                 );
             }
             bhCameraIsRunning = true;
-            try {
-                const track = bhHtml5QrScanner.getRunningTrackSettings ? bhHtml5QrScanner.getRunningTrackSettings() : null;
-                if (track && bhHtml5QrScanner.applyVideoConstraints) {
-                    bhHtml5QrScanner.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-                }
-            } catch (e) {}
-            bhUpdateTorchButtonVisibility();
-            if (hintBox) {
-                hintBox.innerText = useZxingOnly
-                    ? '✅ وضع القراءة الشاملة (ZXing) مفعّل — وجّه الكاميرا للباركود'
-                    : '✅ وضع المتصفح السريع مفعّل — لو نوع باركود لم يُقرأ فعّل ZXing';
-            }
+            if (hintBox) hintBox.innerText = '✅ وجّه الكاميرا نحو الباركود (يدعم EAN-13 و Code-128 و QR)';
         } catch (err) {
             bhCameraIsRunning = false;
             if (errBox) {
@@ -20500,17 +20308,11 @@ function openCameraBarcodeScanner(targetMode = 'invoice') {
 
 function closeCameraBarcodeScanner() {
     const modal = document.getElementById('cameraBarcodeModal');
-    const torchBtn = document.getElementById('cameraTorchBtn');
-    if (torchBtn) torchBtn.style.display = 'none';
-    bhCameraTorchOn = false;
     if (bhHtml5QrScanner && bhCameraIsRunning) {
         bhCameraIsRunning = false;
-        const inst = bhHtml5QrScanner;
-        inst.stop().then(() => {
-            try { inst.clear(); } catch (e) {}
+        bhHtml5QrScanner.stop().then(() => {
+            try { bhHtml5QrScanner.clear(); } catch (e) {}
         }).catch(() => {});
-    } else if (bhHtml5QrScanner) {
-        try { bhHtml5QrScanner.clear(); } catch (e) {}
     }
     if (modal) modal.style.display = 'none';
 }
@@ -20518,17 +20320,14 @@ function closeCameraBarcodeScanner() {
 let bhLastScannedCode = '';
 let bhLastScannedAt = 0;
 
-function onCameraBarcodeDecoded(decodedText, decodedResult) {
-    const code = bhNormalizeBarcode(decodedText);
+function onCameraBarcodeDecoded(decodedText) {
+    const code = String(decodedText || '').trim();
     if (!code) return;
     const now = Date.now();
     if (code === bhLastScannedCode && (now - bhLastScannedAt) < 1500) return;
     bhLastScannedCode = code;
     bhLastScannedAt = now;
 
-    const fmtName = decodedResult && decodedResult.format && decodedResult.format.formatName
-        ? decodedResult.format.formatName
-        : '';
     const keepOpen = document.getElementById('cameraContinuousScan')?.checked && (bhCameraScanTarget === 'invoice' || bhCameraScanTarget === 'warehouse');
     if (!keepOpen) closeCameraBarcodeScanner();
     if (typeof playBeep === 'function') playBeep(true);
@@ -20542,9 +20341,7 @@ function onCameraBarcodeDecoded(decodedText, decodedResult) {
         if (inputEl) {
             inputEl.value = code;
             inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            if (typeof showToast === 'function') {
-                showToast(fmtName ? `✅ تم مسح الكود (${fmtName}): ${code}` : `✅ تم مسح الكود: ${code}`, 'success');
-            }
+            if (typeof showToast === 'function') showToast(`✅ تم مسح الكود: ${code}`, 'success');
         }
     }
 }
@@ -20887,26 +20684,13 @@ function bhMatchLmIndex(item) {
 }
 
 // --- دعم تعدد الباركود للصنف (باركود العلبة + باركود الكرتونة) وربط الباركود غير المسجل ---
-function bhBarcodeMatches(a, b) {
-    const ca = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(a) : String(a || '').trim();
-    const cb = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(b) : String(b || '').trim();
-    if (!ca || !cb) return false;
-    if (ca === cb) return true;
-    // EAN-13 <-> UPC-A equivalence (single leading zero)
-    if (/^\d+$/.test(ca) && /^\d+$/.test(cb)) {
-        if (ca.length === 13 && ca.startsWith('0') && ca.slice(1) === cb) return true;
-        if (cb.length === 13 && cb.startsWith('0') && cb.slice(1) === ca) return true;
-    }
-    return false;
-}
-
 function bhFindProductIndexByBarcode(scannedCode) {
-    const code = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(scannedCode) : String(scannedCode || '').trim();
+    const code = String(scannedCode || '').trim();
     if (!code || typeof products === 'undefined') return -1;
     return products.findIndex(p => {
-        if (bhBarcodeMatches(p.code, code)) return true;
+        if (String(p.code || '').trim() === code) return true;
         if (Array.isArray(p.extraBarcodes)) {
-            return p.extraBarcodes.some(eb => bhBarcodeMatches(eb, code));
+            return p.extraBarcodes.some(eb => String(eb || '').trim() === code);
         }
         return false;
     });
@@ -27809,7 +27593,7 @@ if (typeof applyMenuTabsConfig === 'function') {
       </div>
 
       <div style="font-size:11.5px;color:#64748b;margin-top:10px;line-height:1.6;">
-        *  <b>«⚙️ download»</b>.
+        * يمكن لمدير النظام تغيير الروابط أو كلمة مرور تنزيل EXE في أي وقت من <b>«⚙️ إعدادات الـ 3 منصات»</b>.
       </div>
     </div>
   </div>
@@ -27905,637 +27689,93 @@ if (typeof applyMenuTabsConfig === 'function') {
 </script>
 
 
-    <!-- نافذة تعديل الأسعار السريع للأصناف المتغيرة يومياً -->
-    <div id="quickPriceModal" class="modal-bg" style="z-index:10060;">
-        <div class="modal-content" style="border:2px solid #0f766e; max-width:720px; width:96%; max-height:90vh; overflow:auto;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-                <h3 style="margin:0; color:#0f766e; font-size:16px;">⚡ تعديل أسعار سريع (الأصناف المتغيرة يومياً)</h3>
-                <button type="button" class="btn btn-danger" style="width:auto; margin:0; padding:5px 10px; font-size:12px;" onclick="closeQuickPriceModal()">✖ إغلاق</button>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
-                <input type="text" id="qpSearchInput" placeholder="🔍 ابحث بالاسم أو امسح الباركود..." oninput="renderQuickPriceTable()" onkeydown="handleQuickPriceSearchKey(event)" style="flex:1; min-width:190px; margin:0; font-size:12.5px;">
-                <button type="button" class="btn" style="width:auto; margin:0; padding:7px 10px; font-size:12px; background:#0284c7; color:#fff;" onclick="openCameraBarcodeScanner('qpSearchInput')">📷</button>
-                <label style="font-size:12px; font-weight:bold; color:#0f766e; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                    <input type="checkbox" id="qpOnlyDailyToggle" onchange="renderQuickPriceTable()" style="width:auto; margin:0;"> المتغيرة يومياً فقط
-                </label>
-            </div>
-            <div style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; padding:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
-                <span style="font-size:11.5px; font-weight:bold; color:#0f766e;">تعديل جماعي للمعروض:</span>
-                <select id="qpBulkType" style="width:auto; margin:0; padding:5px; font-size:12px;">
-                    <option value="amount">مبلغ (ج.م)</option>
-                    <option value="percent">نسبة (%)</option>
-                </select>
-                <input type="number" id="qpBulkValue" step="any" placeholder="مثلاً 5 أو -2" style="width:110px; margin:0; padding:5px; font-size:12px;">
-                <button type="button" class="btn btn-warning" style="width:auto; margin:0; padding:5px 10px; font-size:11.5px;" onclick="applyBulkPriceChange()">تطبيق على المعروض</button>
-            </div>
-            <div style="overflow-x:auto; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:10px;">
-                <table style="width:100%; border-collapse:collapse; font-size:12px;">
-                    <thead>
-                        <tr style="background:#0f766e; color:#fff;">
-                            <th style="padding:7px; text-align:center;">يومي</th>
-                            <th style="padding:7px; text-align:right;">الصنف</th>
-                            <th style="padding:7px; text-align:center;">سعر الشراء</th>
-                            <th style="padding:7px; text-align:center;">سعر البيع</th>
-                        </tr>
-                    </thead>
-                    <tbody id="qpTableBody"></tbody>
-                </table>
-            </div>
-            <button type="button" class="btn btn-success" style="padding:11px; font-size:13.5px; font-weight:bold;" onclick="saveAllQuickPrices()">💾 حفظ كل التعديلات فوراً</button>
-        </div>
+<!-- ==================== BH DELETED PRODUCTS RECYCLE BIN ==================== -->
+<div id="bhDeletedProductsModal" style="display:none;position:fixed;inset:0;z-index:100003;background:rgba(15,23,42,.82);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:'Cairo','Segoe UI',sans-serif;">
+  <div style="background:#fff;width:100%;max-width:780px;max-height:90vh;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45);">
+    <div style="background:linear-gradient(135deg,#7f1d1d,#991b1b);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:16px;font-weight:900;">♻️ سلة مهملات الأصناف المحذوفة (استرجاع بالكميات)</div>
+        <div style="font-size:11.5px;color:#fecaca;">كل صنف يُحذف من المخزن يُحفظ هنا تلقائياً مع كامل كمياته وتفاصيله</div>
+      </div>
+      <button type="button" onclick="document.getElementById('bhDeletedProductsModal').style.display='none';" style="background:#0f172a;color:#fff;border:none;border-radius:9px;padding:6px 12px;font-weight:800;cursor:pointer;">✕ إغلاق</button>
     </div>
-
+    <div id="bhDeletedProductsList" style="padding:14px;overflow-y:auto;max-height:70vh;">
+      <div style="text-align:center;color:#64748b;padding:20px;">جاري التحميل...</div>
+    </div>
+  </div>
+</div>
 <script>
-// ==================== وحدة تحديث الأسعار اليومية + سلسلة التوريد + تعيين السيارة + بيع الأدمن ====================
-(function() {
-    function ensureShopWarehouse() {
-        if (typeof cloudWarehouses === 'object' && cloudWarehouses) {
-            if (!cloudWarehouses.shop) {
-                cloudWarehouses.shop = {
-                    id: 'shop',
-                    name: 'مخزن المحل',
-                    location: 'المحل',
-                    notes: 'يستقبل من المخزن الرئيسي ويصرف للمناديب أو للبيع المباشر',
-                    warehouseType: 'sales'
-                };
-            }
-            if (!cloudWarehouses.main) {
-                cloudWarehouses.main = {
-                    id: 'main',
-                    name: 'المخزن الرئيسي (العام)',
-                    location: 'المنوفية',
-                    notes: 'يستقبل التحميل من منوف والزمامات ويغذي المحل والدبابة',
-                    warehouseType: 'loading',
-                    isDefault: true
-                };
-            }
-        }
+window.bhOpenDeletedProductsBin = async function() {
+  if (typeof isSuperAdmin === 'function' && !isSuperAdmin()) {
+    alert('سلة مهملات الأصناف متاحة لمدير النظام فقط.');
+    return;
+  }
+  const modal = document.getElementById('bhDeletedProductsModal');
+  const list = document.getElementById('bhDeletedProductsList');
+  modal.style.display = 'flex';
+  list.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">جاري جلب الأصناف المحذوفة...</div>';
+  try {
+    const snap = await db.ref('deletedProductsArchive').once('value');
+    const data = snap.val() || {};
+    const items = Object.values(data).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+    if (!items.length) {
+      list.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;font-weight:700;">لا توجد أصناف محذوفة محفوظة حالياً.</div>';
+      return;
     }
+    list.innerHTML = items.map(it => {
+      const qty = it.totalQty || 0;
+      return `<div style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:12px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:900;font-size:14px;color:#0f172a;">${it.name || '—'} <span style="font-size:11.5px;color:#64748b;">(${it.code || ''})</span></div>
+          <div style="font-size:12px;color:#334155;margin-top:3px;">الكمية عند الحذف: <b style="color:#b91c1c;">${qty} كرتونة</b> | حُذف بواسطة: <b>${it.deletedBy || '—'}</b> | ${it.deletedAtStr || ''}</div>
+        </div>
+        <button type="button" onclick="bhRestoreDeletedProduct('${it.id}')" style="background:#0f766e;color:#fff;border:none;border-radius:9px;padding:8px 14px;font-weight:900;font-size:12.5px;cursor:pointer;">♻️ استرجاع الصنف والكميات</button>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    list.innerHTML = `<div style="color:#dc2626;padding:14px;">خطأ في التحميل: ${e.message}</div>`;
+  }
+};
 
-    function getDabbabaWhKey() {
-        ensureShopWarehouse();
-        if (cloudWarehouses && cloudWarehouses.hossam) return 'hossam';
-        return 'main';
+window.bhRestoreDeletedProduct = async function(delId) {
+  try {
+    const snap = await db.ref('deletedProductsArchive/' + delId).once('value');
+    const it = snap.val();
+    if (!it || !it.product) { alert('تعذر العثور على بيانات الصنف.'); return; }
+    const exists = products.some(p => String(p.code) === String(it.product.code));
+    if (exists) {
+      if (!confirm('يوجد صنف بنفس الكود حالياً، هل تريد استبداله بالنسخة المسترجعة؟')) return;
+      products = products.filter(p => String(p.code) !== String(it.product.code));
     }
-
-    function isDabbabaIdOrName(idOrName) {
-        return /dababa|دبابة|دبابه|جامبو/i.test(String(idOrName || ''));
-    }
-
-    function getVehicleDisplayName(vKey) {
-        if (!vKey || vKey === 'shop') return 'مخزن المحل (بدون سيارة)';
-        if (typeof cloudVehicles === 'object' && cloudVehicles && cloudVehicles[vKey]) {
-            return cloudVehicles[vKey].name || vKey;
-        }
-        return vKey;
-    }
-
-    function getDabbabaTotalCartons() {
-        if (typeof products === 'undefined' || !Array.isArray(products)) return 0;
-        const wk = getDabbabaWhKey();
-        return products.reduce((acc, p) => acc + (parseFloat(typeof getProductWarehouseStock === 'function' ? getProductWarehouseStock(p, wk) : 0) || 0), 0);
-    }
-
-    function logWarehouseOp(type, title, details, fromWh, toWh) {
-        try {
-            if (typeof db !== 'undefined' && db) {
-                const entry = {
-                    id: 'OP_' + Date.now(),
-                    ts: Date.now(),
-                    date: new Date().toLocaleString('ar-EG'),
-                    user: (typeof currentDelegate !== 'undefined' && currentDelegate) ? (currentDelegate.name || currentDelegate.code) : 'admin',
-                    type,
-                    title,
-                    details,
-                    fromWh: fromWh || '',
-                    toWh: toWh || ''
-                };
-                db.ref('warehouseTransactions').push(entry).catch(() => {});
-            }
-        } catch (e) {}
-    }
-
-    // ---- 1) تعديل أسعار سريع ----
-    window._qpDrafts = {};
-    window.openQuickPriceModal = function() {
-        window._qpDrafts = {};
-        const modal = document.getElementById('quickPriceModal');
-        if (!modal) return;
-        const search = document.getElementById('qpSearchInput');
-        if (search) search.value = '';
-        modal.style.display = 'flex';
-        window.renderQuickPriceTable();
-    };
-    window.closeQuickPriceModal = function() {
-        const modal = document.getElementById('quickPriceModal');
-        if (modal) modal.style.display = 'none';
-    };
-    window.handleQuickPriceSearchKey = function(e) {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const raw = e.target.value.trim();
-        const norm = typeof bhNormalizeBarcode === 'function' ? bhNormalizeBarcode(raw) : raw;
-        if (!norm || typeof products === 'undefined') return;
-        const idx = typeof bhFindProductIndexByBarcode === 'function'
-            ? bhFindProductIndexByBarcode(norm)
-            : products.findIndex(p => String(p.code).trim() === norm);
-        if (idx !== -1) {
-            const p = products[idx];
-            e.target.value = p.code;
-            window.renderQuickPriceTable();
-            setTimeout(() => {
-                const inp = document.getElementById('qpPrice_' + idx);
-                if (inp) { inp.focus(); inp.select(); }
-            }, 60);
-        }
-    };
-    window.renderQuickPriceTable = function() {
-        const tbody = document.getElementById('qpTableBody');
-        if (!tbody || typeof products === 'undefined') return;
-        const q = String(document.getElementById('qpSearchInput')?.value || '').trim().toLowerCase();
-        const onlyDaily = !!document.getElementById('qpOnlyDailyToggle')?.checked;
-        let html = '';
-        products.forEach((p, idx) => {
-            const draft = window._qpDrafts[idx] || {};
-            const isDaily = draft.dailyPrice !== undefined ? draft.dailyPrice : !!p.dailyPrice;
-            if (onlyDaily && !isDaily) return;
-            if (q && !String(p.name || '').toLowerCase().includes(q) && !String(p.code || '').toLowerCase().includes(q)) return;
-            const sellVal = draft.price !== undefined ? draft.price : (parseFloat(p.price) || 0);
-            const costVal = draft.cost !== undefined ? draft.cost : (parseFloat(p.cost) || 0);
-            html += `<tr style="border-bottom:1px solid #e2e8f0;">
-                <td style="padding:6px; text-align:center;">
-                    <input type="checkbox" ${isDaily ? 'checked' : ''} onchange="window._qpSetField(${idx}, 'dailyPrice', this.checked)" style="width:auto; margin:0; cursor:pointer;">
-                </td>
-                <td style="padding:6px; text-align:right; font-weight:bold;">${p.name}<br><small style="color:#64748b;">${p.code}</small></td>
-                <td style="padding:6px; text-align:center;"><input type="number" step="any" min="0" value="${costVal}" oninput="window._qpSetField(${idx}, 'cost', this.value)" style="width:90px; margin:0; padding:4px; text-align:center;"></td>
-                <td style="padding:6px; text-align:center;"><input id="qpPrice_${idx}" type="number" step="any" min="0" value="${sellVal}" oninput="window._qpSetField(${idx}, 'price', this.value)" style="width:90px; margin:0; padding:4px; text-align:center; font-weight:bold; color:#0f766e;"></td>
-            </tr>`;
-        });
-        tbody.innerHTML = html || '<tr><td colspan="4" style="padding:14px; text-align:center; color:#64748b;">لا توجد أصناف مطابقة للفلتر.</td></tr>';
-    };
-    window._qpSetField = function(idx, key, val) {
-        if (!window._qpDrafts[idx]) window._qpDrafts[idx] = {};
-        window._qpDrafts[idx][key] = key === 'dailyPrice' ? !!val : (parseFloat(val) || 0);
-    };
-    window.applyBulkPriceChange = function() {
-        const type = document.getElementById('qpBulkType')?.value || 'amount';
-        const delta = parseFloat(document.getElementById('qpBulkValue')?.value);
-        if (isNaN(delta) || delta === 0) {
-            if (typeof showToast === 'function') showToast('⚠️ اكتب قيمة الزيادة أو الخصم أولاً.', 'warning');
-            return;
-        }
-        const q = String(document.getElementById('qpSearchInput')?.value || '').trim().toLowerCase();
-        const onlyDaily = !!document.getElementById('qpOnlyDailyToggle')?.checked;
-        let count = 0;
-        products.forEach((p, idx) => {
-            const draft = window._qpDrafts[idx] || {};
-            const isDaily = draft.dailyPrice !== undefined ? draft.dailyPrice : !!p.dailyPrice;
-            if (onlyDaily && !isDaily) return;
-            if (q && !String(p.name || '').toLowerCase().includes(q) && !String(p.code || '').toLowerCase().includes(q)) return;
-            const cur = draft.price !== undefined ? draft.price : (parseFloat(p.price) || 0);
-            const next = type === 'percent' ? cur * (1 + delta / 100) : cur + delta;
-            window._qpSetField(idx, 'price', Math.max(0, Number(next.toFixed(2))));
-            count++;
-        });
-        window.renderQuickPriceTable();
-        if (typeof showToast === 'function') showToast(`✅ تم تعديل ${count} صنف مؤقتاً — اضغط «حفظ كل التعديلات» للاعتماد.`, 'info');
-    };
-    window.saveAllQuickPrices = function() {
-        const keys = Object.keys(window._qpDrafts);
-        if (!keys.length) {
-            if (typeof showToast === 'function') showToast('ℹ️ لا توجد تعديلات جديدة لحفظها.', 'info');
-            return;
-        }
-        keys.forEach(k => {
-            const idx = Number(k);
-            if (!products[idx]) return;
-            const d = window._qpDrafts[k];
-            if (d.price !== undefined) products[idx].price = d.price;
-            if (d.cost !== undefined) products[idx].cost = d.cost;
-            if (d.dailyPrice !== undefined) products[idx].dailyPrice = d.dailyPrice;
-        });
-        db.ref('productsList').set(products).then(() => {
-            window._qpDrafts = {};
-            if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
-            if (typeof initSalesForm === 'function') initSalesForm();
-            window.closeQuickPriceModal();
-            if (typeof showToast === 'function') showToast(`✅ تم حفظ تعديلات الأسعار (${keys.length} صنف) بنجاح!`, 'success');
-        });
-    };
-
-    // ---- 2) سلسلة التوريد والتحويلات السريعة ----
-    window.toggleBhShopQtyInput = function() {
-        const isAll = document.getElementById('bhShopTransferMode')?.value === 'all';
-        const pSel = document.getElementById('bhShopProdSelect');
-        const qInp = document.getElementById('bhShopQtyInput');
-        if (pSel) pSel.style.display = isAll ? 'none' : 'block';
-        if (qInp) qInp.style.display = isAll ? 'none' : 'block';
-    };
-    window.toggleBhDabbabaQtyInput = function() {
-        const isAll = document.getElementById('bhDabbabaScopeSelect')?.value === 'all';
-        const pSel = document.getElementById('bhDabbabaProdSelect');
-        const qInp = document.getElementById('bhDabbabaQtyInput');
-        if (pSel) pSel.style.display = isAll ? 'none' : 'block';
-        if (qInp) qInp.style.display = isAll ? 'none' : 'block';
-    };
-    window.bhPopulateSupplyDropdowns = function() {
-        ensureShopWarehouse();
-        if (typeof products === 'undefined') return;
-        const opts = products.map(p => `<option value="${p.code}">${p.name} (${p.code})</option>`).join('');
-        ['bhLoadProdSelect', 'bhShopProdSelect', 'bhDabbabaProdSelect'].forEach(id => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            const prev = el.value;
-            el.innerHTML = opts;
-            if (prev) el.value = prev;
-        });
-    };
-    window.bhSupplyLoadToMain = function() {
-        ensureShopWarehouse();
-        const src = document.getElementById('bhLoadSourceSelect')?.value || 'منوف';
-        const code = document.getElementById('bhLoadProdSelect')?.value;
-        const qty = parseFloat(document.getElementById('bhLoadQtyInput')?.value);
-        if (!code || isNaN(qty) || qty <= 0) {
-            return showToast('⚠️ اختر الصنف وأدخل كمية صحيحة.', 'warning');
-        }
-        const p = products.find(x => String(x.code) === String(code));
-        if (!p) return;
-        const cur = getProductWarehouseStock(p, 'main');
-        setProductWarehouseStock(p, 'main', Number((cur + qty).toFixed(4)));
-        db.ref('warehouses/shop').set(cloudWarehouses.shop).catch(() => {});
-        db.ref('productsList').set(products).then(() => {
-            logWarehouseOp('load_main', `تحميل من ${src} إلى المخزن الرئيسي`, `${p.name}: +${qty} كرتونة`, src, 'main');
-            document.getElementById('bhLoadQtyInput').value = '';
-            if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
-            showToast(`✅ تم تحميل ${qty} كرتونة من (${p.name}) من ${src} إلى المخزن الرئيسي.`, 'success');
-        });
-    };
-    window.bhTransferMainToShop = function() {
-        ensureShopWarehouse();
-        const mode = document.getElementById('bhShopTransferMode')?.value || 'single';
-        let moved = 0;
-        if (mode === 'all') {
-            products.forEach(p => {
-                const avail = getProductWarehouseStock(p, 'main');
-                if (avail > 0) {
-                    const curShop = getProductWarehouseStock(p, 'shop');
-                    setProductWarehouseStock(p, 'main', 0);
-                    setProductWarehouseStock(p, 'shop', Number((curShop + avail).toFixed(4)));
-                    moved += avail;
-                }
-            });
-            if (moved <= 0) return showToast('⚠️ المخزن الرئيسي فارغ حالياً.', 'warning');
-        } else {
-            const code = document.getElementById('bhShopProdSelect')?.value;
-            const qty = parseFloat(document.getElementById('bhShopQtyInput')?.value);
-            if (!code || isNaN(qty) || qty <= 0) return showToast('⚠️ اختر الصنف وأدخل الكمية.', 'warning');
-            const p = products.find(x => String(x.code) === String(code));
-            if (!p) return;
-            const avail = getProductWarehouseStock(p, 'main');
-            if (qty > avail) return showToast(`❌ الرصيد بالمخزن الرئيسي غير كافٍ (المتاح: ${avail}).`, 'error');
-            setProductWarehouseStock(p, 'main', Number((avail - qty).toFixed(4)));
-            setProductWarehouseStock(p, 'shop', Number((getProductWarehouseStock(p, 'shop') + qty).toFixed(4)));
-            moved = qty;
-        }
-        db.ref('warehouses/shop').set(cloudWarehouses.shop).catch(() => {});
-        db.ref('productsList').set(products).then(() => {
-            logWarehouseOp('main_to_shop', 'تحويل من الرئيسي إلى مخزن المحل', `إجمالي: ${moved} كرتونة`, 'main', 'shop');
-            const qi = document.getElementById('bhShopQtyInput');
-            if (qi) qi.value = '';
-            if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
-            showToast(`✅ تم تحويل ${moved} كرتونة إلى مخزن المحل.`, 'success');
-        });
-    };
-    window.bhExecuteDabbabaOperation = function() {
-        ensureShopWarehouse();
-        const action = document.getElementById('bhDabbabaActionSelect')?.value || 'add';
-        const partner = document.getElementById('bhDabbabaPartnerSelect')?.value || 'main';
-        const scope = document.getElementById('bhDabbabaScopeSelect')?.value || 'single';
-        const dabKey = getDabbabaWhKey();
-        let summaryQty = 0;
-
-        if (scope === 'all') {
-            products.forEach(p => {
-                if (action === 'add') {
-                    const srcAvail = getProductWarehouseStock(p, partner);
-                    if (srcAvail > 0) {
-                        setProductWarehouseStock(p, partner, 0);
-                        setProductWarehouseStock(p, dabKey, Number((getProductWarehouseStock(p, dabKey) + srcAvail).toFixed(4)));
-                        summaryQty += srcAvail;
-                    }
-                } else if (action === 'return') {
-                    const dabAvail = getProductWarehouseStock(p, dabKey);
-                    if (dabAvail > 0) {
-                        setProductWarehouseStock(p, dabKey, 0);
-                        setProductWarehouseStock(p, partner, Number((getProductWarehouseStock(p, partner) + dabAvail).toFixed(4)));
-                        summaryQty += dabAvail;
-                    }
-                } else if (action === 'sale') {
-                    const dabAvail = getProductWarehouseStock(p, dabKey);
-                    if (dabAvail > 0) {
-                        setProductWarehouseStock(p, dabKey, 0);
-                        summaryQty += dabAvail;
-                    }
-                }
-            });
-            if (summaryQty <= 0) return showToast('⚠️ لا يوجد رصيد لتنفيذ العملية الإجمالية.', 'warning');
-        } else {
-            const code = document.getElementById('bhDabbabaProdSelect')?.value;
-            const qty = parseFloat(document.getElementById('bhDabbabaQtyInput')?.value);
-            if (!code || isNaN(qty) || qty <= 0) return showToast('⚠️ اختر الصنف وأدخل كمية صحيحة.', 'warning');
-            const p = products.find(x => String(x.code) === String(code));
-            if (!p) return;
-            const dabAvail = getProductWarehouseStock(p, dabKey);
-            const partnerAvail = getProductWarehouseStock(p, partner);
-            if (action === 'add') {
-                if (qty > partnerAvail) return showToast(`❌ الرصيد غير كافٍ في المصدر (${partnerAvail}).`, 'error');
-                setProductWarehouseStock(p, partner, Number((partnerAvail - qty).toFixed(4)));
-                setProductWarehouseStock(p, dabKey, Number((dabAvail + qty).toFixed(4)));
-            } else if (action === 'return') {
-                if (qty > dabAvail) return showToast(`❌ رصيد الدبابة غير كافٍ (${dabAvail}).`, 'error');
-                setProductWarehouseStock(p, dabKey, Number((dabAvail - qty).toFixed(4)));
-                setProductWarehouseStock(p, partner, Number((partnerAvail + qty).toFixed(4)));
-            } else if (action === 'sale') {
-                if (qty > dabAvail) return showToast(`❌ رصيد الدبابة غير كافٍ (${dabAvail}).`, 'error');
-                setProductWarehouseStock(p, dabKey, Number((dabAvail - qty).toFixed(4)));
-            }
-            summaryQty = qty;
-        }
-        db.ref('productsList').set(products).then(() => {
-            const lbl = action === 'add' ? 'إضافة للدبابة' : (action === 'return' ? 'رد من الدبابة' : 'بيع من الدبابة');
-            logWarehouseOp('dabbaba_' + action, lbl, `الكمية: ${summaryQty} كرتونة`, action === 'add' ? partner : dabKey, action === 'return' ? partner : (action === 'add' ? dabKey : 'sale'));
-            const qi = document.getElementById('bhDabbabaQtyInput');
-            if (qi) qi.value = '';
-            if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
-            window.bhSyncAssignedVehicleOnInvoice();
-            showToast(`✅ تم تنفيذ (${lbl}) بكمية ${summaryQty} كرتونة بنجاح.`, 'success');
-        });
-    };
-
-    // ---- 3) تعيين السيارة لكل مندوب + تنزيلها تلقائياً في الفاتورة ----
-    window.bhRenderRepVehicleAssignPanel = function() {
-        const repSel = document.getElementById('bhAssignRepSelect');
-        const vehSel = document.getElementById('bhAssignVehicleSelect');
-        const wrap = document.getElementById('bhAssignedRepsTableWrap');
-        if (!repSel || !vehSel || !wrap || typeof cloudDelegates !== 'object') return;
-
-        const reps = Object.keys(cloudDelegates).filter(k => cloudDelegates[k] && cloudDelegates[k].role !== 'client');
-        const prevRep = repSel.value;
-        repSel.innerHTML = reps.map(k => `<option value="${k}">${cloudDelegates[k].name || k} (${k})</option>`).join('');
-        if (prevRep && reps.includes(prevRep)) repSel.value = prevRep;
-
-        const vehicles = (typeof cloudVehicles === 'object' && cloudVehicles) ? Object.keys(cloudVehicles) : ['dababa'];
-        let vOpts = `<option value="shop">🏪 مخزن المحل (بدون سيارة)</option>`;
-        vehicles.forEach(vk => {
-            const vName = cloudVehicles[vk]?.name || vk;
-            vOpts += `<option value="${vk}">🚚 ${vName}</option>`;
-        });
-        vehSel.innerHTML = vOpts;
-
-        let html = '<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#eff6ff; color:#1e3a8a;"><th style="padding:5px; text-align:right;">المندوب</th><th style="padding:5px; text-align:center;">السيارة المحددة</th></tr></thead><tbody>';
-        reps.forEach(k => {
-            const d = cloudDelegates[k];
-            const av = d.assignedVehicle || 'shop';
-            const badge = isDabbabaIdOrName(av)
-                ? `<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-weight:bold;">🚚 ${getVehicleDisplayName(av)} (رصيد: ${getDabbabaTotalCartons()})</span>`
-                : `<span style="background:#f1f5f9; color:#334155; padding:2px 6px; border-radius:4px;">${getVehicleDisplayName(av)}</span>`;
-            html += `<tr style="border-top:1px solid #e2e8f0;"><td style="padding:5px;"><b>${d.name || k}</b></td><td style="padding:5px; text-align:center;">${badge}</td></tr>`;
-        });
-        html += '</tbody></table>';
-        wrap.innerHTML = html;
-    };
-
-    window.bhSaveRepAssignedVehicle = function() {
-        const repCode = document.getElementById('bhAssignRepSelect')?.value;
-        const vehKey = document.getElementById('bhAssignVehicleSelect')?.value || 'shop';
-        if (!repCode || !cloudDelegates[repCode]) return showToast('⚠️ اختر المندوب أولاً.', 'warning');
-        cloudDelegates[repCode].assignedVehicle = vehKey;
-        db.ref('delegates/' + repCode + '/assignedVehicle').set(vehKey).then(() => {
-            window.bhRenderRepVehicleAssignPanel();
-            window.bhSyncAssignedVehicleOnInvoice();
-            showToast(`✅ تم تحديد (${getVehicleDisplayName(vehKey)}) للمندوب ${cloudDelegates[repCode].name || repCode}.`, 'success');
-        });
-    };
-
-    window.bhSyncAssignedVehicleOnInvoice = function() {
-        const sel = document.getElementById('invoiceVehicleSelect');
-        const badge = document.getElementById('invoiceAssignedVehicleBadge');
-        const strip = document.getElementById('invoiceDabbabaStrip');
-        if (!sel || !badge) return;
-        const rep = (typeof currentDelegate !== 'undefined' && currentDelegate) ? (cloudDelegates[currentDelegate.code] || currentDelegate) : null;
-        let av = (rep && rep.assignedVehicle) ? rep.assignedVehicle : '';
-        if (!av) {
-            if (typeof cloudVehicles === 'object' && cloudVehicles && cloudVehicles.dababa) av = 'dababa';
-            else av = 'shop';
-        }
-        // ensure option exists inside hidden select
-        if (!Array.from(sel.options).some(o => o.value === av)) {
-            const opt = document.createElement('option');
-            opt.value = av;
-            opt.textContent = getVehicleDisplayName(av);
-            sel.appendChild(opt);
-        }
-        sel.value = av;
-        if (typeof onVehicleSelectChange === 'function') {
-            try { onVehicleSelectChange(); } catch (e) {}
-        }
-        if (isDabbabaIdOrName(av)) {
-            badge.innerHTML = `🚚 ${getVehicleDisplayName(av)} <span style="font-size:11px; color:#b45309;">(مربوطة برصيد الدبابة)</span>`;
-            if (strip) {
-                strip.style.display = 'block';
-                strip.innerHTML = `📦 إجمالي رصيد السيارة الدبابة الآن: <b>${getDabbabaTotalCartons()} كرتونة</b> — الخصم يتم تلقائياً عند البيع.`;
-            }
-        } else {
-            badge.innerHTML = `🏪 ${getVehicleDisplayName(av)}`;
-            if (strip) strip.style.display = 'none';
-        }
-    };
-
-    // ---- 4) تبويب «بيع» للأدمن فقط ----
-    window.bhRefreshAdminSaleView = function() {
-        ensureShopWarehouse();
-        const type = document.getElementById('bhAdminSaleTargetType')?.value || 'delegate';
-        const repWrap = document.getElementById('bhAdminSaleRepWrap');
-        const repSel = document.getElementById('bhAdminSaleRepSelect');
-        const banner = document.getElementById('bhAdminSaleSourceBanner');
-        const tbody = document.getElementById('bhAdminSaleTableBody');
-        if (!tbody) return;
-
-        if (repWrap) repWrap.style.display = (type === 'delegate') ? 'block' : 'none';
-        if (repSel && typeof cloudDelegates === 'object' && !repSel.options.length) {
-            const reps = Object.keys(cloudDelegates).filter(k => cloudDelegates[k] && cloudDelegates[k].role !== 'client');
-            repSel.innerHTML = reps.map(k => `<option value="${k}">${cloudDelegates[k].name || k} (${k})</option>`).join('');
-        }
-        const repCode = repSel ? repSel.value : '';
-        const rep = (type === 'delegate' && repCode && cloudDelegates[repCode]) ? cloudDelegates[repCode] : null;
-        const repVeh = rep ? (rep.assignedVehicle || 'shop') : 'shop';
-        const useDabbaba = (type === 'delegate' && isDabbabaIdOrName(repVeh));
-        const sourceWh = useDabbaba ? getDabbabaWhKey() : 'shop';
-
-        if (banner) {
-            banner.innerHTML = useDabbaba
-                ? `🚚 المندوب <b>${rep.name || repCode}</b> طالع بـ <b>الدبابة</b> — سيتم الخصم تلقائياً من <b>رصيد الدبابة (${getDabbabaTotalCartons()} كرتونة)</b>.`
-                : (type === 'delegate'
-                    ? `🏪 المندوب <b>${rep ? (rep.name || repCode) : ''}</b> بدون سيارة دبابة — سيتم الخصم من <b>مخزن المحل</b>.`
-                    : `🏪 بيع مباشر نيابةً عن <b>المحل</b> — سيتم الخصم من <b>مخزن المحل</b>.`);
-            banner.style.borderColor = useDabbaba ? '#f59e0b' : '#86efac';
-            banner.style.background = useDabbaba ? '#fffbeb' : '#fff';
-            banner.style.color = useDabbaba ? '#92400e' : '#166534';
-        }
-
-        let html = '';
-        products.forEach((p, idx) => {
-            const avail = getProductWarehouseStock(p, sourceWh);
-            const price = parseFloat(p.price) || 0;
-            html += `<tr style="border-bottom:1px solid #e2e8f0;">
-                <td style="padding:7px; text-align:right; font-weight:bold;">${p.name}<br><small style="color:#64748b;">${p.code}</small></td>
-                <td style="padding:7px; text-align:center; font-weight:bold; color:${avail > 0 ? '#0369a1' : '#b91c1c'};">${avail}</td>
-                <td style="padding:7px; text-align:center;">${price.toFixed(2)}</td>
-                <td style="padding:7px; text-align:center;"><input type="number" id="bhAdmSaleQty_${idx}" data-price="${price}" data-avail="${avail}" min="0" step="any" value="0" oninput="bhCalcAdminSaleTotals()" style="width:82px; margin:0; padding:4px; text-align:center;"></td>
-                <td id="bhAdmSaleSub_${idx}" style="padding:7px; text-align:center; font-weight:bold;">0.00</td>
-            </tr>`;
-        });
-        tbody.innerHTML = html;
-        window.bhCalcAdminSaleTotals();
-    };
-
-    window.bhCalcAdminSaleTotals = function() {
-        let total = 0;
-        products.forEach((p, idx) => {
-            const inp = document.getElementById('bhAdmSaleQty_' + idx);
-            const sub = document.getElementById('bhAdmSaleSub_' + idx);
-            if (!inp || !sub) return;
-            const q = parseFloat(inp.value) || 0;
-            const pr = parseFloat(inp.dataset.price) || 0;
-            const val = q * pr;
-            sub.textContent = val.toFixed(2);
-            total += val;
-        });
-        const badge = document.getElementById('bhAdminSaleTotalBadge');
-        if (badge) badge.textContent = `الإجمالي: ${total.toFixed(2)} ج.م`;
-    };
-
-    window.bhAdminSaleFillAll = function() {
-        products.forEach((p, idx) => {
-            const inp = document.getElementById('bhAdmSaleQty_' + idx);
-            if (!inp) return;
-            const avail = parseFloat(inp.dataset.avail) || 0;
-            inp.value = avail > 0 ? avail : 0;
-        });
-        window.bhCalcAdminSaleTotals();
-    };
-
-    window.bhAdminSaleClearAll = function() {
-        products.forEach((p, idx) => {
-            const inp = document.getElementById('bhAdmSaleQty_' + idx);
-            if (inp) inp.value = 0;
-        });
-        window.bhCalcAdminSaleTotals();
-    };
-
-    window.bhSubmitAdminSale = function() {
-        if (typeof isSuperAdmin !== 'function' || !isSuperAdmin()) {
-            return showToast('⛔ هذه الشاشة متاحة للأدمن فقط.', 'error');
-        }
-        const type = document.getElementById('bhAdminSaleTargetType')?.value || 'delegate';
-        const repCode = document.getElementById('bhAdminSaleRepSelect')?.value || '';
-        const rep = (type === 'delegate' && repCode && cloudDelegates[repCode]) ? cloudDelegates[repCode] : null;
-        const repVeh = rep ? (rep.assignedVehicle || 'shop') : 'shop';
-        const useDabbaba = (type === 'delegate' && isDabbabaIdOrName(repVeh));
-        const sourceWh = useDabbaba ? getDabbabaWhKey() : 'shop';
-        const clientName = document.getElementById('bhAdminSaleClientInput')?.value.trim() || (type === 'delegate' ? `بيع نيابة عن ${rep ? (rep.name || repCode) : 'مندوب'}` : 'بيع مباشر من المحل');
-
-        const items = [];
-        let grandTotal = 0;
-        for (let idx = 0; idx < products.length; idx++) {
-            const inp = document.getElementById('bhAdmSaleQty_' + idx);
-            const q = parseFloat(inp?.value) || 0;
-            if (q <= 0) continue;
-            const p = products[idx];
-            const avail = getProductWarehouseStock(p, sourceWh);
-            if (q > avail) {
-                return showToast(`❌ كمية (${p.name}) أكبر من الرصيد المتاح (${avail}).`, 'error');
-            }
-            const price = parseFloat(p.price) || 0;
-            items.push({ code: p.code, name: p.name, qty: q, price, total: Number((q * price).toFixed(2)) });
-            grandTotal += q * price;
-        }
-        if (!items.length) return showToast('⚠️ أدخل كمية لصنف واحد على الأقل.', 'warning');
-
-        items.forEach(it => {
-            const p = products.find(x => String(x.code) === String(it.code));
-            if (p) {
-                const cur = getProductWarehouseStock(p, sourceWh);
-                setProductWarehouseStock(p, sourceWh, Number((cur - it.qty).toFixed(4)));
-            }
-        });
-
-        const invId = 'ADMSALE_' + Date.now();
-        const invRecord = {
-            id: invId,
-            date: new Date().toLocaleString('ar-EG'),
-            timestamp: Date.now(),
-            client: clientName,
-            delegateCode: type === 'delegate' ? repCode : 'shop',
-            delegateName: type === 'delegate' ? (rep?.name || repCode) : 'مخزن المحل',
-            vehicleUsed: useDabbaba ? repVeh : 'shop',
-            stockSource: sourceWh,
-            byAdminProxy: true,
-            items,
-            total: Number(grandTotal.toFixed(2))
-        };
-
-        Promise.all([
-            db.ref('productsList').set(products),
-            db.ref('invoices/' + invId).set(invRecord)
-        ]).then(() => {
-            logWarehouseOp('admin_sale', `بيع أدمن (${useDabbaba ? 'من الدبابة' : 'من المحل'})`, `${invRecord.delegateName} — ${grandTotal.toFixed(2)} ج.م`, sourceWh, 'sale');
-            document.getElementById('bhAdminSaleClientInput').value = '';
-            window.bhRefreshAdminSaleView();
-            if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
-            window.bhSyncAssignedVehicleOnInvoice();
-            showToast(`✅ تم تسجيل البيع (${grandTotal.toFixed(2)} ج.م) والخصم من ${useDabbaba ? 'رصيد الدبابة' : 'مخزن المحل'}.`, 'success');
-        });
-    };
-
-    // ---- ربط switchTab وإخفاء/إظهار زر «بيع» للأدمن فقط ----
-    const _origSwitchTabBh = typeof switchTab === 'function' ? switchTab : null;
-    if (_origSwitchTabBh) {
-        switchTab = function(tabKey) {
-            if (tabKey === 'adminSale') {
-                if (typeof isSuperAdmin !== 'function' || !isSuperAdmin()) {
-                    if (typeof showToast === 'function') showToast('⛔ تبويب البيع خاص بالأدمن فقط.', 'error');
-                    return;
-                }
-            }
-            _origSwitchTabBh(tabKey);
-            const secAdminSale = document.getElementById('sectionAdminSale');
-            const btnAdminSale = document.getElementById('tabAdminSale');
-            if (secAdminSale) secAdminSale.style.display = (tabKey === 'adminSale') ? 'block' : 'none';
-            if (btnAdminSale) btnAdminSale.classList.toggle('active', tabKey === 'adminSale');
-
-            if (tabKey === 'adminSale') window.bhRefreshAdminSaleView();
-            if (tabKey === 'warehouse') window.bhPopulateSupplyDropdowns();
-            if (tabKey === 'carStock') window.bhRenderRepVehicleAssignPanel();
-            if (tabKey === 'invoice') window.bhSyncAssignedVehicleOnInvoice();
-        };
-    }
-
-    function syncAdminSaleTabVisibility() {
-        const btn = document.getElementById('tabAdminSale');
-        if (btn) {
-            const show = (typeof isSuperAdmin === 'function' && isSuperAdmin());
-            btn.style.display = show ? 'inline-block' : 'none';
-        }
-        window.bhSyncAssignedVehicleOnInvoice();
-    }
-    setInterval(syncAdminSaleTabVisibility, 1500);
-    setTimeout(() => {
-        ensureShopWarehouse();
-        syncAdminSaleTabVisibility();
-        window.bhPopulateSupplyDropdowns();
-    }, 800);
-})();
+    products.push(it.product);
+    await db.ref('productsList').set(products);
+    const txId = 'wtx_res_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    await db.ref('warehouseTransactions/' + txId).set({
+      id: txId,
+      opType: 'استرجاع صنف',
+      date: (typeof bhGetLocalDateStr === 'function') ? bhGetLocalDateStr() : new Date().toISOString().slice(0, 10),
+      time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+      warehouseId: 'ALL',
+      warehouseName: 'كل المخازن (استرجاع)',
+      sourceLabel: 'سلة المهملات',
+      productCode: String(it.code || ''),
+      productName: String(it.name || ''),
+      qtyCartons: it.totalQty || 0,
+      prevStock: 0,
+      newStock: it.totalQty || 0,
+      performedBy: (currentDelegate && currentDelegate.name) ? currentDelegate.name : 'المدير',
+      createdAt: Date.now()
+    }).catch(() => {});
+    await db.ref('deletedProductsArchive/' + delId).remove();
+    if (typeof renderWarehouseTable === 'function') renderWarehouseTable();
+    if (typeof initSalesForm === 'function') initSalesForm();
+    if (typeof showToast === 'function') showToast('✅ تم استرجاع الصنف وكامل كمياته للمخزن بنجاح!', 'success');
+    window.bhOpenDeletedProductsBin();
+  } catch (e) {
+    alert('تعذر الاسترجاع: ' + e.message);
+  }
+};
 </script>
+
 </body>
 </html>
